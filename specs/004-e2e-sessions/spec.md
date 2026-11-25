@@ -1,0 +1,133 @@
+# Feature spec: End-to-end sessions: sealing, rekey and resume
+
+Feature: `004-e2e-sessions` · Status: Draft · Milestone: M1 · Owner: David · Created: 2026-11-25
+Bounded contexts: Channel, Messaging · Protocol: [mcpbridge-protocol-v0.3](../../docs/protocol/mcpbridge-protocol-v0.3.md)
+
+## Summary
+
+On every session call, EMCPC and LMCPC run their own Noise XX handshake through the bridge and then exchange only sealed LEMs. The bridge sees ciphertext and an opaque alias. After an IP change, a sealed `Resume` under the existing session keys continues the session without the bridge holding state.
+
+## User stories
+
+### US1 - End-to-end handshake and acceptance (P1)
+
+The EMCPC and LMCPC verify each other directly; the bridge only forwards bytes.
+
+**Independent test:** Run a session through a bridge that logs everything it sees; check it contains no identities, methods or payloads.
+
+**Acceptance scenarios**
+
+1. Given a paired session call, when EMCPC sends message 1, then the bridge forwards it unchanged to LMCPC.
+2. Given LMCPC's message 2, when EMCPC verifies identity against its own trust policy, then it sends message 3 with its identity and chosen features.
+3. Given a valid message 3, when LMCPC checks certificate, API key scope and `allowed_clients`, then it sends `SessionAccepted` with the channel name.
+
+### US2 - Sealed traffic with counters and rekey (P1)
+
+Each chunk is one Noise transport message; nonce gaps or repeats close the session; keys rotate on schedule.
+
+**Independent test:** Replay one sealed chunk and check the session closes with `E2E_FAILED`.
+
+**Acceptance scenarios**
+
+1. Given a repeated or skipped nonce, when received, then the session closes with `E2E_FAILED`.
+2. Given 2^20 messages or 1 GiB in a direction, when the threshold is reached, then a sealed `Rekey` is sent and both sides call Noise `Rekey()`.
+
+### US3 - Resume after an IP change (P1)
+
+The home router reboots and the connector comes back from a new address within 5 minutes; the session continues.
+
+**Independent test:** Drop the LMCPC connection, reconnect from a new approved address within the window, and check no MCP request is lost.
+
+**Acceptance scenarios**
+
+1. Given session keys kept for `resume_window_seconds`, when the endpoint opens a new session call with the same alias and a sealed `Resume(last_received_seq)`, then the peer answers `Resume` and both retransmit from the other's last seq.
+2. Given a stolen alias without the keys, when a third party sends `Resume`, then it fails to decrypt and the session is unaffected.
+3. Given the window expired, then the session closes with `RESUME_REJECTED` and MCP reconnects from `initialize`.
+
+## Edge cases
+
+- The bridge moves a chunk between messages: sealed header check fails, `E2E_FAILED`.
+- Both sides resume at once: each answers the other's `Resume`; retransmit is idempotent by seq.
+- LMCPC restarted and lost keys: `RESUME_REJECTED`.
+- Feature lists disagree: the initiator's chosen set must be a subset of the responder's offer, or `UNSUPPORTED_VERSION`.
+
+## Functional requirements
+
+| Id | Requirement |
+|---|---|
+| FR-004-01 | EMCPC and LMCPC MUST run `Noise_XX_25519_ChaChaPoly_SHA256` end to end on every session call, with identity payloads labelled `mcpbridge/v1/e2e`. |
+| FR-004-02 | Each endpoint MUST verify the other's identity with its own trust policy; the bridge's rating MUST NOT be relied on. |
+| FR-004-03 | LMCPC MUST check the EMCPC's API key scope and the endpoint's `allowed_clients` before sending `SessionAccepted` as the first sealed message. |
+| FR-004-04 | The channel name MUST be `EMCH-` plus the first 8 base32 characters of the handshake hash, new per session and per rekey. |
+| FR-004-05 | Each LEM chunk MUST be one Noise transport message; a nonce counter gap or repeat MUST close the session with `E2E_FAILED`. |
+| FR-004-06 | `session_alias`, `message_id`, chunk index and count MUST be repeated in the sealed header and checked after decryption. |
+| FR-004-07 | Both sides MUST rekey every 2^20 messages or 1 GiB per direction, signalled inside the sealed stream. |
+| FR-004-08 | Endpoints MUST keep session keys for `resume_window_seconds` after `PEER_OFFLINE` and MUST resume only through a sealed `Resume` carrying the last received seq. |
+| FR-004-09 | The bridge MUST NOT be able to read, change, reorder or replay anything inside a session. |
+| FR-004-10 | The Noise implementation MUST come from a maintained library and pass the cacophony vectors plus our identity-payload vectors in both stacks. |
+
+## Key entities
+
+- **BridgedSession:** session alias, endpoint alias, peer identities (endpoint side only), state, channel name, send/receive seq, bytes and messages since rekey, keys held until.
+- **SessionAlias:** opaque id issued by the bridge.
+- **ChannelName:** `EMCH-` + 8 base32 characters.
+
+## Success criteria
+
+| Id | Measure |
+|---|---|
+| SC-004-01 | A bridge-side capture of a full session contains no plaintext identity, method, tool name or payload byte (automated test). |
+| SC-004-02 | Resume after a 60 s outage loses zero MCP messages in 100 runs. |
+| SC-004-03 | Rekey under load causes no message loss. |
+
+## Open questions
+
+- Base32 alphabet for channel names: RFC 4648 upper case without padding. [ASSUMPTION]
+
+## Normative source (protocol v0.3, verbatim)
+
+> Copied from `docs/protocol/mcpbridge-protocol-v0.3.md`. If they differ, the protocol doc wins and this copy must be refreshed.
+
+### End-to-end encryption (non-intercept)
+
+On every session call, EMCPC and LMCPC run their own Noise XX handshake through the bridge and then exchange only Noise-sealed LEMs. The bridge sees ciphertext and an opaque alias; it cannot read, change, reorder or replay anything inside.
+
+#### Session handshake
+
+1. EMCPC sends Noise message 1 on its session call; the bridge forwards it to the paired LMCPC call.
+2. LMCPC answers with message 2, carrying its encrypted `IdentityPayload` (certificate, API key id, signatures with the `mcpbridge/v1/e2e` label) and its offered features: compression, max sizes, allowed reverse methods.
+3. EMCPC checks LMCPC's identity against its own trust policy (the bridge's word is never enough) and sends message 3 with its own identity payload and chosen features.
+4. LMCPC checks EMCPC's certificate, API key scope and the endpoint's `allowed_clients`, then sends `SessionAccepted` as the first sealed message.
+
+The per-session channel name is `EMCH-` plus 8 base32 characters of the handshake hash.
+
+#### Sealed traffic
+
+- Each LEM chunk is one Noise transport message (ChaCha20-Poly1305, 64-bit nonce counter per direction). A counter gap or repeat MUST close the session with `E2E_FAILED`.
+- The visible envelope carries only `session_alias`, `message_id`, chunk index and count; these are also included in the sealed header and checked after decryption, so the bridge cannot move chunks between messages.
+- Both sides MUST call Noise `Rekey()` every 2^20 messages or 1 GiB per direction, signalled inside the sealed stream.
+
+#### Libraries
+
+The Noise handshake MUST come from a maintained library, never hand-written, and both stacks MUST pass the shared Noise test vectors (the cacophony vectors plus our own identity-payload vectors) before interop testing. Candidates: `Noise.NET` for C#, `noise-handshake` or `@chainsafe/libp2p-noise` primitives for Node. **[ASSUMPTION]** Package choice to confirm in the spike week. An external cryptographic review is REQUIRED before 1.0.
+
+#### What the bridge can and cannot see
+
+| Bridge sees | Bridge cannot see or change |
+|---|---|
+| Hop identity of nodes connected to it, session alias, endpoint alias | End-to-end identities, MCP method, tool names, arguments, results |
+| Chunk count, padded sizes, timing | Payload CRC, request CRC, seq/ack |
+| Whether a session is open | Model prompts and output, LEM kind |
+
+#### Resume without connection mending
+
+After an IP change the endpoint reconnects, repeats the hop handshake and whitelist, and opens a new session call with the same `session_alias`. Its first message is a sealed `Resume` under the existing session keys, carrying its last received `seq`. Only a holder of those keys can produce it, so a stolen alias is useless, and the bridge needs no state. The peer answers with its own `Resume` and both sides retransmit from the other's last `seq`. If either side no longer has the keys, the session is closed and MCP reconnects.
+
+
+#### Reconnect when an IP changes
+
+1. The endpoint's connection drops or misses three heartbeats; the bridge closes the paired session call with `PEER_OFFLINE`, and both endpoints keep their session keys for `resume_window_seconds`.
+2. The endpoint reconnects from its new address, repeats the hop handshake and `WhitelistRequest`. A new prefix waits in PENDING_APPROVAL; an approved one is active at once.
+3. It opens a new session call with the same `session_alias` and sends a sealed `Resume` with its last received `seq`.
+4. The peer checks it, answers with its own `Resume`, and both retransmit from the other's last `seq`. If the window expired, the session closes and MCP reconnects from `initialize`.
+

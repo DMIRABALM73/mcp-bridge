@@ -1,0 +1,203 @@
+# Feature spec: Transport and framing: gRPC, WebSocket, CRC, chunks, limits
+
+Feature: `003-transport-framing` · Status: Draft · Milestone: M1 (gRPC), M3 (WebSocket) · Owner: David · Created: 2026-11-25
+Bounded contexts: Channel, Messaging · Protocol: [mcpbridge-protocol-v0.3](../../docs/protocol/mcpbridge-protocol-v0.3.md)
+
+## Summary
+
+The bridge is a stateless router. Each node holds one gRPC control call, and each bridged session is its own gRPC bidirectional call. HTTP/1.1-only hosts use one WebSocket multiplexed by stream id. Messages carry end-to-end CRCs, are split into sealed chunks, may be compressed with padding, and obey negotiated limits.
+
+## User stories
+
+### US1 - Control call with heartbeats (P1)
+
+Every node keeps one `BridgeChannel.Control` call open, with Ping/Pong every 15 s; three misses close it.
+
+**Independent test:** Block Pong for 45 s and check the connection closes and the active-IP entry stops renewing.
+
+**Acceptance scenarios**
+
+1. Given an Active control call, when 3 heartbeats are missed, then the node closes and reconnects with back-off.
+2. Given a heartbeat, when it arrives, then the active-IP entry is renewed.
+
+### US2 - Stateless session pairing (P1)
+
+The bridge pairs two `Session` calls by the opaque session alias it issued and copies frames between them.
+
+**Independent test:** Open both session calls, send frames, restart the bridge, and check endpoints resume without the bridge keeping state.
+
+**Acceptance scenarios**
+
+1. Given `SessionReady(alias)` sent to both ends, when both open `Session` calls with that alias, then frames are copied unchanged in both directions.
+2. Given only one side connected, when the other side is missing, then the call closes with `PEER_OFFLINE` and no frames are stored.
+
+### US3 - Large messages: chunks, CRC and compression (P1)
+
+A long model answer is split into sealed chunks that verify as they arrive and may interleave with short tool calls.
+
+**Independent test:** Send a 10 MiB payload with a small tool call in between; check both arrive, CRCs match, and the small call is not blocked.
+
+**Acceptance scenarios**
+
+1. Given a payload larger than `max_chunk_bytes`, when sent, then it is split into chunks sharing a `message_id`.
+2. Given a reassembled message, when its `payload_crc32c` does not match, then it is dropped, retransmission is requested once, then an MCP error is returned.
+3. Given compression enabled for an endpoint, when chunks are sealed, then they are padded to 256-byte buckets and decompression enforces size and ratio caps.
+
+### US4 - WebSocket fallback (P2)
+
+On an HTTP/1.1-only host, one WebSocket carries the control stream and all session streams by `stream_id` with per-stream credit.
+
+**Independent test:** Run the same session tests over WebSocket and compare results with gRPC.
+
+**Acceptance scenarios**
+
+1. Given a WebSocket connection, when two sessions are open, then frames are multiplexed by `stream_id` and each stream respects its credit window.
+
+### US5 - Limits negotiation (P2)
+
+Each side advertises limits; the effective value is the smaller.
+
+**Independent test:** Set different limits on both sides and check `HandshakeResult.limits` holds the minimum.
+
+**Acceptance scenarios**
+
+1. Given two sides with different `max_chunk_bytes`, when the handshake completes, then both use the smaller value.
+
+## Edge cases
+
+- Frame larger than `max_frame_bytes`: rejected before parsing (Protobuf DoS guard).
+- Chunks of one message out of order: reassembled by index; duplicate index closes the session with `E2E_FAILED`.
+- Incomplete message after `reassembly_timeout_ms`: dropped with `REASSEMBLY_TIMEOUT`, retransmit from last acked seq.
+- HTTP/2 Rapid Reset style abuse: cap on concurrent streams and resets per second.
+- Hostinger cuts idle WebSockets after 30-60 s: 15 s heartbeat; reconnect in under 5 s.
+
+## Functional requirements
+
+| Id | Requirement |
+|---|---|
+| FR-003-01 | Each node MUST hold one `BridgeChannel.Control` call per connection; each bridged session MUST be its own `BridgeChannel.Session` call. |
+| FR-003-02 | Each call MUST start with its own hop Noise handshake. |
+| FR-003-03 | The bridge MUST pair session calls only by the opaque `session_alias` it issued, MUST copy frames unchanged, and MUST NOT store sealed frames when the peer is absent (`PEER_OFFLINE`). |
+| FR-003-04 | The WebSocket binding MUST carry one `Frame` per binary message, multiplexed by `stream_id`, with a per-stream credit window. |
+| FR-003-05 | Frame-level `crc32c` is OPTIONAL and off by default; `payload_crc32c` and `request_crc32c` inside the sealed header are REQUIRED and MUST be checked after decrypting and reassembling. |
+| FR-003-06 | Payloads larger than `max_chunk_bytes` MUST be split into separately sealed chunks with a shared `message_id`; chunks of different messages MAY interleave. |
+| FR-003-07 | Incomplete messages MUST be discarded after `reassembly_timeout_ms` with `REASSEMBLY_TIMEOUT`. |
+| FR-003-08 | Compression MUST be off by default; when enabled per endpoint (ZSTD, GZIP or LZ4, negotiated in the E2E handshake) chunks MUST be padded to 256-byte buckets, and receivers MUST enforce `max_message_bytes` and `max_decompress_ratio` while decompressing. |
+| FR-003-09 | Ping/Pong MUST run every `heartbeat_interval_ms` (default 15 s); three misses MUST close the connection. |
+| FR-003-10 | Each side MUST advertise its limits; the effective limit MUST be the minimum of both, within the ranges in the limits table. |
+| FR-003-11 | `max_frame_bytes` MUST be checked before parsing; parsers MUST apply a recursion limit. |
+| FR-003-12 | Each error code MUST trigger the action in the error table. |
+
+## Key entities
+
+- **TransportLimits:** the 15 limits with defaults and ranges; `Negotiate(a, b)` gives the minimum.
+- **LemMessage (reassembly):** message id, expected chunk count, received chunks, first-chunk time.
+- **ChunkPlan:** how a payload is cut into chunks of `max_chunk_bytes` with padding when compressed.
+- **StreamCredit:** per-stream flow-control window for WebSocket.
+
+## Success criteria
+
+| Id | Measure |
+|---|---|
+| SC-003-01 | 10 MiB payload round-trip over gRPC on a LAN in under 1 s. [ASSUMPTION] |
+| SC-003-02 | A short tool call sent during a 64 MiB transfer completes within 100 ms of sending. |
+| SC-003-03 | Zero CRC mismatches over a 24 h soak with 16 sessions. |
+
+## Open questions
+
+- [ASSUMPTION] Session tickets to skip the per-call hop handshake (later feature).
+- [ASSUMPTION] Default limits are starting points; tune against real model response sizes.
+
+## Normative source (protocol v0.3, verbatim)
+
+> Copied from `docs/protocol/mcpbridge-protocol-v0.3.md`. If they differ, the protocol doc wins and this copy must be refreshed.
+
+### Transport and framing
+
+The bridge is a stateless router: each node holds one gRPC control call to the bridge, and each bridged session is its own gRPC bidirectional call, so HTTP/2 does the multiplexing and flow control. The bridge forwards sealed frames between matching session calls and buffers nothing beyond what is in flight; retransmit and resume belong to the endpoints.
+
+#### gRPC calls (primary binding)
+
+| Call | Opened by | Per | Carries |
+|---|---|---|---|
+| `BridgeChannel.Control` | Every node, to the bridge | Connection | Hop handshake, whitelist, registration, `ListEndpoints`, session signalling, heartbeats |
+| `BridgeChannel.Session` | EMCPC and LMCPC, to the bridge | Bridged session | Its own hop handshake, then the E2E handshake and sealed LEMs |
+
+- Each call starts with its own hop Noise handshake (a few milliseconds), so a session call is authenticated without trusting the control call. **[ASSUMPTION]** Session tickets to skip this can come later.
+- The bridge pairs two `Session` calls by the opaque `session_alias` it issued on the control call, then copies frames between them.
+- If the other side is not connected, the bridge closes the call with `PEER_OFFLINE`; it never stores sealed frames for later.
+- A bridge restart drops calls only; endpoints reconnect and resume (see Session flows), so the bridge can run as several instances behind one DNS name once approvals live in a shared store.
+
+#### WebSocket fallback
+
+For HTTP/1.1-only hosts, one WebSocket connection carries the control stream and all session streams, multiplexed by `stream_id` with a per-stream credit window. This is the only place the protocol does its own multiplexing. Each binary WebSocket message is one `Frame`.
+
+#### Integrity and CRC
+
+- Every frame after the hop handshake is Noise-encrypted with an authentication tag, so corruption and tampering on a hop are already detected. The frame-level CRC-32C is OPTIONAL and off by default.
+- **Per message (your requirement):** `payload_crc32c` over the full plaintext payload, and `request_crc32c` on responses, travel inside the sealed LEM header. The receiving endpoint MUST check them after decrypting and reassembling.
+- End-to-end `seq`/`ack` live in the sealed header and drive retransmission after a resume.
+
+#### Compression
+
+- Off by default for every sealed payload. An endpoint MAY enable it per endpoint id (for example bulk model output), and then MUST pad sealed chunks to 256-byte buckets.
+- Algorithms: `ZSTD` (preferred), `GZIP`, `LZ4`, negotiated in the E2E handshake payload.
+- Receivers MUST enforce `max_message_bytes` on the decompressed size and `max_decompress_ratio` while decompressing.
+
+#### Multipart chunks
+
+- A payload larger than `max_chunk_bytes` is split into chunks sharing a `message_id`, each sealed separately so they verify as they arrive.
+- Chunks of different messages MAY interleave on a session, so a long model answer does not block a short tool call.
+- Incomplete messages are discarded after `reassembly_timeout_ms` with `REASSEMBLY_TIMEOUT`.
+- Engine token streams use many small STREAM_DELTA messages rather than one large chunked message.
+
+#### Keepalive
+
+`Ping`/`Pong` on the control call every `heartbeat_interval_ms` (default 15 s); three misses close the connection. Heartbeats also renew the active-IP entry.
+
+
+#### Configurable transport limits
+
+Each side advertises its limits in `Hello`; the effective value is the smaller of the two. Operators set them per node in config (for C#, `appsettings.json` section `McpBridge:Limits`; for Node, a JSON or env file).
+
+| Limit | Default | Range | Notes |
+|---|---|---|---|
+| max_frame_bytes | 1 MiB | 16 KiB – 16 MiB | Header + frame + CRC |
+| max_chunk_bytes | 256 KiB | 4 KiB – max_frame_bytes | Payload bytes per LEM chunk |
+| max_message_bytes | 64 MiB | up to 4 GiB | Reassembled LEM payload |
+| max_streams | 256 | 1 – 65 535 | Concurrent sessions per channel |
+| initial_window_bytes | 4 MiB | 64 KiB – 64 MiB | Per-stream flow-control credit |
+| reassembly_timeout_ms | 30 000 | 1 000 – 600 000 | Drop incomplete chunked messages |
+| heartbeat_interval_ms | 15 000 | 1 000 – 120 000 | Also renews IP whitelist |
+| compress_min_bytes | 1 024 | 0 – max_chunk_bytes | Smaller payloads sent raw |
+| max_messages_per_second | 500 | 1 – 100 000 | Per node, rate limit |
+| whitelist_ttl_seconds | 300 | 30 – 86 400 | Active-IP entry lifetime |
+| approval_ttl_days | 30 | 1 – 365 | Operator approval of an address prefix |
+| max_decompress_ratio | 100 | 2 – 1 000 | Decompression bomb guard |
+| rekey_after_messages | 1 048 576 | 1 024 – 2^32 | E2E key rotation (also after 1 GiB) |
+| resume_window_seconds | 300 | 0 – 3 600 | How long endpoints keep session keys for a resume |
+| max_pending_per_prefix / total | 4 / 256 | 1 – 1 024 | Connections waiting for approval |
+
+All defaults are **[ASSUMPTION]** starting points for local LLM traffic and need tuning against real model response sizes.
+
+
+#### Error codes and required actions
+
+| Code | Scope | Fatal | The receiving node MUST |
+|---|---|---|---|
+| `UNAUTHENTICATED` | Connection | Yes | Close; log; back off 1 s doubling to 5 min |
+| `CERT_INVALID` | Connection | Yes | Close; log; do not retry until config or certificate changes |
+| `TRUST_PENDING` | Connection | No | Show warning to operator; wait up to 60 s, then close and retry later |
+| `IP_PENDING_APPROVAL` | Connection | No | Show pending state; retry every 30 s up to the approval TTL |
+| `IP_DENIED` | Connection | Yes | Close; do not retry from this prefix until an operator changes it |
+| `UNSUPPORTED_VERSION` | Connection | Yes | Close; report the versions and features both sides offered |
+| `PEER_OFFLINE` | Session | Yes | Keep session keys; retry resume with backoff for `resume_window_seconds` |
+| `E2E_FAILED` | Session | Yes | Drop session keys; close MCP connection; log as security event |
+| `RESUME_REJECTED` | Session | Yes | Drop session keys; MCP client reconnects from `initialize` |
+| `ENDPOINT_UNKNOWN` | Session | Yes | Refresh `ListEndpoints`; surface to the EC |
+| `RATE_LIMITED` | Message | No | Back off per `retry_after_ms` |
+| `MESSAGE_TOO_LARGE`, `DECOMPRESS_LIMIT` | Message | No | Drop the message; return an MCP error for that request |
+| `REASSEMBLY_TIMEOUT` | Message | No | Drop partial chunks; retransmit from last acked `seq` |
+| `CRC_MISMATCH` | Message | No | Drop the message; request retransmission once, then return an MCP error |
+| `INTERNAL` | Any | Depends | Log with correlation id; close session if fatal |
+

@@ -1,0 +1,24 @@
+# Feature specs
+
+Each folder follows the spec-kit layout (`spec.md`, `plan.md`, `tasks.md`, optional `data-model.md`, `contracts/`, `checklists/`). Normative protocol: [docs/protocol](../docs/protocol/mcpbridge-protocol-v0.3.md).
+
+| Feature | Milestone | Contexts | Status |
+|---|---|---|---|
+| [001 Trust handshake: Noise XX, certificates and API keys](001-trust-handshake/spec.md) | M1 (C#), M2 (Node) | Trust, Channel | Draft |
+| [002 IP whitelist with operator approval](002-ip-approval/spec.md) | M1 | Trust, Operations | Draft |
+| [003 Transport and framing: gRPC, WebSocket, CRC, chunks, limits](003-transport-framing/spec.md) | M1 (gRPC), M3 (WebSocket) | Channel, Messaging | Draft |
+| [004 End-to-end sessions: sealing, rekey and resume](004-e2e-sessions/spec.md) | M1 | Channel, Messaging | Draft |
+| [005 MCP binding and Local Client Event Poll](005-mcp-binding/spec.md) | M1 (stdio, proxy), M2 (Node in-process) | Messaging, Endpoints, Channel | Draft |
+| [006 Operator plane and management surfaces](006-operator-plane/spec.md) | M1 (CLI), M4 (web UI, MFA) | Operations, Trust | Draft |
+| [007 Logging and storage](007-logging-storage/spec.md) | M1 | Operations | Draft |
+| [008 Ollama engine adapter, availability and cloud fallback](008-engine-adapter-ollama/spec.md) | M1 (C# adapter), M2 (Node adapter, fallback) | Endpoints, Messaging | Draft |
+| [009 Deployment: Hostinger site with in-process bridge (mode B)](009-deployment-hostinger/spec.md) | M3 (after spike) | Channel, Operations (hosting) | Draft |
+
+## Milestones
+
+| Milestone | Scope | Features |
+|---|---|---|
+| M1 | Mode A only; C# bridge, LMCPC, EMCPC; gRPC; Noise; Ollama adapter; SQLite and logs; CLI approvals | 001, 002, 003 (gRPC), 004, 005 (stdio, proxy), 006 (CLI), 007, 008 (C# adapter) |
+| M2 | Node parity; shared vectors; C# <-> Node interop matrix | 001-008 Node parts, 006 BridgeAdmin, 008 fallback and jobs |
+| M3 | WebSocket binding and mode B, if the spike passes | 003 (WebSocket), 009 |
+| M4 | Mode C, admin web UI with MFA, fuzzing, chaos tests, external crypto review | 006 (UI, MFA), hardening tasks everywhere |

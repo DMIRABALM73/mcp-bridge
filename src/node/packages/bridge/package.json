@@ -1,0 +1,26 @@
+{
+  "name": "@mcpbridge/bridge",
+  "version": "0.3.0-dev",
+  "description": "Bridge role (EMCPB) for Node hosts: WebSocket listener in a worker thread.",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "devDependencies": { "@types/ws": "^8.18.2" },
+  "dependencies": {
+    "@mcpbridge/core": "workspace:*",
+    "@mcpbridge/protocol": "workspace:*",
+    "ws": "^8.23.0"
+  }
+}

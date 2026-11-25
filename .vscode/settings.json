@@ -1,0 +1,10 @@
+{
+  "dotnet.defaultSolution": "McpBridge.slnx",
+  "files.eol": "\n",
+  "editor.formatOnSave": true,
+  "typescript.tsdk": "src/node/node_modules/typescript/lib",
+  "chat.promptFiles": true,
+  "github.copilot.chat.codeGeneration.useInstructionFiles": true,
+  "files.exclude": { "**/bin": true, "**/obj": true },
+  "search.exclude": { "**/node_modules": true, "**/dist": true, "**/gen": true }
+}

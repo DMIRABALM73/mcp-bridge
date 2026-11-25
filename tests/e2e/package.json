@@ -1,0 +1,16 @@
+{
+  "name": "@mcpbridge/e2e",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Playwright e2e tests for the apps that serve a browser UI (spec 006, FR-006-10).",
+  "scripts": {
+    "test": "playwright test --config connector-host/playwright.config.ts && playwright test --config node-lmcpc/playwright.config.ts",
+    "test:connector-host": "playwright test --config connector-host/playwright.config.ts",
+    "test:node-lmcpc": "playwright test --config node-lmcpc/playwright.config.ts",
+    "install:browsers": "playwright install --with-deps chromium"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  }
+}

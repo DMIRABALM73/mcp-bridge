@@ -1,0 +1,10 @@
+{
+  "version": "1.0",
+  "components": [
+    "Microsoft.VisualStudio.Workload.NetWeb",
+    "Microsoft.VisualStudio.Workload.ManagedDesktop",
+    "Microsoft.VisualStudio.Workload.Node",
+    "Microsoft.NetCore.Component.Runtime.10.0",
+    "Microsoft.VisualStudio.Component.JavaScript.TypeScript"
+  ]
+}

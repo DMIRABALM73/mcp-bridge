@@ -1,0 +1,23 @@
+{
+  "name": "@mcpbridge/lc-ollama",
+  "version": "0.3.0-dev",
+  "description": "LC engine adapter: Ollama as MCP tools chat, generate, embed, list_models.",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@mcpbridge/core": "workspace:*"
+  }
+}

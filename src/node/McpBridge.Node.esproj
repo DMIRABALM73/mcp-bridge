@@ -1,0 +1,11 @@
+<!-- Visual Studio 2026 JavaScript project wrapping the pnpm workspace, so the Node packages
+     open, build and run tests from the same solution as the C# projects. -->
+<Project Sdk="Microsoft.VisualStudio.JavaScript.Sdk/1.0.7204101">
+  <PropertyGroup>
+    <ShouldRunNpmInstall>false</ShouldRunNpmInstall>
+    <BuildCommand>pnpm -r build</BuildCommand>
+    <TestCommand>pnpm -r test</TestCommand>
+    <JavaScriptTestFramework>Vitest</JavaScriptTestFramework>
+    <BuildOutputFolder>$(MSBuildProjectDirectory)\packages</BuildOutputFolder>
+  </PropertyGroup>
+</Project>

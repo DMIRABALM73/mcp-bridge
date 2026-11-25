@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    { "name": "Bridge (EMCPB, C#)", "type": "coreclr", "request": "launch", "preLaunchTask": "dotnet: build", "program": "${workspaceFolder}/src/dotnet/McpBridge.Bridge.Host/bin/Debug/net10.0/McpBridge.Bridge.Host.dll", "cwd": "${workspaceFolder}/src/dotnet/McpBridge.Bridge.Host", "env": { "ASPNETCORE_ENVIRONMENT": "Development" } },
+    { "name": "Connector (LMCPC, C#)", "type": "coreclr", "request": "launch", "preLaunchTask": "dotnet: build", "program": "${workspaceFolder}/src/dotnet/McpBridge.Connector.Host/bin/Debug/net10.0/McpBridge.Connector.Host.dll", "cwd": "${workspaceFolder}/src/dotnet/McpBridge.Connector.Host", "env": { "ASPNETCORE_ENVIRONMENT": "Development" } },
+    { "name": "CLI (C#)", "type": "coreclr", "request": "launch", "preLaunchTask": "dotnet: build", "program": "${workspaceFolder}/src/dotnet/McpBridge.Cli/bin/Debug/net10.0/mcpbridge.dll", "args": ["approvals", "list"], "console": "integratedTerminal" },
+    { "name": "Connector (LMCPC, Node)", "type": "node", "request": "launch", "cwd": "${workspaceFolder}/src/node/packages/lmcpc", "program": "${workspaceFolder}/src/node/packages/lmcpc/dist/host/main.js", "preLaunchTask": "node: build" },
+    { "name": "Vitest (current file)", "type": "node", "request": "launch", "cwd": "${workspaceFolder}/src/node", "program": "${workspaceFolder}/src/node/node_modules/vitest/vitest.mjs", "args": ["run", "${relativeFile}"], "console": "integratedTerminal" }
+  ],
+  "compounds": [
+    { "name": "Bridge + Connector (C#)", "configurations": ["Bridge (EMCPB, C#)", "Connector (LMCPC, C#)"] }
+  ]
+}

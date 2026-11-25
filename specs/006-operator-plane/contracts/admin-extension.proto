@@ -1,0 +1,32 @@
+// DRAFT [ASSUMPTION]: extension of the Admin service for the management surfaces (ADR 0009).
+// Merge into proto/mcpbridge/v1/mcpbridge.proto when feature 006 reaches plan approval.
+syntax = "proto3";
+package mcpbridge.v1;
+option csharp_namespace = "McpBridge.Protocol.V1";
+import "google/protobuf/timestamp.proto";
+
+// Added RPCs (existing: ListPending, Decide)
+// rpc ListKeys(ListKeysRequest) returns (ListKeysResponse);
+// rpc IssueKey(IssueKeyRequest) returns (IssueKeyResponse);     // private key returned once
+// rpc RevokeKey(RevokeKeyRequest) returns (DecisionAck);
+// rpc RevokeNode(RevokeNodeRequest) returns (DecisionAck);
+// rpc ListEndpointsAdmin(ListEndpointsAdminRequest) returns (ListEndpointsAdminResponse);
+// rpc ListSessions(ListSessionsRequest) returns (ListSessionsResponse);
+// rpc CloseSessionAdmin(CloseSessionAdminRequest) returns (DecisionAck);
+// rpc SetFallback(SetFallbackRequest) returns (DecisionAck);
+// rpc QueryAudit(QueryAuditRequest) returns (stream AuditRecord);
+// rpc WatchEvents(WatchEventsRequest) returns (stream AdminEvent);
+
+message OperatorAssertion { string operator_id = 1; bytes mfa_assertion = 2; bytes signature = 3; }
+
+message IssueKeyRequest { OperatorAssertion op = 1; string node_id = 2; repeated string scopes = 3; uint32 valid_days = 4; }
+message IssueKeyResponse { string key_id = 1; bytes private_key_once = 2; google.protobuf.Timestamp valid_until = 3; }
+
+message AdminEvent {
+  oneof kind {
+    string approval_pending_item_id = 1;
+    string trust_warning_item_id = 2;
+    string endpoint_offline_alias = 3;
+  }
+  google.protobuf.Timestamp at = 15;
+}

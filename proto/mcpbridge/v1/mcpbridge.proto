@@ -1,0 +1,331 @@
+syntax = "proto3";
+
+package mcpbridge.v1;
+
+option csharp_namespace = "McpBridge.Protocol.V1";
+
+import "google/protobuf/timestamp.proto";
+
+// ============ Bridge service (gRPC primary binding) ============
+// Control: one call per node connection. Session: one call per bridged session.
+// WebSocket fallback: one connection, Frames multiplexed by stream_id.
+
+service BridgeChannel {
+  rpc Control(stream Frame) returns (stream Frame);
+  rpc Session(stream Frame) returns (stream Frame);
+}
+
+// Wire unit on every call. Before the hop handshake completes, `noise`
+// carries handshake messages; afterwards `sealed` carries an encrypted
+// HopMessage (Noise transport message).
+message Frame {
+  uint32 stream_id = 1;            // WebSocket fallback only; 0 on gRPC
+  oneof body {
+    bytes noise = 2;               // Noise XX handshake message 1, 2 or 3
+    bytes sealed = 3;              // Noise transport ciphertext of HopMessage
+  }
+  optional uint32 crc32c = 4;      // OPTIONAL, off by default
+  reserved 5 to 15;
+}
+
+// Sent encrypted inside Noise handshake messages 2 and 3 (hop and E2E).
+message IdentityPayload {
+  uint32 protocol_version = 1;
+  repeated string features = 2;     // e.g. "compress.zstd", "reverse.sampling"
+  repeated bytes cert_chain_der = 3;
+  bytes cert_signature = 4;        // sig("mcpbridge/v1/<hop|e2e>" || handshake_hash)
+  string api_key_id = 5;
+  bytes api_key_signature = 6;     // same message, by the API key
+  TransportLimits limits = 7;
+  reserved 8 to 15;
+}
+
+// ============ Hop messages (node <-> bridge, after hop handshake) ============
+
+message HopMessage {
+  oneof kind {
+    HandshakeResult handshake_result = 1;
+    WhitelistRequest whitelist_request = 2;
+    WhitelistResult whitelist_result = 3;
+    Register register = 4;
+    RegisterAck register_ack = 5;
+    ListEndpoints list_endpoints = 6;
+    EndpointList endpoint_list = 7;
+    OpenSession open_session = 8;
+    SessionReady session_ready = 9;
+    CloseSession close_session = 10;
+    bytes e2e = 11;                // Session call only: opaque E2E bytes, forwarded as-is
+    Ping ping = 12;
+    Pong pong = 13;
+    Error error = 14;
+  }
+  reserved 15 to 31;
+}
+
+enum TrustLevel {
+  TRUST_LEVEL_UNSPECIFIED = 0;
+  TRUST_LEVEL_PINNED = 1;
+  TRUST_LEVEL_CA_TRUSTED = 2;
+  TRUST_LEVEL_PRIVATE_CA = 3;
+  TRUST_LEVEL_WARN = 4;
+  TRUST_LEVEL_REJECT = 5;
+}
+
+enum TrustReason {
+  TRUST_REASON_UNSPECIFIED = 0;
+  TRUST_REASON_SELF_SIGNED = 1;
+  TRUST_REASON_UNKNOWN_CA = 2;
+  TRUST_REASON_EXPIRES_SOON = 3;
+  TRUST_REASON_WEAK_KEY = 4;
+  TRUST_REASON_PIN_ROTATED = 5;
+}
+
+message HandshakeResult {          // bridge -> node, first sealed message
+  TrustLevel peer_trust = 1;        // how the bridge rated this node
+  repeated TrustReason reasons = 2;
+  repeated string scopes = 3;
+  repeated string features = 4;     // agreed set
+  TransportLimits limits = 5;       // effective = min of both
+}
+
+message TransportLimits {
+  uint32 max_frame_bytes = 1;
+  uint32 max_chunk_bytes = 2;
+  uint64 max_message_bytes = 3;
+  uint32 max_sessions = 4;
+  uint32 reassembly_timeout_ms = 5;
+  uint32 heartbeat_interval_ms = 6;
+  uint32 max_messages_per_second = 7;
+  uint32 max_decompress_ratio = 8;
+  uint32 resume_window_seconds = 9;
+}
+
+enum IpFamily {
+  IP_FAMILY_UNSPECIFIED = 0;
+  IP_FAMILY_V4 = 1;
+  IP_FAMILY_V6 = 2;
+}
+
+message IpAddress {
+  IpFamily family = 1;
+  bytes addr = 2;                   // 4 or 16 bytes
+  uint32 prefix_len = 3;            // default 32 / 64
+}
+
+message WhitelistRequest {
+  IpAddress claimed = 1;
+  string reason = 2;                // shown to the approver
+}
+
+enum WhitelistStatus {
+  WHITELIST_STATUS_UNSPECIFIED = 0;
+  WHITELIST_STATUS_ACTIVE = 1;
+  WHITELIST_STATUS_PENDING_APPROVAL = 2;
+  WHITELIST_STATUS_DENIED = 3;
+}
+
+message WhitelistResult {
+  WhitelistStatus status = 1;
+  IpAddress observed = 2;
+  google.protobuf.Timestamp active_until = 3;
+  google.protobuf.Timestamp approval_expires_at = 4;
+}
+
+message Endpoint {
+  string endpoint_id = 1;           // private to the LMCPC
+  string display_label = 2;
+  string kind = 3;                  // "mcp-proxy", "ollama", "openai", "hf-tgi"
+  repeated string allowed_clients = 4;
+}
+
+message Register { repeated Endpoint endpoints = 1; }
+message RegisterAck {
+  map<string, string> aliases = 1;  // endpoint_id -> opaque alias
+  bool held_for_approval = 2;       // mode A: LMCPC not yet approved
+}
+
+message ListEndpoints {}
+message EndpointList {
+  repeated EndpointRef endpoints = 1;
+}
+message EndpointRef {
+  string alias = 1;
+  string display_label = 2;
+  string kind = 3;
+}
+
+message OpenSession {               // EMCPC -> bridge on Control
+  string endpoint_alias = 1;
+}
+
+message SessionReady {              // bridge -> both ends on Control
+  string session_alias = 1;         // both ends open Session calls with this
+}
+
+message CloseSession {
+  string session_alias = 1;
+  ErrorCode reason = 2;
+}
+
+// ============ End-to-end messages (inside HopMessage.e2e) ============
+// First 3 messages: Noise XX handshake between EMCPC and LMCPC.
+// Then each Noise transport message decrypts to one E2eMessage.
+
+message E2eMessage {
+  oneof kind {
+    SessionAccepted accepted = 1;
+    Resume resume = 2;
+    LemChunk lem = 3;
+    Rekey rekey = 4;
+    Ack ack = 5;
+  }
+  reserved 6 to 15;
+}
+
+message SessionAccepted {
+  string channel_name = 1;          // "EMCH-" + 8 base32 of handshake hash
+  repeated string features = 2;
+}
+
+message Resume { uint64 last_received_seq = 1; }
+message Rekey {}                    // both sides call Noise Rekey() after this
+message Ack { uint64 seq = 1; }
+
+enum LemKind {
+  LEM_KIND_UNSPECIFIED = 0;
+  LEM_KIND_REQUEST = 1;
+  LEM_KIND_RESPONSE = 2;
+  LEM_KIND_NOTIFICATION = 3;
+  LEM_KIND_STREAM_DELTA = 4;        // notifications/progress
+  LEM_KIND_CANCEL = 5;              // notifications/cancelled
+}
+
+message LemChunk {
+  uint64 seq = 1;                   // end-to-end, per direction
+  string message_id = 2;
+  uint32 chunk_index = 3;
+  uint32 chunk_count = 4;
+  bool compressed = 5;
+  bytes data = 6;
+  LemHeader header = 7;             // last chunk only
+  bytes padding = 15;
+}
+
+message LemHeader {
+  LemKind kind = 1;
+  string correlation_id = 2;
+  uint32 payload_crc32c = 3;        // full plaintext, uncompressed
+  uint32 request_crc32c = 4;        // responses only
+  string content_type = 5;          // default "application/mcp+json"
+  google.protobuf.Timestamp created_at = 6;
+  uint32 ttl_ms = 7;
+}
+
+// ============ Common ============
+
+message Ping { uint64 nonce = 1; }
+message Pong { uint64 nonce = 1; }
+
+enum ErrorCode {
+  ERROR_CODE_UNSPECIFIED = 0;
+  ERROR_CODE_UNAUTHENTICATED = 1;
+  ERROR_CODE_CERT_INVALID = 2;
+  ERROR_CODE_TRUST_PENDING = 3;
+  ERROR_CODE_IP_PENDING_APPROVAL = 4;
+  ERROR_CODE_IP_DENIED = 5;
+  ERROR_CODE_UNSUPPORTED_VERSION = 6;
+  ERROR_CODE_PEER_OFFLINE = 7;
+  ERROR_CODE_E2E_FAILED = 8;
+  ERROR_CODE_RESUME_REJECTED = 9;
+  ERROR_CODE_ENDPOINT_UNKNOWN = 10;
+  ERROR_CODE_RATE_LIMITED = 11;
+  ERROR_CODE_MESSAGE_TOO_LARGE = 12;
+  ERROR_CODE_DECOMPRESS_LIMIT = 13;
+  ERROR_CODE_REASSEMBLY_TIMEOUT = 14;
+  ERROR_CODE_CRC_MISMATCH = 15;
+  ERROR_CODE_INTERNAL = 16;
+}
+
+message Error {
+  ErrorCode code = 1;
+  string message = 2;
+  bool fatal = 3;
+  uint32 retry_after_ms = 4;
+}
+
+// ============ Local Client Event Poll (LMCPC <-> LC) ============
+// gRPC over a Unix socket / named pipe, or TLS on a trusted LAN.
+
+service LocalClientEventPoll {
+  rpc Subscribe(stream LcpUp) returns (stream LcpDown);
+}
+
+message LcpUp {
+  oneof kind {
+    LcpHello hello = 1;
+    LcpEvent send = 2;
+    LcpAck ack = 3;
+  }
+}
+
+message LcpDown {
+  oneof kind {
+    LcpEvent event = 1;
+    LcpAck ack = 2;
+    Error error = 3;
+  }
+}
+
+message LcpHello {
+  string lc_id = 1;
+  bytes local_token = 2;
+  repeated string endpoint_ids = 3;
+  string resume_cursor = 4;
+}
+
+// Large payloads are streamed to the LC in chunks, not reassembled in memory.
+message LcpEvent {
+  string session_alias = 1;
+  string message_id = 2;
+  uint32 chunk_index = 3;
+  uint32 chunk_count = 4;
+  LemHeader header = 5;             // last chunk only
+  bytes data = 6;                   // decrypted, decompressed
+  string cursor = 7;
+}
+
+message LcpAck {
+  string message_id = 1;
+  uint32 payload_crc32c = 2;
+}
+
+// ============ Admin (Operator plane) ============
+// Separate listener; Unix socket / named pipe / 127.0.0.1 by default.
+
+service Admin {
+  rpc ListPending(ListPendingRequest) returns (ListPendingResponse);
+  rpc Decide(Decision) returns (DecisionAck);
+}
+
+message ListPendingRequest {}
+message ListPendingResponse { repeated PendingItem items = 1; }
+
+message PendingItem {
+  string item_id = 1;
+  oneof kind {
+    IpAddress ip_prefix = 2;
+    bytes cert_fingerprint = 3;
+  }
+  string node_id = 4;
+  repeated TrustReason reasons = 5;
+  google.protobuf.Timestamp first_seen = 6;
+}
+
+message Decision {
+  string item_id = 1;
+  bool approve = 2;
+  bytes typed_fingerprint = 3;      // production profile, trust warnings
+  bytes operator_signature = 4;
+}
+
+message DecisionAck { bool recorded = 1; }

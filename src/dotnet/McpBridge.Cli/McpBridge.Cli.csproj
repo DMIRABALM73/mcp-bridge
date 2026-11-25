@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>McpBridge.Cli</RootNamespace>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../McpBridge.Infrastructure/McpBridge.Infrastructure.csproj" />
+    <ProjectReference Include="../McpBridge.Application/McpBridge.Application.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <AssemblyName>mcpbridge</AssemblyName>
+  </PropertyGroup>
+
+</Project>

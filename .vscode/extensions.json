@@ -1,0 +1,14 @@
+{
+  "recommendations": [
+    "ms-dotnettools.csdevkit",
+    "ms-dotnettools.csharp",
+    "bufbuild.vscode-buf",
+    "vitest.explorer",
+    "dbaeumer.vscode-eslint",
+    "editorconfig.editorconfig",
+    "anthropic.claude-code",
+    "github.copilot-chat",
+    "bierner.markdown-mermaid",
+    "qwtel.sqlite-viewer"
+  ]
+}

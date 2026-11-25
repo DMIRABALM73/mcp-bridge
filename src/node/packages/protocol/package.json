@@ -1,0 +1,23 @@
+{
+  "name": "@mcpbridge/protocol",
+  "version": "0.3.0-dev",
+  "description": "Generated Protobuf types for mcpbridge.v1 (run `pnpm gen`).",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "^2.17.0"
+  }
+}

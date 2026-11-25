@@ -1,0 +1,36 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+artifacts/
+
+# Node
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+src/node/packages/protocol/src/gen/
+
+# Playwright (tests/e2e)
+test-results/
+playwright-report/
+blob-report/
+tests/e2e/.cache/
+
+# Local runtime data: never commit keys, databases or logs
+**/keys/
+**/secrets/
+*.pfx
+*.key
+*.db
+*.db-wal
+*.db-shm
+logs/
+.env
+.env.*
+
+# Editors
+.idea/

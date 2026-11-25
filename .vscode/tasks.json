@@ -1,0 +1,12 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "dotnet: build", "type": "process", "command": "dotnet", "args": ["build", "McpBridge.slnx"], "group": { "kind": "build", "isDefault": true }, "problemMatcher": "$msCompile" },
+    { "label": "dotnet: test", "type": "process", "command": "dotnet", "args": ["test", "McpBridge.slnx"], "group": "test", "problemMatcher": "$msCompile" },
+    { "label": "node: install", "type": "shell", "command": "pnpm install", "options": { "cwd": "${workspaceFolder}/src/node" } },
+    { "label": "node: build", "type": "shell", "command": "pnpm -r build", "options": { "cwd": "${workspaceFolder}/src/node" }, "problemMatcher": "$tsc" },
+    { "label": "node: test", "type": "shell", "command": "pnpm -r test", "options": { "cwd": "${workspaceFolder}/src/node" }, "group": "test" },
+    { "label": "proto: generate TS", "type": "shell", "command": "pnpm gen", "options": { "cwd": "${workspaceFolder}/src/node" } },
+    { "label": "agents: mirror check", "type": "shell", "command": "node scripts/check-agent-mirror.mjs" }
+  ]
+}

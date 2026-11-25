@@ -1,0 +1,33 @@
+using System.Text.Json;
+using McpBridge.Domain.Messaging.Lem;
+
+namespace McpBridge.Application.Messaging.Lem.MapMcpMessage;
+
+public sealed record McpClassification(LemKind Kind, string? JsonRpcId, string? Method);
+
+/// <summary>
+/// Reads only the JSON-RPC <c>id</c> and <c>method</c> of an MCP message to pick its LEM kind (FR-005-03, 04).
+/// The payload bytes are never rewritten.
+/// </summary>
+public static class McpMessageClassifier
+{
+    public static McpClassification Classify(ReadOnlySpan<byte> jsonRpc)
+    {
+        var reader = new Utf8JsonReader(jsonRpc, new JsonReaderOptions { MaxDepth = 64 });
+        using var doc = JsonDocument.ParseValue(ref reader);
+        var root = doc.RootElement;
+        string? id = root.TryGetProperty("id", out var idEl) ? idEl.ToString() : null;
+        string? method = root.TryGetProperty("method", out var mEl) && mEl.ValueKind == JsonValueKind.String ? mEl.GetString() : null;
+
+        var kind = (id, method) switch
+        {
+            (not null, not null) => LemKind.Request,
+            (not null, null) => LemKind.Response,
+            (null, "notifications/progress") => LemKind.StreamDelta,
+            (null, "notifications/cancelled") => LemKind.Cancel,
+            (null, not null) => LemKind.Notification,
+            _ => LemKind.Unspecified,
+        };
+        return new McpClassification(kind, id, method);
+    }
+}

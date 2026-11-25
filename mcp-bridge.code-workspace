@@ -1,0 +1,11 @@
+{
+  "folders": [
+    { "name": "repo", "path": "." },
+    { "name": "dotnet", "path": "src/dotnet" },
+    { "name": "node", "path": "src/node" },
+    { "name": "specs", "path": "specs" }
+  ],
+  "settings": {
+    "dotnet.defaultSolution": "McpBridge.slnx"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "@mcpbridge/lmcpc",
+  "version": "0.3.0-dev",
+  "description": "Local MCP bridge connector (LMCPC) for Node, with minimal local UI.",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@mcpbridge/core": "workspace:*",
+    "@mcpbridge/protocol": "workspace:*"
+  },
+  "bin": {
+    "mcpbridge-lmcpc": "./dist/host/main.js"
+  }
+}

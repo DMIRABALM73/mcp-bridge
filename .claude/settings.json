@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(dotnet build:*)",
+      "Bash(dotnet test:*)",
+      "Bash(dotnet restore:*)",
+      "Bash(dotnet format:*)",
+      "Bash(pnpm install:*)",
+      "Bash(pnpm -r build:*)",
+      "Bash(pnpm -r test:*)",
+      "Bash(pnpm --dir src/node:*)",
+      "Bash(buf lint:*)",
+      "Bash(buf generate:*)",
+      "Bash(node scripts/check-agent-mirror.mjs:*)",
+      "Bash(./scripts/new-feature.sh:*)"
+    ],
+    "deny": [
+      "Read(./**/keys/**)",
+      "Read(./**/*.pfx)",
+      "Read(./**/*.key)",
+      "Read(./**/.env)",
+      "Read(./**/.env.*)",
+      "Read(./**/secrets/**)"
+    ]
+  }
+}

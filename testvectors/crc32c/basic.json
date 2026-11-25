@@ -1,0 +1,6 @@
+[
+  { "name": "empty", "input_hex": "", "expected": "00000000" },
+  { "name": "check-123456789", "input_hex": "313233343536373839", "expected": "e3069283" },
+  { "name": "32-zero-bytes", "input_hex": "0000000000000000000000000000000000000000000000000000000000000000", "expected": "8a9136aa" },
+  { "name": "32-ff-bytes", "input_hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff", "expected": "62a8ab43" }
+]

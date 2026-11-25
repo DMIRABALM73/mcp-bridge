@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>McpBridge.Domain</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../McpBridge.SharedKernel/McpBridge.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>
