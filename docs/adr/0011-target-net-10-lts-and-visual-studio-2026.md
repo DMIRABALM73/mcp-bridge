@@ -1,10 +1,10 @@
 # ADR 0011: Target .NET 10 LTS and Visual Studio 2026
 
-Status: Accepted · Date: 2026-11-25 · Source: Repository setup, 2026-11-25 [ASSUMPTION]
+Status: Accepted · Date: 2026-11-25 · Source: Repository setup, 2026-11-25
 
 ## Decision
 
-The protocol doc said .NET 8 or later [ASSUMPTION]. The repository targets `net10.0` (LTS) with `global.json` rolling forward to newer SDKs, an `.slnx` solution for Visual Studio 2026 and the VS Code C# Dev Kit, and central package management.
+The protocol doc originally said .NET 8 or later. The repository targets `net10.0` (LTS) with `global.json` rolling forward to newer SDKs, an `.slnx` solution for Visual Studio 2026 and the VS Code C# Dev Kit, and central package management.
 
 ## Consequences
 

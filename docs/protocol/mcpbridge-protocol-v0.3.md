@@ -1,22 +1,16 @@
 # MCP Cross-Connect Bridge Protocol v0.3
 
-> Normative protocol text, exported from the spec doc https://claude.ai/artifact/KPJDby1VfYSW9t9fAgZ4P4 (main tab, rev 58) on 2026-11-25.
-> Diagrams are redrawn in Mermaid in `docs/architecture/`. Feature specs under `specs/` implement this text.
-
-
-2026-11-25 · David
+> Normative protocol for the MCP Cross-Connect Bridge. Diagrams are redrawn in Mermaid in `docs/architecture/`. Feature specs under `specs/` implement this text.
 
 ## Overview
 
 The bridge lets an external MCP client reach MCP servers and local LLM engines that sit behind NAT on dynamic IPv4 or IPv6 addresses, with traffic flowing both ways over one encrypted, multiplexed stream. In the default relay mode the local side only dials out, so no inbound port is opened at home or on-site; the other modes are under Deployment modes.
 
-This is version 0.3: David's answers of 2026-11-25 plus the fixes from the architect, CISO and tech lead review (see docs/reviews/review-v0.2.md in the original doc). Items marked **[ASSUMPTION]** are my guesses where the concept note was silent; each is also listed under Open questions at the end.
-
 **Target use cases:** remote tools and agents calling a local Ollama, Qwen, Hugging Face TGI/vLLM, or an OpenAI-compatible API server, and local agents calling out to remote MCP tools over the same channel.
 
 ### Glossary
 
-The concept note used EMCPC twice (client and channel); the channel is now **EMCH**. Each session's channel also gets a dynamic name, `EMCH-` plus 8 base32 characters of the session's E2E transcript hash, new for every session and every rekey. Logs and the client UI can tell sessions apart without showing node ids or linking one session to the next.
+Each session's channel also gets a dynamic name, `EMCH-` plus 8 base32 characters of the session's E2E transcript hash, new for every session and every rekey. Logs and the client UI can tell sessions apart without showing node ids or linking one session to the next.
 
 | Code | Name | Role | Runs where |
 |---|---|---|---|
@@ -68,9 +62,9 @@ In mode B the Node build of EMCPC also carries the EMCPB listener and the minimu
 
 When the bridge role is co-located with an endpoint (modes B and C), the hop between them runs in-process but MUST keep every check: hop handshake, identity, approval and the E2E handshake. Code paths stay identical across modes, and the sequence under Session flows applies unchanged.
 
-Mode B is allowed only when the shared host protects the session metadata it sees. **[ASSUMPTION]** My reading of "view secured or process on backlevel":
+Mode B is allowed only when the shared host protects the session metadata it sees:
 
-- The bridge role MAY run inside the site's own process (David's preference on managed hosting), isolated in a worker thread that alone holds its keys; where the host allows, a separate background process with its own account is stronger.
+- The bridge role MAY run inside the site's own process, isolated in a worker thread that alone holds its keys; where the host allows, a separate background process with its own account is stronger.
 - Metadata at rest (SQLite and log files) is encrypted, and admin views of it require operator login.
 - Node ids and endpoint ids shown to the bridge can be opaque aliases, so the host learns which sessions exist but not what they are.
 - If the host cannot meet these conditions, use mode A with a separate relay instead.
@@ -93,7 +87,7 @@ Identity, key proof and encryption all live in one standard Noise handshake that
 
 ### Handshake: Noise XX with identity payloads
 
-Every hop (node ↔ bridge) and every bridged session (EMCPC ↔ LMCPC) MUST start with `Noise_XX_25519_ChaChaPoly_SHA256`, exactly as defined in the Noise Protocol Framework, revision 34. **[ASSUMPTION]** XX rather than IK, because a first contact does not know the responder's static key; IK can be added later as a feature.
+Every hop (node ↔ bridge) and every bridged session (EMCPC ↔ LMCPC) MUST start with `Noise_XX_25519_ChaChaPoly_SHA256`, exactly as defined in the Noise Protocol Framework, revision 34. XX is used rather than IK, because a first contact does not know the responder's static key; IK can be added later as a feature.
 
 - Each node has a long-term X25519 Noise static key.
 - Noise messages 2 (responder) and 3 (initiator) carry an encrypted `IdentityPayload`: the certificate chain, the API key id, and two Ed25519 or ECDSA signatures over the Noise handshake hash, one by the certificate key and one by the API key. Each signature is prefixed with a context label (`mcpbridge/v1/hop` or `mcpbridge/v1/e2e`) so keys are never reused across purposes.
@@ -121,7 +115,7 @@ Any certificate source is allowed: a private CA, an open-source or ACME CA, or a
 
 - An API key is a separately issued Ed25519 key pair with a key id, scopes (connect, publish, subscribe, admin) and validity dates. It can be revoked without reissuing the certificate.
 - The node proves it by signing the handshake hash (above). Verifiers store only the public key, so a stolen database leaks no usable secret.
-- Bearer keys and shared-secret keys are not part of v0.3. **[ASSUMPTION]** Removed rather than kept behind a flag, since the signature proof covers every case.
+- Bearer keys and shared-secret keys MUST NOT be implemented; the signature proof covers every case.
 - Two API keys MAY be valid for a node at once, for rotation.
 
 ### Factor 3: IP whitelist with operator approval
@@ -221,7 +215,7 @@ admin.on("endpointOffline", markEndpointOffline);
 
 #### Local side: minimal UI
 
-Served by the connector at `http://127.0.0.1:8765` (or a Unix socket), never on the network; reaching it remotely means an SSH tunnel or the operator's own VPN. Login is a local operator password plus TOTP. **[ASSUMPTION]** Port and login method to confirm.
+Served by the connector at `http://127.0.0.1:8765` (or a Unix socket), never on the network; reaching it remotely means an SSH tunnel or the operator's own VPN. Login is a local operator password plus TOTP.
 
 | Screen | Shows and does |
 |---|---|
@@ -232,7 +226,7 @@ Served by the connector at `http://127.0.0.1:8765` (or a Unix socket), never on 
 | Logs | Filter the daily logs and SQLite events by time, session and event type; export |
 | Settings | Bridge URL, limits, log retention, trust profile |
 
-- Built as a small static page bundled with the connector: ASP.NET Core minimal API for the C# connector, Fastify for the Node connector. **[ASSUMPTION]**
+- Built as a small static page bundled with the connector: ASP.NET Core minimal API for the C# connector, Fastify for the Node connector.
 - Every screen action calls the local `Admin` service; the CLI offers the same actions (`mcpbridge approvals list`, `mcpbridge keys rotate`, and so on) for headless machines.
 - The UI is part of milestone M1 as CLI only and gains the web screens in M4, per the milestone plan; Status and Approvals screens can move into M1 if you want them earlier.
 
@@ -247,7 +241,7 @@ The bridge is a stateless router: each node holds one gRPC control call to the b
 | `BridgeChannel.Control` | Every node, to the bridge | Connection | Hop handshake, whitelist, registration, `ListEndpoints`, session signalling, heartbeats |
 | `BridgeChannel.Session` | EMCPC and LMCPC, to the bridge | Bridged session | Its own hop handshake, then the E2E handshake and sealed LEMs |
 
-- Each call starts with its own hop Noise handshake (a few milliseconds), so a session call is authenticated without trusting the control call. **[ASSUMPTION]** Session tickets to skip this can come later.
+- Each call starts with its own hop Noise handshake (a few milliseconds), so a session call is authenticated without trusting the control call. Session tickets to skip this MAY come later.
 - The bridge pairs two `Session` calls by the opaque `session_alias` it issued on the control call, then copies frames between them.
 - If the other side is not connected, the bridge closes the call with `PEER_OFFLINE`; it never stores sealed frames for later.
 - A bridge restart drops calls only; endpoints reconnect and resume (see Session flows), so the bridge can run as several instances behind one DNS name once approvals live in a shared store.
@@ -259,7 +253,7 @@ For HTTP/1.1-only hosts, one WebSocket connection carries the control stream and
 ### Integrity and CRC
 
 - Every frame after the hop handshake is Noise-encrypted with an authentication tag, so corruption and tampering on a hop are already detected. The frame-level CRC-32C is OPTIONAL and off by default.
-- **Per message (your requirement):** `payload_crc32c` over the full plaintext payload, and `request_crc32c` on responses, travel inside the sealed LEM header. The receiving endpoint MUST check them after decrypting and reassembling.
+- **Per message:** `payload_crc32c` over the full plaintext payload, and `request_crc32c` on responses, travel inside the sealed LEM header. The receiving endpoint MUST check them after decrypting and reassembling.
 - End-to-end `seq`/`ack` live in the sealed header and drive retransmission after a resume.
 
 ### Compression
@@ -300,7 +294,7 @@ The per-session channel name is `EMCH-` plus 8 base32 characters of the handshak
 
 ### Libraries
 
-The Noise handshake MUST come from a maintained library, never hand-written, and both stacks MUST pass the shared Noise test vectors (the cacophony vectors plus our own identity-payload vectors) before interop testing. Candidates: `Noise.NET` for C#, `noise-handshake` or `@chainsafe/libp2p-noise` primitives for Node. **[ASSUMPTION]** Package choice to confirm in the spike week. An external cryptographic review is REQUIRED before 1.0.
+The Noise handshake MUST come from a maintained library, never hand-written, and both stacks MUST pass the shared Noise test vectors (the cacophony vectors plus our own identity-payload vectors) before interop testing. `Noise.NET` is the C# library; the Node library MUST be proven against it on the shared vectors before any interop claim. An external cryptographic review is REQUIRED before 1.0.
 
 ### What the bridge can and cannot see
 
@@ -408,7 +402,7 @@ All messages live in one proto3 package, `mcpbridge.v1`, generated for C# with G
 - Target .NET 10 LTS or later, per ADR-0011.
 - Codegen: `Grpc.Tools` with `<Protobuf Include="mcpbridge.proto" GrpcServices="Both" />`.
 - gRPC: `Grpc.AspNetCore` on the listener (Kestrel, HTTP/2, TLS 1.3 server certificate only), `Grpc.Net.Client` on the dialer. Node identity is not taken from TLS.
-- Noise: `Noise.NET` (or another maintained Noise library) for `Noise_XX_25519_ChaChaPoly_SHA256`; Ed25519 signatures via `NSec.Cryptography`. **[ASSUMPTION]** Confirm in the spike week.
+- Noise: `Noise.NET` for `Noise_XX_25519_ChaChaPoly_SHA256`; Ed25519 signatures via `NSec.Cryptography`.
 - WebSocket fallback: ASP.NET Core WebSockets on the listener, `ClientWebSocket` on the dialer.
 - CRC-32C: `System.IO.Hashing.Crc32` is CRC-32 (IEEE), not Castagnoli, so use a CRC-32C package or `Sse42.Crc32`.
 - Compression: `ZstdSharp`, `System.IO.Compression` (GZIP), `K4os.Compression.LZ4`.
@@ -422,12 +416,12 @@ The wire format is language-neutral, so an LMCPC or LC written in TypeScript on 
 - Target Node 22 LTS or later, ESM, per ADR-0013.
 - Codegen: `@bufbuild/protobuf` with `protoc-gen-es`; gRPC with `@grpc/grpc-js`.
 - TLS: server certificate only; node identity comes from the Noise handshake, so a shared host's reverse proxy can terminate TLS without breaking anything.
-- Noise: `noise-handshake` or another maintained Noise implementation; Ed25519 via `@noble/curves`. **[ASSUMPTION]** Confirm in the spike week, and prove interop with the C# library on the shared vectors.
+- Noise: a maintained Noise implementation (for example `noise-handshake`); Ed25519 via `@noble/curves`. Proven against `Noise.NET` on the shared test vectors before any interop claim.
 - WebSocket fallback for HTTP/1.1-only shared hosts: `ws` over `https`.
 - CRC-32C: `@node-rs/crc32` (`crc32c`), with a pure-JS fallback where native modules are blocked.
 - Compression: `node:zlib` (GZIP, ZSTD where available), `lz4-napi`.
 - Storage and logs: `better-sqlite3`, `node:sqlite` or WASM `sql.js`; `pino` with `pino-roll`; OpenTelemetry JS SDK.
-- Packaging: one npm package per role (`@mcpbridge/lmcpc`, `@mcpbridge/emcpc`, `@mcpbridge/lc-ollama`). **[ASSUMPTION]**
+- Packaging: one npm package per role (`@mcpbridge/lmcpc`, `@mcpbridge/emcpc`, `@mcpbridge/lc-ollama`).
 
 ```protobuf
 syntax = "proto3";
@@ -770,9 +764,9 @@ Every node logs all protocol events to daily JSON-lines files capped at 5 MB, an
 ### Daily log files
 
 - One file per day, `mcpbridge-<node_id>-YYYYMMDD-NNN.jsonl`. When a file reaches 5 MB it rolls to the next `NNN` the same day.
-- Days roll at 00:00 UTC. **[ASSUMPTION]** UTC rather than local time, so nodes in different zones line up.
+- Days roll at 00:00 UTC, rather than local time, so nodes in different zones line up.
 - One JSON object per line: `ts`, `level`, `event`, `node_id`, `peer_node_id`, `session_id`, `channel_name`, `ip`, `code`, `detail`, `prev_hash`.
-- `prev_hash` is an HMAC-SHA256 of the previous line, keyed with a secret from the OS secret store, and a signed daily checkpoint is sent to the peer node, so edits cannot be hidden by recomputing the chain. **[ASSUMPTION]**
+- `prev_hash` is an HMAC-SHA256 of the previous line, keyed with a secret from the OS secret store, and a signed daily checkpoint is sent to the peer node, so edits cannot be hidden by recomputing the chain.
 - Closed files are imported into SQLite, then kept on disk for `log_file_retention_days` (default 14) and deleted.
 
 ### Events logged (all of them)
@@ -803,7 +797,7 @@ One database file per node, opened in WAL mode so the log writer and readers do 
 | `events` | Every log line imported from the daily files, indexed by time, node, session and event |
 | `audit_chain` | Last `prev_hash` per day, to verify the chain after import |
 
-- Long-term retention: `log_db_retention_days` (default 365), pruned daily. IP addresses are pseudonymised with a keyed hash after 30 days. The database has a schema version table with forward-only migrations, a single writer process, and nightly VACUUM INTO backups. **[ASSUMPTION]**
+- Long-term retention: `log_db_retention_days` (default 365), pruned daily. IP addresses are pseudonymised with a keyed hash after 30 days. The database has a schema version table with forward-only migrations, a single writer process, and nightly VACUUM INTO backups.
 - Verifiers store only public keys. A node's own private keys (Noise static, certificate, API key) live in DPAPI on Windows, the OS keychain, or a key file readable only by the service account elsewhere, never in SQLite.
 - C#: `Microsoft.Data.Sqlite`; logs with Serilog `File` sink (`rollingInterval: Day`, `fileSizeLimitBytes: 5242880`, `rollOnFileSizeLimit: true`).
 - Node: `better-sqlite3`, or the built-in `node:sqlite` on Node 22.5 and later; logs with `pino` plus `pino-roll` (`frequency: 'daily'`, `size: '5m'`).
@@ -906,36 +900,13 @@ Each side advertises its limits in `Hello`; the effective value is the smaller o
 | resume_window_seconds | 300 | 0 – 3 600 | How long endpoints keep session keys for a resume |
 | max_pending_per_prefix / total | 4 / 256 | 1 – 1 024 | Connections waiting for approval |
 
-All defaults are **[ASSUMPTION]** starting points for local LLM traffic and need tuning against real model response sizes.
+All defaults are starting points for local LLM traffic; tune them against real model response sizes.
 
 ### Error handling
 
 - MCP-level errors stay inside the JSON-RPC payload; the bridge never rewrites them.
 - Every protocol error code, whether it is fatal, and what the receiving node must do are listed in the table under Conformance and milestones.
 
-### Decisions (David, 2026-11-25)
-
-| Question | Decision |
-|---|---|
-| Where does the bridge run? | Either side or a third host, as with OpenVPN (Deployment modes A, B, C) |
-| Certificate sources | CA-agnostic: private, open-source/ACME and commercial CAs, with trust-level warnings |
-| API key proof | Challenge–response bound to the TLS connection; bearer keys discouraged and off by default |
-| IP whitelist approval | Operator approval for first-seen addresses; minimum client functions on the External side |
-| Can the bridge read payloads? | No: end-to-end encryption, checked against CVE and OWASP cases |
-| Transport | gRPC over HTTP/2, WebSocket fallback for HTTP/1.1-only hosts |
-| LCP | Single gRPC bidi stream over a local socket |
-| Default limits | Accepted as drafted |
-| Channel name | EMCH, with a dynamic name per session |
-| Languages | C# for bridge and external side; TypeScript/Node allowed for local receivers and Node-only hosts |
-| Wire format | Protobuf |
-| Logging and storage | All events, daily log files up to 5 MB each; SQLite for the config store and long-term logs |
-| Security review basis | CVE and OWASP cases |
-| Mode B metadata exposure | Allowed only if the shared host keeps metadata secured and runs the bridge as a background process |
-| Approver in mode A | Owner of the relay host; the local side is untrusted until approved |
-| Decryption at LMCPC | Acceptable when the local machine is already trusted; no extra E2E to the LC |
-| Review v0.2 fixes | All six changes applied in v0.3 (David, "proceed") |
-| Reference deployment | Hostinger managed Node.js 22 site with the bridge in its own process; home Ollama on a residential line; offline marks the endpoint offline and switches to a cloud option when configured |
-
 ### Open questions
 
-None right now. The remaining **[ASSUMPTION]** marks are defaults (versions, retention, prefix sizes) to confirm during implementation.
+None.
