@@ -115,7 +115,7 @@ Any certificate source is allowed: a private CA, an open-source or ACME CA, or a
 
 - An API key is a separately issued Ed25519 key pair with a key id, scopes (connect, publish, subscribe, admin) and validity dates. It can be revoked without reissuing the certificate.
 - The node proves it by signing the handshake hash (above). Verifiers store only the public key, so a stolen database leaks no usable secret.
-- Bearer keys and shared-secret keys are not implemented, and never will be behind a flag: the signature proof covers every case.
+- Bearer keys and shared-secret keys MUST NOT be implemented; the signature proof covers every case.
 - Two API keys MAY be valid for a node at once, for rotation.
 
 ### Factor 3: IP whitelist with operator approval
@@ -294,7 +294,7 @@ The per-session channel name is `EMCH-` plus 8 base32 characters of the handshak
 
 ### Libraries
 
-The Noise handshake MUST come from a maintained library, never hand-written, and both stacks MUST pass the shared Noise test vectors (the cacophony vectors plus our own identity-payload vectors) before interop testing. `Noise.NET` is the C# library; the Node library is proven against it on the shared vectors before any interop claim. An external cryptographic review is REQUIRED before 1.0.
+The Noise handshake MUST come from a maintained library, never hand-written, and both stacks MUST pass the shared Noise test vectors (the cacophony vectors plus our own identity-payload vectors) before interop testing. `Noise.NET` is the C# library; the Node library MUST be proven against it on the shared vectors before any interop claim. An external cryptographic review is REQUIRED before 1.0.
 
 ### What the bridge can and cannot see
 
