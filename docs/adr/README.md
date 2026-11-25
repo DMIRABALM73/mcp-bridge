@@ -12,6 +12,6 @@
 | [0008](0008-logging-all-events-daily-5-mb-files-sqlite-long-term.md) | Logging: all events, daily 5 MB files, SQLite long term | David, 2026-11-25 |
 | [0009](0009-management-surfaces-typescript-commands-on-the-site-minimal-local-ui-at-home.md) | Management surfaces: TypeScript commands on the site, minimal local UI at home | David, 2026-11-25 |
 | [0010](0010-reference-deployment-hostinger-site-home-ollama.md) | Reference deployment: Hostinger site + home Ollama | David, 2026-11-25 |
-| [0011](0011-target-net-10-lts-and-visual-studio-2026.md) | Target .NET 10 LTS and Visual Studio 2026 | Repository setup, 2026-11-25 [ASSUMPTION] |
+| [0011](0011-target-net-10-lts-and-visual-studio-2026.md) | Target .NET 10 LTS and Visual Studio 2026 | Repository setup, 2026-11-25 |
 | [0012](0012-spec-driven-layout-mirrored-for-claude-code-and-github-copilot.md) | Spec-driven layout mirrored for Claude Code and GitHub Copilot | David, 2026-11-25 |
-| [0013](0013-target-node-22-lts.md) | Target Node 22 LTS | Repository setup, 2026-11-25 [ASSUMPTION] |
+| [0013](0013-target-node-22-lts.md) | Target Node 22 LTS | Repository setup, 2026-11-25 |

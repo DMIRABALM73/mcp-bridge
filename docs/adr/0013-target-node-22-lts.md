@@ -1,10 +1,10 @@
 # ADR 0013: Target Node 22 LTS
 
-Status: Accepted · Date: 2026-11-25 · Source: Repository setup, 2026-11-25 [ASSUMPTION]
+Status: Accepted · Date: 2026-11-25 · Source: Repository setup, 2026-11-25
 
 ## Decision
 
-The protocol doc said Node 20 LTS or later [ASSUMPTION]. The repository targets Node 22 LTS (`engines: ">=22.12"` in `src/node/package.json`, CI `node-version: 22`), matching the .NET 10 floor set in ADR-0011.
+The protocol doc originally said Node 20 LTS or later. The repository targets Node 22 LTS (`engines: ">=22.12"` in `src/node/package.json`, CI `node-version: 22`), matching the .NET 10 floor set in ADR-0011.
 
 ## Consequences
 
