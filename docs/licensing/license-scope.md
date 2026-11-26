@@ -98,7 +98,7 @@ Using a library unchanged does not remove its license duties. It only means ther
 
 ## Contributions
 
-[Section 5 of the Apache License](../../LICENSE) says that contributions intentionally submitted for inclusion are under the same terms unless the contributor states otherwise. Decided by David on 2026-11-26: contributors agree that each contribution is licensed under both Apache-2.0 and MIT, and sign off every commit under the [Developer Certificate of Origin 1.1](https://developercertificate.org/) ([CONTRIBUTING.md](../../CONTRIBUTING.md)). **Nothing checks the sign-off automatically yet.** Contributors must not submit code they have no right to license this way.
+[Section 5 of the Apache License](../../LICENSE) says that contributions intentionally submitted for inclusion are under the same terms unless the contributor states otherwise. Decided by David on 2026-11-26: contributors agree that each contribution is licensed under both Apache-2.0 and MIT, and sign off every commit under the [Developer Certificate of Origin 1.1](https://developercertificate.org/) ([CONTRIBUTING.md](../../CONTRIBUTING.md)). CI checks the sign-off on pull requests from forks. Contributors must not submit code they have no right to license this way.
 
 ## Limits of this check
 

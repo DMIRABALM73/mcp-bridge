@@ -8,7 +8,7 @@ By submitting a contribution, you agree that it is licensed under **both the Apa
 
 The project is under Apache-2.0 today. A switch to MIT is under consideration ([License scope](docs/licensing/license-scope.md)); licensing every contribution under both keeps that switch possible without asking each contributor again. Apache-2.0 section 5 already covers contributions under Apache-2.0; this agreement adds MIT.
 
-**Sign off every commit** (`git commit -s`). The sign-off line, `Signed-off-by: Your Name <your email>`, certifies the [Developer Certificate of Origin 1.1](https://developercertificate.org/): you wrote the contribution or otherwise have the right to submit it under these licenses. The name and email in the sign-off become public with the commit. GitHub's `noreply` address can be used.
+**Sign off every commit** (`git commit -s`). The sign-off line, `Signed-off-by: Your Name <your email>`, certifies the [Developer Certificate of Origin 1.1](https://developercertificate.org/): you wrote the contribution or otherwise have the right to submit it under these licenses. The name and email in the sign-off become public with the commit. GitHub's `noreply` address can be used. The sign-off address must match the commit's author address, and CI checks this on pull requests from forks.
 
 You are responsible for everything you submit, including code produced with AI assistants or other tools. Submit only what you have the right to license this way, and do not paste code from sources whose license does not allow it.
 
