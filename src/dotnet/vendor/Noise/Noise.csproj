@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Vendored fork of Metalnem/noise (MIT, see ../LICENSE), retargeted from netstandard1.3 to net10.0.
+       Upstream is unmaintained since 2018-05-30 (spec revision 33); forked here rather than taken as a
+       NuGet dependency because no actively-maintained C# Noise Protocol Framework library was found
+       (specs/001-trust-handshake/plan.md, 2026-11-25). Keep diffs from upstream small to ease re-merging
+       if it ever revives. -->
+  <PropertyGroup>
+    <!-- Copied MIT source: do not inherit this repository's Apache-2.0 metadata (../LICENSE). -->
+    <Copyright>Copyright (c) 2018 Nemanja Mijailovic</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RootNamespace>Noise</RootNamespace>
+    <AssemblyName>Noise</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- Upstream code predates nullable reference types; not refactored to keep the diff small. -->
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="libsodium" />
+  </ItemGroup>
+
+</Project>

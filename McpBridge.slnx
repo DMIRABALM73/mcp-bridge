@@ -13,6 +13,10 @@
     <File Path="proto/buf.yaml" />
   </Folder>
   <Folder Name="/src/" />
+  <Folder Name="/src/vendor/">
+    <Project Path="src/dotnet/vendor/Noise/Noise.csproj" />
+    <Project Path="src/dotnet/vendor/Noise.Tests/Noise.Tests.csproj" />
+  </Folder>
   <Folder Name="/src/core/">
     <Project Path="src/dotnet/McpBridge.SharedKernel/McpBridge.SharedKernel.csproj" />
     <Project Path="src/dotnet/McpBridge.Domain/McpBridge.Domain.csproj" />

@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Vendored fork of Metalnem/noise's own test suite (see ../LICENSE); runs the official cacophony,
+       multipsk and fallback vectors against the net10.0 retarget. See ../Noise/Noise.csproj. -->
+  <PropertyGroup>
+    <!-- Copied MIT source: do not inherit this repository's Apache-2.0 metadata (../LICENSE). -->
+    <Copyright>Copyright (c) 2018 Nemanja Mijailovic</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RootNamespace>Noise.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Noise/Noise.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Newtonsoft.Json" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="coverlet.collector" />
+    <None Update="Vectors/blake2-kat.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Vectors/cacophony.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Vectors/noise-c-fallback.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Vectors/snow-multipsk.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

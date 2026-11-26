@@ -1,5 +1,9 @@
 <!-- C# only (no Node project): use for CI or machines without Node/pnpm. -->
 <Solution>
+  <Folder Name="/src/vendor/">
+    <Project Path="src/dotnet/vendor/Noise/Noise.csproj" />
+    <Project Path="src/dotnet/vendor/Noise.Tests/Noise.Tests.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/dotnet/McpBridge.SharedKernel/McpBridge.SharedKernel.csproj" />
     <Project Path="src/dotnet/McpBridge.Domain/McpBridge.Domain.csproj" />

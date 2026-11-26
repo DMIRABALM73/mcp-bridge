@@ -1,14 +1,24 @@
 # Third-party notices
 
-This project is licensed under Apache-2.0. The packages below are downloaded from NuGet and npm at build or install time. Their source is not copied into this repository, and each keeps its own license.
+This project is licensed under Apache-2.0. The packages below are downloaded from NuGet and npm at build or install time. Their source is not copied into this repository, and each keeps its own license. Source and test data that **are** copied into the repository are listed first.
 
 Checked 2026-11-26 against the resolved dependency set on Windows x64, from each package's declared license metadata. Platform-specific npm binaries differ by operating system. Regenerate this file whenever dependencies change, and before shipping any binary or bundle, which must also carry the license texts of what it includes.
 
-## Items to note
+## Copied source and test data
 
+| What | Where | Origin | License |
+|---|---|---|---|
+| Noise library and its tests, modified (see ADR 0015) | `src/dotnet/vendor/` | [Metalnem/noise](https://github.com/Metalnem/noise), Copyright (c) 2018 Nemanja Mijailovic | MIT, text in `src/dotnet/vendor/LICENSE`. It does not take this repository's Apache-2.0 |
+| `cacophony.txt` test vectors, and one vector extracted from it | `src/dotnet/vendor/Noise.Tests/Vectors/`, `src/node/vendor/noise/test/vectors/` | [cacophony](https://github.com/haskell-cryptography/cacophony), received through Metalnem/noise | Unlicense |
+| `noise-c-fallback.txt` test vectors | `src/dotnet/vendor/Noise.Tests/Vectors/` | [noise-c](https://github.com/rweather/noise-c), received through Metalnem/noise | MIT |
+| `snow-multipsk.txt` test vectors | `src/dotnet/vendor/Noise.Tests/Vectors/` | [snow](https://github.com/mcginty/snow), received through Metalnem/noise | MIT or Apache-2.0 |
+| `blake2-kat.json` test vectors | `src/dotnet/vendor/Noise.Tests/Vectors/` | [BLAKE2](https://github.com/BLAKE2/BLAKE2), received through Metalnem/noise | CC0-1.0 |
+
+The upstream licenses were read from each repository on GitHub on 2026-11-26. Where each vector file came from is taken from its name and the Metalnem/noise tests; the files were not compared byte for byte with those repositories.
+
+## Items to note
 - **MPL-2.0:** `lightningcss` and its platform binary are development-only (build and test tooling). They are not runtime dependencies.
 - **[1]** The package metadata gives no SPDX identifier. The license was checked in the upstream GitHub repository.
-- **[2]** `NETStandard.Library` 1.6.1 and `Microsoft.NETCore.Platforms` 1.1.0 point to Microsoft's .NET Library license terms (http://go.microsoft.com/fwlink/?LinkId=329770), not to an open-source license identifier. **Those terms have not been reviewed here.** Both are indirect dependencies, pulled in by `Noise.NET` and the xUnit packages. Review them before distributing binaries.
 
 ## NuGet: direct dependencies
 
@@ -21,12 +31,13 @@ Checked 2026-11-26 against the resolved dependency set on Windows x64, from each
 | Grpc.Net.Client | 2.85.0 | Apache-2.0 |
 | Grpc.Tools | 2.85.0 | Apache-2.0 |
 | K4os.Compression.LZ4 | 1.3.8 | MIT [1] |
+| libsodium | 1.0.22 | ISC |
 | Microsoft.Data.Sqlite | 10.0.15 | MIT |
 | Microsoft.Extensions.DependencyInjection.Abstractions | 10.0.15 | MIT |
 | Microsoft.Extensions.Hosting | 10.0.15 | MIT |
 | Microsoft.NET.Test.Sdk | 18.12.0 | MIT |
 | NetArchTest.Rules | 1.3.2 | MIT [1] |
-| Noise.NET | 1.0.0 | MIT [1] |
+| Newtonsoft.Json | 13.0.3 | MIT |
 | NSec.Cryptography | 26.4.0 | MIT |
 | OpenTelemetry.Extensions.Hosting | 1.21.0 | Apache-2.0 |
 | Serilog.AspNetCore | 10.0.0 | Apache-2.0 |
@@ -44,7 +55,6 @@ Checked 2026-11-26 against the resolved dependency set on Windows x64, from each
 | Grpc.AspNetCore.Server.ClientFactory | 2.85.0 | Apache-2.0 |
 | Grpc.Net.ClientFactory | 2.85.0 | Apache-2.0 |
 | Grpc.Net.Common | 2.85.0 | Apache-2.0 |
-| libsodium | 1.0.22 | ISC |
 | Microsoft.CodeCoverage | 18.12.0 | MIT |
 | Microsoft.Data.Sqlite.Core | 10.0.15 | MIT |
 | Microsoft.Extensions.Configuration | 10.0.15 | MIT |
@@ -73,11 +83,9 @@ Checked 2026-11-26 against the resolved dependency set on Windows x64, from each
 | Microsoft.Extensions.Options | 10.0.15 | MIT |
 | Microsoft.Extensions.Options.ConfigurationExtensions | 10.0.15 | MIT |
 | Microsoft.Extensions.Primitives | 10.0.15 | MIT |
-| Microsoft.NETCore.Platforms | 1.1.0 | Microsoft .NET Library terms [2] |
 | Microsoft.TestPlatform.ObjectModel | 18.12.0 | MIT |
 | Microsoft.TestPlatform.TestHost | 18.12.0 | MIT |
 | Mono.Cecil | 0.11.3 | MIT [1] |
-| NETStandard.Library | 1.6.1 | Microsoft .NET Library terms [2] |
 | OpenTelemetry | 1.21.0 | Apache-2.0 |
 | OpenTelemetry.Api | 1.21.0 | Apache-2.0 |
 | OpenTelemetry.Api.ProviderBuilderExtensions | 1.21.0 | Apache-2.0 |
@@ -108,6 +116,9 @@ Checked 2026-11-26 against the resolved dependency set on Windows x64, from each
 | @bufbuild/protobuf | 2.17.0 | (Apache-2.0 AND BSD-3-Clause) |
 | @hono/node-server | 2.1.11 | MIT |
 | @modelcontextprotocol/sdk | 1.32.2 | MIT |
+| @noble/ciphers | 2.4.0 | MIT |
+| @noble/curves | 2.4.0 | MIT |
+| @noble/hashes | 2.4.0 | MIT |
 | accepts | 2.0.0 | MIT |
 | ajv | 8.20.0 | MIT |
 | ajv-formats | 3.0.1 | MIT |
