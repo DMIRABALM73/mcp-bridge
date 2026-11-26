@@ -6,7 +6,7 @@ namespace McpBridge.Domain.Tests.Messaging.Chunking;
 public class ChunkingTests
 {
     [Fact]
-    public void Split_covers_the_payload()
+    public void SplitCoversThePayload()
     {
         var slices = ChunkPlan.Split(10, 4);
         Assert.Equal(3, slices.Count);
@@ -17,10 +17,10 @@ public class ChunkingTests
     [InlineData(1, 256)]
     [InlineData(256, 256)]
     [InlineData(257, 512)]
-    public void Pads_to_256_byte_buckets(int length, int padded) => Assert.Equal(padded, ChunkPlan.PaddedLength(length));
+    public void PadsTo256ByteBuckets(int length, int padded) => Assert.Equal(padded, ChunkPlan.PaddedLength(length));
 
     [Fact]
-    public void Reassembles_out_of_order_and_rejects_duplicates()
+    public void ReassemblesOutOfOrderAndRejectsDuplicates()
     {
         var r = new LemReassembly("m1", 2, DateTimeOffset.UnixEpoch, 1024);
         Assert.True(r.Add(1, 2, "lo"u8).IsSuccess);

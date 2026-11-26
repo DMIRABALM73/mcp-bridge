@@ -9,7 +9,7 @@ public class IpPrefixTests
     [InlineData("203.0.113.7", "203.0.113.7/32")]
     [InlineData("2001:db8:abcd:12:1:2:3:4", "2001:db8:abcd:12::/64")]
     [InlineData("::ffff:198.51.100.9", "198.51.100.9/32")]
-    public void Defaults_and_normalisation(string address, string expected)
+    public void DefaultsAndNormalisation(string address, string expected)
     {
         var prefix = IpPrefix.FromAddress(IPAddress.Parse(address));
         Assert.True(prefix.IsSuccess);
@@ -17,7 +17,7 @@ public class IpPrefixTests
     }
 
     [Fact]
-    public void Host_bits_are_zeroed_and_contains_works()
+    public void HostBitsAreZeroedAndContainsWorks()
     {
         var prefix = IpPrefix.Parse("2001:db8:abcd:1234::99/56").Value;
         Assert.Equal("2001:db8:abcd:1200::/56", prefix.ToString());
@@ -26,13 +26,13 @@ public class IpPrefixTests
     }
 
     [Fact]
-    public void Rejects_out_of_range_length()
+    public void RejectsOutOfRangeLength()
     {
         Assert.True(IpPrefix.FromAddress(IPAddress.Parse("10.0.0.1"), 33).IsFailure);
     }
 
     [Fact]
-    public void Equal_prefixes_are_equal()
+    public void EqualPrefixesAreEqual()
     {
         Assert.Equal(IpPrefix.Parse("10.1.2.3/24").Value, IpPrefix.Parse("10.1.2.200/24").Value);
     }

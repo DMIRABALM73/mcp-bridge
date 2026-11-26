@@ -1,7 +1,15 @@
 namespace McpBridge.Domain.Trust.Certificates;
 
 /// <summary>Numeric values match <c>mcpbridge.v1.TrustLevel</c>.</summary>
-public enum TrustLevel { Unspecified = 0, Pinned = 1, CaTrusted = 2, PrivateCa = 3, Warn = 4, Reject = 5 }
+public enum TrustLevel
+{
+    Unspecified = 0,
+    Pinned = 1,
+    CaTrusted = 2,
+    PrivateCa = 3,
+    Warn = 4,
+    Reject = 5
+}
 
 /// <summary>Numeric values match <c>mcpbridge.v1.TrustReason</c>; the rest are domain-only reasons for REJECT.</summary>
 public enum TrustReason

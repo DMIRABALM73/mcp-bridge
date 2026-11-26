@@ -19,7 +19,7 @@ public enum AdminAction
 }
 
 /// <summary>An operator of the Admin interface (spec 006). Roles are cumulative.</summary>
-public sealed class Operator(OperatorId id, string displayName, OperatorRole role, MfaMethod mfa, byte[] signingPublicKey)
+public sealed class AdminOperator(OperatorId id, string displayName, OperatorRole role, MfaMethod mfa, byte[] signingPublicKey)
     : AggregateRoot<OperatorId>(id)
 {
     public string DisplayName { get; } = displayName;

@@ -15,7 +15,7 @@ public class BridgedSessionTests
     }
 
     [Fact]
-    public void Gap_in_seq_closes_with_e2e_failed()
+    public void GapInSeqClosesWithE2eFailed()
     {
         var s = Accepted();
         Assert.True(s.RecordReceived(1, 10, Now).IsSuccess);
@@ -25,7 +25,7 @@ public class BridgedSessionTests
     }
 
     [Fact]
-    public void Resume_inside_window_retransmits_from_peer_seq()
+    public void ResumeInsideWindowRetransmitsFromPeerSeq()
     {
         var s = Accepted();
         s.RecordSent(10); s.RecordSent(10); s.RecordSent(10);
@@ -36,7 +36,7 @@ public class BridgedSessionTests
     }
 
     [Fact]
-    public void Resume_after_window_is_rejected()
+    public void ResumeAfterWindowIsRejected()
     {
         var s = Accepted();
         s.RecordSent(10);

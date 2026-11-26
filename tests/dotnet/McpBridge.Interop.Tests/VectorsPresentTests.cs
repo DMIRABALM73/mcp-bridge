@@ -4,7 +4,7 @@ namespace McpBridge.Interop.Tests;
 public class VectorsPresentTests
 {
     [Fact]
-    public void Shared_vectors_folder_exists()
+    public void SharedVectorsFolderExists()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "testvectors")))

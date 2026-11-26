@@ -13,6 +13,6 @@ public class McpMessageClassifierTests
     [InlineData("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}", LemKind.Notification)]
     [InlineData("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/progress\"}", LemKind.StreamDelta)]
     [InlineData("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/cancelled\"}", LemKind.Cancel)]
-    public void Maps_mcp_messages_to_lem_kinds(string json, LemKind expected) =>
+    public void MapsMcpMessagesToLemKinds(string json, LemKind expected) =>
         Assert.Equal(expected, McpMessageClassifier.Classify(Encoding.UTF8.GetBytes(json)).Kind);
 }

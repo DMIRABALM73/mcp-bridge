@@ -16,7 +16,7 @@ public sealed class ApprovePrefixHandler(IIpApprovalRepository approvals, IAudit
         var approval = await approvals.FindAsync(new ApprovalId(command.ItemId), cancellationToken);
         if (approval is null)
         {
-            return Error.Validation("approval.not_found", $"No pending item {command.ItemId}.");
+            return ErrorInfo.Validation("approval.not_found", $"No pending item {command.ItemId}.");
         }
 
         IpPrefix? widened = null;

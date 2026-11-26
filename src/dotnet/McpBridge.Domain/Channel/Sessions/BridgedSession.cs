@@ -56,7 +56,7 @@ public sealed class BridgedSession : AggregateRoot<SessionAlias>
         if (seq != LastReceivedSeq + 1)
         {
             Close(ProtocolErrorCode.E2eFailed, now);
-            return Result.Failure(Error.FromProtocol(ProtocolErrorCode.E2eFailed, $"Expected seq {LastReceivedSeq + 1}, got {seq}."));
+            return Result.Failure(ErrorInfo.FromProtocol(ProtocolErrorCode.E2eFailed, $"Expected seq {LastReceivedSeq + 1}, got {seq}."));
         }
         LastReceivedSeq = seq;
         MessagesSinceRekey++;
@@ -76,7 +76,11 @@ public sealed class BridgedSession : AggregateRoot<SessionAlias>
 
     public void Suspend(DateTimeOffset now, TimeSpan resumeWindow)
     {
-        if (State != SessionState.Accepted) return;
+        if (State != SessionState.Accepted)
+        {
+            return;
+        }
+
         State = SessionState.Suspended;
         KeysHeldUntil = now + resumeWindow;
         Raise(new SessionSuspended(Id, KeysHeldUntil.Value, now));
@@ -88,12 +92,12 @@ public sealed class BridgedSession : AggregateRoot<SessionAlias>
         if (State != SessionState.Suspended || KeysHeldUntil is null || now > KeysHeldUntil)
         {
             Close(ProtocolErrorCode.ResumeRejected, now);
-            return Error.FromProtocol(ProtocolErrorCode.ResumeRejected, "Resume window expired or session not suspended.");
+            return ErrorInfo.FromProtocol(ProtocolErrorCode.ResumeRejected, "Resume window expired or session not suspended.");
         }
         if (peerLastReceivedSeq >= NextSendSeq)
         {
             Close(ProtocolErrorCode.E2eFailed, now);
-            return Error.FromProtocol(ProtocolErrorCode.E2eFailed, "Peer claims a seq we never sent.");
+            return ErrorInfo.FromProtocol(ProtocolErrorCode.E2eFailed, "Peer claims a seq we never sent.");
         }
         State = SessionState.Accepted;
         KeysHeldUntil = null;
@@ -104,7 +108,11 @@ public sealed class BridgedSession : AggregateRoot<SessionAlias>
 
     public void Close(ProtocolErrorCode reason, DateTimeOffset now)
     {
-        if (State == SessionState.Closed) return;
+        if (State == SessionState.Closed)
+        {
+            return;
+        }
+
         State = SessionState.Closed;
         Raise(new SessionClosed(Id, reason, now));
     }
