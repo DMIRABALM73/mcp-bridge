@@ -1,4 +1,4 @@
-# Tasks: Deployment: Hostinger site with in-process bridge (mode B)
+# Tasks: Deployment: shared-host site with in-process bridge (mode B)
 
 Spec: [spec.md](spec.md) · Plan: [plan.md](plan.md)
 
@@ -6,12 +6,12 @@ Format: `- [ ] T<feature>-<seq> [P] [US<n>] (M<n>) <what> in <path>`. `[P]` = ca
 
 ## Phase 1: Setup
 
-- [ ] T009-001 (M3) Spike harness: `ws` server on `/mcpbridge`, heartbeat logger, event-loop monitor in `src/node/tools/hostinger-spike/`
-- [ ] T009-002 [P] (M3) Spike client for the home machine with reconnect timing in `src/node/tools/hostinger-spike/client.ts`
+- [ ] T009-001 (M3) Spike harness: `ws` server on `/mcpbridge`, heartbeat logger, event-loop monitor in `src/node/tools/shared-host-spike/`
+- [ ] T009-002 [P] (M3) Spike client for the home machine with reconnect timing in `src/node/tools/shared-host-spike/client.ts`
 
 ## Phase 2: US1 Spike
 
-- [ ] T009-003 [US1] (M3) Run 24 h spike and record results in this folder in `specs/009-deployment-hostinger/spike-results.md`
+- [ ] T009-003 [US1] (M3) Run 24 h spike and record results in this folder in `specs/009-deployment-shared-host/spike-results.md`
 
 ## Phase 3: US2 Worker thread bridge
 
@@ -21,7 +21,7 @@ Format: `- [ ] T<feature>-<seq> [P] [US<n>] (M<n>) <what> in <path>`. `[P]` = ca
 
 ## Phase 4: US3 Mode A fallback
 
-- [ ] T009-007 [P] [US3] (M3) Example configs for mode A (VPS relay) and mode B (in-process) in `examples/hostinger/`
+- [ ] T009-007 [P] [US3] (M3) Example configs for mode A (VPS relay) and mode B (in-process) in `examples/shared-host/`
 
 ## Done when
 

@@ -1,17 +1,27 @@
-# Feature spec: Deployment: Hostinger site with in-process bridge (mode B)
+# Feature spec: Deployment: shared-host site with in-process bridge (mode B)
 
-Feature: `009-deployment-hostinger` · Status: Draft · Milestone: M3 (after spike) · Owner: David · Created: 2026-11-25
-Bounded contexts: Channel, Operations (hosting) · Protocol: [mcpbridge-protocol-v0.3](../../docs/protocol/mcpbridge-protocol-v0.3.md) · Reference: [Hostinger + Ollama](../../docs/reference/hostinger-ollama.md)
+Feature: `009-deployment-shared-host` · Status: Draft · Milestone: M3 (after spike) · Owner: David · Created: 2026-11-25
+Bounded contexts: Channel, Operations (hosting) · Protocol: [mcpbridge-protocol-v0.3](../../docs/protocol/mcpbridge-protocol-v0.3.md) · Reference: [shared-host site + home LLM engine](../../docs/reference/host-llm-engine-client.md)
 
 ## Summary
 
-The reference deployment: a Node 22 site on Hostinger managed hosting runs the EMCPC and the bridge role in its own process, isolated in a worker thread that alone holds the keys, and accepts the home connector's WebSocket on its normal HTTPS port. Mode B is provisional until a 24 h spike passes; otherwise the same setup runs in mode A with a small VPS relay.
+The reference deployment: a Node 22 site on shared or managed hosting, where each plan is locked to one application stack such as PHP, Node.js or Python, runs the EMCPC and the bridge role in its own process, isolated in a worker thread that alone holds the keys, and accepts the home connector's WebSocket on its normal HTTPS port. Mode B is provisional until a 24 h spike passes; otherwise the same setup runs in mode A with a small VPS relay.
+
+> **A reference, not a target:** the [reference deployment](../../docs/reference/host-llm-engine-client.md#reference-example) names one example shared-hosting provider. Every requirement here applies to any host with the same stack and limits.
+
+## Clarifications
+
+### Session 2026-11-25
+
+- Q: Does gRPC work on a VPS (mode A relay)? → A: Yes. A dedicated VPS is deployed from an operating system or preset image of the owner's choice, with no port or protocol restriction, so gRPC runs normally there. The HTTP/1.1-only, WebSocket-only limitation applies only to shared/managed hosting plans (mode B), not to a VPS.
+- Q: Does the .NET Core bridge NuGet package (for self-hosted ASP.NET Core API/Blazor apps) get its own feature spec, or fold into 009? → A: Folds into 009 — it is a second mode B case (alongside Node.js), not a separate feature.
+- Q: Is mode B eligibility decided per hosting provider or per application stack? → A: Per stack, never per provider. Any provider is eligible on a stack with a published bridge build, and any provider is excluded otherwise. The host used for a spike is a test subject, not a special case.
 
 ## User stories
 
 ### US1 - Spike proves the host (P1)
 
-Before building mode B, a spike runs the checks on the actual Hostinger plan.
+Before building mode B, a spike runs the checks on the actual target host plan.
 
 **Independent test:** Run the spike harness for 24 h and record each check.
 
@@ -43,7 +53,9 @@ If the spike fails, a small VPS runs the C# bridge and the site and home both di
 
 ## Edge cases
 
-- Hostinger redeploy: connector back within 30 s; queued jobs re-sent.
+- Shared host locks the plan to one application stack (PHP, Node.js, Python, …), decided at account setup: the regular case on shared hosting, not one provider's quirk. Mode B needs a bridge build for that exact stack; a host whose stack has no bridge build MUST fall back to mode A.
+- .NET Core self-hosted stacks (an ASP.NET Core minimal API, Blazor Server, etc.) are a second mode B case: the existing C# bridge role (`McpBridge.Infrastructure` / `McpBridge.Application`) packaged as a NuGet package the host app references and runs in-process, the same role `@mcpbridge/bridge` plays for a Node.js site. **[ASSUMPTION]** No such package exists yet; until it ships, a .NET Core shared host also falls back to mode A.
+- Host redeploy or restart: connector back within 30 s; queued jobs re-sent.
 - Native modules blocked: pure-JS fallbacks.
 - Proxy timeout on visitor requests: job pattern, never wait for the model.
 
@@ -58,8 +70,10 @@ If the spike fails, a small VPS runs the C# bridge and the site and home both di
 | FR-009-05 | SQLite and logs MUST be encrypted at rest, or hold metadata only. |
 | FR-009-06 | Site node certificates MUST be 7 days or less and renew automatically. |
 | FR-009-07 | The WebSocket binding MUST be used on managed hosting; heartbeats MUST be 15 s. |
-| FR-009-08 | Site dependencies MUST be audited in CI (`npm audit`). |
+| FR-009-08 | Site dependencies MUST be audited in CI (`pnpm audit`). |
 | FR-009-09 | Mode A with a VPS relay MUST work with only a config change. |
+| FR-009-10 | A shared host whose application stack (PHP, Python, …) has no published bridge build MUST default to mode A with a VPS relay; mode B applies only to a stack with a bridge build (Node.js today, and a .NET Core NuGet package for a self-hosted ASP.NET Core app once it ships). |
+| FR-009-11 | Mode B eligibility MUST be decided by the host's available application stack only, never by the specific hosting provider; any provider offering a stack with a published bridge build qualifies. The spike rule (FR-009-01) and the WebSocket rule (FR-009-07) apply to every provider. |
 
 ## Key entities
 
@@ -75,8 +89,8 @@ If the spike fails, a small VPS runs the C# bridge and the site and home both di
 
 ## Open questions
 
-- [ASSUMPTION] Exact Hostinger proxy timeout for visitor requests.
-- [ASSUMPTION] Whether gRPC works on a Hostinger VPS plan (not needed for managed hosting).
+- [ASSUMPTION] The target host's proxy timeout for visitor requests; measured by the spike.
+- [ASSUMPTION] No .NET bridge NuGet package exists yet; until it ships, a .NET Core shared host falls back to mode A.
 
 ## Normative source (protocol v0.3, verbatim)
 
@@ -96,9 +110,9 @@ In mode B the Node build of EMCPC also carries the EMCPB listener and the minimu
 
 When the bridge role is co-located with an endpoint (modes B and C), the hop between them runs in-process but MUST keep every check: hop handshake, identity, approval and the E2E handshake. Code paths stay identical across modes, and the sequence under Session flows applies unchanged.
 
-Mode B is allowed only when the shared host protects the session metadata it sees. **[ASSUMPTION]** My reading of "view secured or process on backlevel":
+Mode B is allowed only when the shared host protects the session metadata it sees:
 
-- The bridge role MAY run inside the site's own process (David's preference on managed hosting), isolated in a worker thread that alone holds its keys; where the host allows, a separate background process with its own account is stronger.
+- The bridge role MAY run inside the site's own process, isolated in a worker thread that alone holds its keys; where the host allows, a separate background process with its own account is stronger.
 - Metadata at rest (SQLite and log files) is encrypted, and admin views of it require operator login.
 - Node ids and endpoint ids shown to the bridge can be opaque aliases, so the host learns which sessions exist but not what they are.
 - If the host cannot meet these conditions, use mode A with a separate relay instead.

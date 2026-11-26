@@ -1,18 +1,20 @@
 # MCP Cross-Connect Bridge
 
-A protocol and reference implementation that cross-connects MCP endpoints in both directions when clients sit behind NAT on dynamic IPv4/IPv6 addresses. Typical use: a website or agent on the internet calling a local Ollama, Qwen, Hugging Face TGI/vLLM or OpenAI-compatible engine at home, over an end-to-end encrypted channel the relay cannot read.
+A protocol and reference implementation that cross-connects MCP endpoints in both directions when clients sit behind NAT on dynamic IPv4/IPv6 addresses. Typical use: a website or agent on the internet calling a privately hosted LLM engine at home (native or OpenAI-compatible API), over an end-to-end encrypted channel the relay cannot read.
 
-Status: **spec v0.3, skeleton code**. Specs and plans are complete for M1-M4; domain rules are implemented with tests in both stacks; transport, crypto and hosts are stubs that point at their tasks.
+Status: **spec v0.3, skeleton code**. Specs and plans are complete for M1-M4; domain rules are implemented with tests in both stacks; the Noise handshake primitives are vendored and tested in both stacks (ADR 0015, ADR 0016); transport, identity signing and hosts are stubs that point at their tasks.
 
 ## Start here
 
 | You want to | Open |
 |---|---|
+| **See vendored dependencies (seminal, not optional reading)** | [src/dotnet/vendor/README.md](src/dotnet/vendor/README.md), [src/node/vendor/README.md](src/node/vendor/README.md) — what's forked in, from where, under what license, and why (Constitution XIII) |
+| **Check crypto trust and compliance (stakeholders and collaborators)** | [docs/security/README.md](docs/security/README.md) — per-build security notices and the CVE/OWASP compliance register |
 | Understand the protocol | [docs/protocol/mcpbridge-protocol-v0.3.md](docs/protocol/mcpbridge-protocol-v0.3.md) |
 | See the architecture | [docs/architecture/overview.md](docs/architecture/overview.md), [context map](docs/architecture/context-map.md), [layering](docs/architecture/layering.md) |
-| Pick up work | [specs/README.md](specs/README.md) (9 features, milestones M1-M4) |
+| Pick up work | [specs/README.md](specs/README.md) (10 features, milestones M1-M4) |
 | Know what is settled | [docs/adr/README.md](docs/adr/README.md) |
-| The real deployment | [docs/reference/hostinger-ollama.md](docs/reference/hostinger-ollama.md) |
+| The real deployment | [docs/reference/host-llm-engine-client.md](docs/reference/host-llm-engine-client.md) |
 | Agent rules | [CLAUDE.md](CLAUDE.md) (Claude Code) and [.github/copilot-instructions.md](.github/copilot-instructions.md) (Copilot), kept identical |
 
 ## Repository layout
@@ -25,10 +27,13 @@ specs/NNN-feature/       spec.md, plan.md, tasks.md, data-model.md, contracts/, 
 docs/                    protocol (normative), architecture, ADRs, security, reference deployment
 proto/mcpbridge/v1/      the wire contract (proto3), buf config
 testvectors/             byte-level vectors both stacks must pass
+plugins/engines/         engine plugin specs (JSON), one per compatible client, and their schema (ADR 0018)
 tests/e2e/               Playwright: the local connector's UI, one folder per app (C#, Node)
 src/dotnet/              C# (.NET 10): SharedKernel, Domain, Application, Infrastructure, Protocol, hosts
+src/dotnet/vendor/       Vendored third-party source (last resort only); see vendor/README.md and Constitution XIII
 tests/dotnet/            Domain, Application, Infrastructure, Architecture, Interop tests
-src/node/                TypeScript (Node 22) pnpm workspace: protocol, core, emcpc, bridge, lmcpc, lc-ollama
+src/node/                TypeScript (Node 22) pnpm workspace: protocol, core, emcpc, bridge, lmcpc, lc-llm-engine
+src/node/vendor/         Vendored third-party source (last resort only); see vendor/README.md and Constitution XIII
 scripts/                 new-feature (sh/ps1), agent mirror check
 McpBridge.slnx           Visual Studio 2026 solution (C# + Node .esproj)
 McpBridge.DotNet.slnx    C# only (CI, machines without Node)
@@ -48,6 +53,10 @@ src/node/packages/core/src/application/trust/ip-approvals/approve-prefix/approve
 ```
 
 Architecture tests enforce this in both stacks (`McpBridge.Architecture.Tests`, `core/test/architecture.test.ts`).
+
+## Vendoring
+
+A dependency is vendored (its source copied into or written fresh inside this repo, not pulled from a package registry) only as a last resort, when no actively-maintained or API-suitable alternative exists for the target framework — never by default. Each case needs: an ADR recording what was ruled out and why (ADR 0015 for C#, ADR 0016 for Node), a permissive license kept verbatim next to the code (MIT/ISC/BSD/Apache-2.0/public domain only — a copyleft license such as GPL/LGPL/AGPL needs the project owner's explicit sign-off before it can be vendored, since it can force the rest of the codebase under the same terms), an entry in that stack's `vendor/README.md`, and, if the code is security-critical, a regression test against known CVE patterns in sibling implementations, not just a code read. Full rule: Constitution Principle XIII (`.specify/memory/constitution.md`). Current instances: `src/dotnet/vendor/Noise/` ([src/dotnet/vendor/README.md](src/dotnet/vendor/README.md)) and `src/node/vendor/noise/` ([src/node/vendor/README.md](src/node/vendor/README.md)).
 
 ## Prerequisites
 
@@ -82,8 +91,8 @@ Both agents run the same commands from the same specs:
 
 Claude Code reads `.claude/commands/` and `.claude/agents/`; Copilot reads `.github/prompts/` and `.github/agents/`. Their bodies are identical; `node scripts/check-agent-mirror.mjs` (run in CI) fails if they drift. Create a new feature folder with `scripts/new-feature.sh <name>` or `scripts/new-feature.ps1 -Name <name>`.
 
-## Verified so far (2026-11-25)
+## Verified so far (2026-11-26)
 
-- Node workspace: install, build, `buf lint`, TypeScript codegen from the proto, and 34 Vitest tests pass on Node 22.
+- C#: `dotnet build McpBridge.DotNet.slnx` compiles with 0 errors; `dotnet test` passes 267 tests (2 upstream long-running Blake2 tests skipped), including the vendored Noise fork's cacophony vectors and security-hardening tests.
+- Node: `pnpm -r build` clean; `pnpm -r test` passes 214 Vitest tests, including the vendored Noise package's cacophony vector and security-hardening tests.
 - Agent mirror check: 16 pairs in sync.
-- C#: every `.cs` file parses; **not yet compiled or run**, because no .NET SDK was available where this skeleton was generated. Run `dotnet build McpBridge.DotNet.slnx` first and fix anything it reports.

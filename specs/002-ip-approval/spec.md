@@ -7,6 +7,12 @@ Bounded contexts: Trust, Operations · Protocol: [mcpbridge-protocol-v0.3](../..
 
 The third trust factor: after the handshake, a node asks to be whitelisted from its current address. A first-seen (node id, prefix) pair waits for an operator. Approvals last 30 days per prefix and renew with heartbeats. In mode A the relay host owner approves and the local side is untrusted until approved.
 
+## Clarifications
+
+### Session 2026-11-26
+
+- Q: Approval expires while the connection is still open: continue until the next reconnect, or close at once? → A: Close at once. The connection drops the moment `approval_ttl_days` lapses, rather than waiting for a reconnect; the node then re-requests and re-enters the normal first-seen/approval flow.
+
 ## User stories
 
 ### US1 - First-seen prefix waits for approval (P1)
@@ -58,7 +64,7 @@ Heartbeats keep an approved prefix active; without heartbeats it leaves the acti
 - 256 pending connections in total: new first-seen requests are closed and logged; existing items stay.
 - The address the node claims differs from the observed address: the observed address (or a verified forwarded address from a configured proxy) wins; the claim is shown to the operator.
 - IPv4-mapped IPv6 address (::ffff:a.b.c.d): normalised to IPv4 /32.
-- Approval expires while connected: the connection continues until the next reconnect, then waits. [ASSUMPTION]
+- Approval expires while connected: the connection MUST close at once, not continue until the next reconnect.
 
 ## Functional requirements
 
@@ -74,6 +80,7 @@ Heartbeats keep an approved prefix active; without heartbeats it leaves the acti
 | FR-002-08 | In mode A, an LMCPC's endpoint registrations MUST be held (`held_for_approval`) until it is approved, and no session can reach it. |
 | FR-002-09 | Every request, pending, approval, denial, activation and expiry MUST be logged and every decision audited with the operator's signature. |
 | FR-002-10 | Every EMCPC MUST show the PENDING_APPROVAL state, retry without losing the user's request, and, when it is the listener (mode B), offer approve and deny. |
+| FR-002-11 | When an approval's `approval_ttl_days` lapses while its connection is still open, the connection MUST close at once; it MUST NOT wait for the next reconnect. |
 
 ## Key entities
 
@@ -88,10 +95,6 @@ Heartbeats keep an approved prefix active; without heartbeats it leaves the acti
 | SC-002-01 | An approved node reconnecting from an approved prefix is Active in under 1 s after the handshake. |
 | SC-002-02 | No more than 256 pending items ever exist; the 257th request is refused within 10 ms. |
 | SC-002-03 | Every approval decision in the audit table has an operator id and signature. |
-
-## Open questions
-
-- [ASSUMPTION] Approval expiry while connected: continue until reconnect (current reading) or close at once?
 
 ## Normative source (protocol v0.3, verbatim)
 

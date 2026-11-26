@@ -6,11 +6,11 @@
 
 The bridge lets an external MCP client reach MCP servers and local LLM engines that sit behind NAT on dynamic IPv4 or IPv6 addresses, with traffic flowing both ways over one encrypted, multiplexed stream. In the default relay mode the local side only dials out, so no inbound port is opened at home or on-site; the other modes are under Deployment modes.
 
-**Target use cases:** remote tools and agents calling a local Ollama, Qwen, Hugging Face TGI/vLLM, or an OpenAI-compatible API server, and local agents calling out to remote MCP tools over the same channel.
+**Target use cases:** remote tools and agents calling a privately hosted LLM engine, whether it has its own HTTP API or an OpenAI-compatible one, and local agents calling out to remote MCP tools over the same channel.
 
 ### Glossary
 
-Each session's channel also gets a dynamic name, `EMCH-` plus 8 base32 characters of the session's E2E transcript hash, new for every session and every rekey. Logs and the client UI can tell sessions apart without showing node ids or linking one session to the next.
+Each session's channel also gets a dynamic name, `EMCH-` plus 8 RFC 4648 Base32 characters (upper-case, unpadded) of the session's E2E transcript hash, new for every session and every rekey. Logs and the client UI can tell sessions apart without showing node ids or linking one session to the next.
 
 | Code | Name | Role | Runs where |
 |---|---|---|---|
@@ -172,7 +172,7 @@ Both surfaces are clients of the same `Admin` service, so every rule above (role
 
 | Side | Surface | Used by |
 |---|---|---|
-| External (EC/EMCPC, e.g. the Hostinger site) | TypeScript command API in the client module, called from the site's own admin pages, scripts or workflows | Site developers and site admins |
+| External (EC/EMCPC, e.g. a site on shared hosting) | TypeScript command API in the client module, called from the site's own admin pages, scripts or workflows | Site developers and site admins |
 | Local (LMCPC/LC) | Minimal web UI served by the connector on `127.0.0.1` only, plus the same actions as CLI commands | The person running the home machine |
 
 #### External side: TypeScript commands
@@ -200,7 +200,7 @@ await admin.nodes.revoke(nodeId);                               // ends all its 
 await admin.endpoints.list();                                   // online / offline per alias
 await admin.sessions.list();
 await admin.sessions.close(sessionAlias);
-await admin.fallback.set("ollama-main", { enabled: true, kind: "openai-compatible", baseUrl, apiKeyEnv: "CLOUD_LLM_KEY" });
+await admin.fallback.set("llm-main", { enabled: true, kind: "openai-compatible", baseUrl, apiKeyEnv: "CLOUD_LLM_KEY" });
 await admin.audit.query({ since, events: ["approval", "key"] });
 
 // Notifications for the site's admin UI
@@ -222,7 +222,7 @@ Served by the connector at `http://127.0.0.1:8765` (or a Unix socket), never on 
 | Status | Connection state (from the state machine), bridge identity and channel names, endpoint online or offline, model load |
 | Approvals | Trust warnings for the bridge or site certificate, with fingerprint entry; pending items the other side reported |
 | Keys and certificates | This node's API keys and certificate, renewal dates, rotate now; the private CA when the home side runs it |
-| Endpoints and models | Allowed models, tools, `maxConcurrent`, `maxQueue`, context and output caps, Ollama health |
+| Endpoints and models | Allowed models, tools, `maxConcurrent`, `maxQueue`, context and output caps, engine health |
 | Logs | Filter the daily logs and SQLite events by time, session and event type; export |
 | Settings | Bridge URL, limits, log retention, trust profile |
 
@@ -284,7 +284,7 @@ On every session call, EMCPC and LMCPC run their own Noise XX handshake through 
 3. EMCPC checks LMCPC's identity against its own trust policy (the bridge's word is never enough) and sends message 3 with its own identity payload and chosen features.
 4. LMCPC checks EMCPC's certificate, API key scope and the endpoint's `allowed_clients`, then sends `SessionAccepted` as the first sealed message.
 
-The per-session channel name is `EMCH-` plus 8 base32 characters of the handshake hash.
+The per-session channel name is `EMCH-` plus 8 RFC 4648 Base32 characters (upper-case, unpadded) of the handshake hash.
 
 ### Sealed traffic
 
@@ -294,7 +294,7 @@ The per-session channel name is `EMCH-` plus 8 base32 characters of the handshak
 
 ### Libraries
 
-The Noise handshake MUST come from a maintained library, never hand-written, and both stacks MUST pass the shared Noise test vectors (the cacophony vectors plus our own identity-payload vectors) before interop testing. `Noise.NET` is the C# library; the Node library MUST be proven against it on the shared vectors before any interop claim. An external cryptographic review is REQUIRED before 1.0.
+Noise primitives (X25519, ChaCha20-Poly1305, SHA-256, HKDF) MUST come from maintained libraries, never hand-written; the handshake state machine that orchestrates them MAY be the project's own only while no suitable maintained library exists for that stack, and MUST be replaced once one does (suitable: runs the exact suite, exposes the handshake payloads and handshake hash, has a permissive license and passes the vectors below). In all cases, both stacks pass the shared Noise test vectors (the cacophony vectors plus our own identity-payload vectors) before interop testing. C#: `Noise.NET`, vendored at `src/dotnet/vendor/Noise/` and retargeted to `net10.0` (ADR 0015), over `libsodium`. Node: `@mcpbridge/vendor-noise`, an `XX`-only state machine at `src/node/vendor/noise/` over `@noble/curves`, `@noble/ciphers` and `@noble/hashes` (ADR 0016). The Node library MUST be proven against the C# library on the shared vectors before any interop claim. An external cryptographic review is REQUIRED before 1.0.
 
 ### What the bridge can and cannot see
 
@@ -318,14 +318,14 @@ To the EC, the EMCPC is just an MCP server; to the local MCP server or engine, t
 - **Streamable HTTP:** the EMCPC listens on localhost and serves the MCP Streamable HTTP transport; each MCP session (`Mcp-Session-Id`) opens one bridged session.
 - The EMCPC MUST NOT parse or rewrite MCP messages beyond reading the JSON-RPC `id` and `method` needed for the mapping below.
 
-- **In-process library (Node):** a site or service imports the EMCPC as a module that implements the MCP TypeScript SDK's client `Transport` interface, so application code uses the standard MCP `Client` with no extra process. This is the binding for Node-only hosts such as a Hostinger site (see the Case tab).
+- **In-process library (Node):** a site or service imports the EMCPC as a module that implements the MCP TypeScript SDK's client `Transport` interface, so application code uses the standard MCP `Client` with no extra process. This is the binding for Node-only hosts such as a site on shared hosting (see the reference deployment, `docs/reference/host-llm-engine-client.md`).
 
 ### Local side: two kinds of LC
 
 | LC kind | Talks to | What it does |
 |---|---|---|
 | MCP proxy | A local MCP server over stdio or Streamable HTTP | Forwards JSON-RPC unchanged in both directions |
-| Engine adapter | Ollama, an OpenAI-compatible server, Hugging Face TGI or vLLM | Exposes the engine as MCP tools (for example `chat`, `generate`, `list_models`) and translates calls to the engine's HTTP API |
+| Engine adapter | A privately hosted LLM engine, through its native or OpenAI-compatible HTTP API | Exposes the engine as MCP tools (for example `chat`, `generate`, `list_models`) and translates calls to the engine's HTTP API |
 
 ### Message mapping
 
@@ -380,7 +380,7 @@ Two checks can pause this sequence: a WARN certificate holds the connection afte
 - The first message is `LcpHello` with a local token; LMCPC rejects anything else and rate-limits failed tokens.
 - LMCPC decrypts and reassembles before this hop, which is accepted only when the local machine is already trusted: LC and LMCPC on the same host over a Unix socket or named pipe, or on a trusted LAN over authenticated TLS. Otherwise LMCPC refuses the LC. The LC then sees plain MCP JSON-RPC and checks `payload_crc32c`; `LcpAck` echoes it back.
 - A reconnecting LC sends `resume_cursor` and gets undelivered events replayed.
-- An LLM adapter LC translates events to the engine's API (Ollama `/api/chat`, OpenAI-compatible `/v1/chat/completions`) and streams tokens back as `LEM_KIND_STREAM_DELTA`. It may call only engine URLs from its own config (SSRF guard).
+- An LLM adapter LC translates events to the engine's API (its native chat API, or an OpenAI-compatible `/v1/chat/completions`) and streams tokens back as `LEM_KIND_STREAM_DELTA`. It may call only engine URLs from its own config (SSRF guard). The engine address MUST be loopback or private network unless the operator opts that connection in to other addresses (off by default); cloud-metadata addresses MUST always be refused. Unencrypted HTTP MUST NOT leave the local network outside a development environment. The address MUST be checked when the connection opens, and redirects MUST NOT be followed. Compatibility with each client comes from an engine plugin selected by that connection.
 
 ### Reverse direction
 
@@ -402,7 +402,7 @@ All messages live in one proto3 package, `mcpbridge.v1`, generated for C# with G
 - Target .NET 10 LTS or later, per ADR-0011.
 - Codegen: `Grpc.Tools` with `<Protobuf Include="mcpbridge.proto" GrpcServices="Both" />`.
 - gRPC: `Grpc.AspNetCore` on the listener (Kestrel, HTTP/2, TLS 1.3 server certificate only), `Grpc.Net.Client` on the dialer. Node identity is not taken from TLS.
-- Noise: `Noise.NET` for `Noise_XX_25519_ChaChaPoly_SHA256`; Ed25519 signatures via `NSec.Cryptography`.
+- Noise: `Noise.NET` (vendored, ADR 0015) for `Noise_XX_25519_ChaChaPoly_SHA256`; Ed25519 signatures via `NSec.Cryptography`.
 - WebSocket fallback: ASP.NET Core WebSockets on the listener, `ClientWebSocket` on the dialer.
 - CRC-32C: `System.IO.Hashing.Crc32` is CRC-32 (IEEE), not Castagnoli, so use a CRC-32C package or `Sse42.Crc32`.
 - Compression: `ZstdSharp`, `System.IO.Compression` (GZIP), `K4os.Compression.LZ4`.
@@ -416,12 +416,12 @@ The wire format is language-neutral, so an LMCPC or LC written in TypeScript on 
 - Target Node 22 LTS or later, ESM, per ADR-0013.
 - Codegen: `@bufbuild/protobuf` with `protoc-gen-es`; gRPC with `@grpc/grpc-js`.
 - TLS: server certificate only; node identity comes from the Noise handshake, so a shared host's reverse proxy can terminate TLS without breaking anything.
-- Noise: a maintained Noise implementation (for example `noise-handshake`); Ed25519 via `@noble/curves`. Proven against `Noise.NET` on the shared test vectors before any interop claim.
+- Noise: `@mcpbridge/vendor-noise` (vendored, ADR 0016) over `@noble/*`; Ed25519 via `@noble/curves`. Proven against the C# side on the shared test vectors before any interop claim.
 - WebSocket fallback for HTTP/1.1-only shared hosts: `ws` over `https`.
 - CRC-32C: `@node-rs/crc32` (`crc32c`), with a pure-JS fallback where native modules are blocked.
 - Compression: `node:zlib` (GZIP, ZSTD where available), `lz4-napi`.
 - Storage and logs: `better-sqlite3`, `node:sqlite` or WASM `sql.js`; `pino` with `pino-roll`; OpenTelemetry JS SDK.
-- Packaging: one npm package per role (`@mcpbridge/lmcpc`, `@mcpbridge/emcpc`, `@mcpbridge/lc-ollama`).
+- Packaging: one npm package per role (`@mcpbridge/lmcpc`, `@mcpbridge/emcpc`, `@mcpbridge/lc-llm-engine`).
 
 ```protobuf
 syntax = "proto3";
@@ -560,7 +560,7 @@ message WhitelistResult {
 message Endpoint {
   string endpoint_id = 1;           // private to the LMCPC
   string display_label = 2;
-  string kind = 3;                  // "mcp-proxy", "ollama", "openai", "hf-tgi"
+  string kind = 3;                  // "mcp-proxy", "llm-engine"
   repeated string allowed_clients = 4;
 }
 
@@ -609,7 +609,7 @@ message E2eMessage {
 }
 
 message SessionAccepted {
-  string channel_name = 1;          // "EMCH-" + 8 base32 of handshake hash
+  string channel_name = 1;          // "EMCH-" + 8 RFC 4648 Base32 chars (upper-case, unpadded) of handshake hash
   repeated string features = 2;
 }
 
@@ -821,7 +821,7 @@ The design was checked against the OWASP API Security Top 10 (2023), the OWASP T
 | API2 Broken Authentication | Stolen or replayed API key | Asymmetric API key signs the Noise handshake hash; no shared secrets stored; no bearer keys |
 | API1 / API5 Broken object or function authorization | An EMCPC opens a session to an endpoint it should not reach | `allowed_clients` per endpoint, checked by the bridge *and* again by the LMCPC |
 | API4 Unrestricted resource consumption; LLM10 Unbounded consumption | Floods of sessions, huge messages, long model runs | Configurable limits, per-node rate limit, decompressed-size and ratio caps, per-stream credit |
-| API7 SSRF | An LC adapter is tricked into calling internal URLs | LC calls only the engine URLs in its own config; no URL comes from the payload |
+| API7 SSRF | An LC adapter is tricked into calling internal URLs | LC calls only the engine URLs in its own config; no URL comes from the payload; loopback or private-network addresses unless a connection opts in, never cloud metadata, no plain HTTP beyond the local network outside development, checked at connect time, with no redirects |
 | API8 Security misconfiguration | Trust warnings clicked through, bearer keys left on | Warnings need an operator decision and are logged; insecure flags print a warning on every start |
 | Man in the middle, including a curious bridge | Reading or changing MCP traffic | Noise XX on every hop and end to end, certificates pinned; the bridge sees aliases and sizes only |
 | Session hijack ("connection mending") | Taking over a session after an IP change | Sealed `Resume` under the session's Noise keys; the bridge holds no session state to steal |
@@ -864,7 +864,7 @@ A node MUST NOT open or accept sessions in any state other than Active. Each ses
 
 ### Milestones
 
-1. **M1, core path:** mode A only; C# bridge, LMCPC and EMCPC; gRPC binding; Noise handshake; one Ollama engine adapter; SQLite config and daily logs; approvals by CLI.
+1. **M1, core path:** mode A only; C# bridge, LMCPC and EMCPC; gRPC binding; Noise handshake; one LLM engine adapter; SQLite config and daily logs; approvals by CLI.
 2. **M2, Node parity:** Node LMCPC, LC and EMCPC passing the shared vectors; CI interop matrix C# ↔ Node for every role.
 3. **M3, shared hosting:** WebSocket binding and mode B, if the spike passes.
 4. **M4, hardening and 1.0:** mode C, admin UI with MFA, fuzzing of every parser, chaos tests for IP change and resume, external cryptographic review.
@@ -900,7 +900,7 @@ Each side advertises its limits in `Hello`; the effective value is the smaller o
 | resume_window_seconds | 300 | 0 – 3 600 | How long endpoints keep session keys for a resume |
 | max_pending_per_prefix / total | 4 / 256 | 1 – 1 024 | Connections waiting for approval |
 
-All defaults are starting points for local LLM traffic; tune them against real model response sizes.
+All defaults are starting points for local LLM traffic; tune them against real model response sizes. Streaming responses vary widely in size, so `max_chunk_bytes` and `max_message_bytes` MUST also stay within the actual host's capability and stack limits, not just typical response size: a Node.js process's heap and `Buffer` ceiling, a .NET process's GC behaviour and its gRPC/Kestrel message-size settings, and tighter still on constrained shared hosting.
 
 ### Error handling
 

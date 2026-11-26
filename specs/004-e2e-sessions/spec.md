@@ -7,6 +7,12 @@ Bounded contexts: Channel, Messaging · Protocol: [mcpbridge-protocol-v0.3](../.
 
 On every session call, EMCPC and LMCPC run their own Noise XX handshake through the bridge and then exchange only sealed LEMs. The bridge sees ciphertext and an opaque alias. After an IP change, a sealed `Resume` under the existing session keys continues the session without the bridge holding state.
 
+## Clarifications
+
+### Session 2026-11-26
+
+- Q: Which Base32 variant for the channel name? → A: Standard RFC 4648 Base32, upper-case, no padding — confirmed as the right default rather than a non-standard variant (z-base-32, Crockford, etc.). `docs/protocol/mcpbridge-protocol-v0.3.md` and `proto/mcpbridge/v1/mcpbridge.proto` are now explicit about this instead of just saying "8 base32 characters."
+
 ## User stories
 
 ### US1 - End-to-end handshake and acceptance (P1)
@@ -58,19 +64,19 @@ The home router reboots and the connector comes back from a new address within 5
 | FR-004-01 | EMCPC and LMCPC MUST run `Noise_XX_25519_ChaChaPoly_SHA256` end to end on every session call, with identity payloads labelled `mcpbridge/v1/e2e`. |
 | FR-004-02 | Each endpoint MUST verify the other's identity with its own trust policy; the bridge's rating MUST NOT be relied on. |
 | FR-004-03 | LMCPC MUST check the EMCPC's API key scope and the endpoint's `allowed_clients` before sending `SessionAccepted` as the first sealed message. |
-| FR-004-04 | The channel name MUST be `EMCH-` plus the first 8 base32 characters of the handshake hash, new per session and per rekey. |
+| FR-004-04 | The channel name MUST be `EMCH-` plus the first 8 RFC 4648 Base32 characters (upper-case, unpadded) of the handshake hash, new per session and per rekey. |
 | FR-004-05 | Each LEM chunk MUST be one Noise transport message; a nonce counter gap or repeat MUST close the session with `E2E_FAILED`. |
 | FR-004-06 | `session_alias`, `message_id`, chunk index and count MUST be repeated in the sealed header and checked after decryption. |
 | FR-004-07 | Both sides MUST rekey every 2^20 messages or 1 GiB per direction, signalled inside the sealed stream. |
 | FR-004-08 | Endpoints MUST keep session keys for `resume_window_seconds` after `PEER_OFFLINE` and MUST resume only through a sealed `Resume` carrying the last received seq. |
 | FR-004-09 | The bridge MUST NOT be able to read, change, reorder or replay anything inside a session. |
-| FR-004-10 | The Noise implementation MUST come from a maintained library and pass the cacophony vectors plus our identity-payload vectors in both stacks. |
+| FR-004-10 | The Noise implementation MUST meet the library rule in FR-001-01 and pass the cacophony vectors plus our identity-payload vectors in both stacks. |
 
 ## Key entities
 
 - **BridgedSession:** session alias, endpoint alias, peer identities (endpoint side only), state, channel name, send/receive seq, bytes and messages since rekey, keys held until.
 - **SessionAlias:** opaque id issued by the bridge.
-- **ChannelName:** `EMCH-` + 8 base32 characters.
+- **ChannelName:** `EMCH-` + 8 RFC 4648 Base32 characters (upper-case, unpadded).
 
 ## Success criteria
 
@@ -79,10 +85,6 @@ The home router reboots and the connector comes back from a new address within 5
 | SC-004-01 | A bridge-side capture of a full session contains no plaintext identity, method, tool name or payload byte (automated test). |
 | SC-004-02 | Resume after a 60 s outage loses zero MCP messages in 100 runs. |
 | SC-004-03 | Rekey under load causes no message loss. |
-
-## Open questions
-
-- Base32 alphabet for channel names: RFC 4648 upper case without padding. [ASSUMPTION]
 
 ## Normative source (protocol v0.3, verbatim)
 
@@ -99,7 +101,7 @@ On every session call, EMCPC and LMCPC run their own Noise XX handshake through 
 3. EMCPC checks LMCPC's identity against its own trust policy (the bridge's word is never enough) and sends message 3 with its own identity payload and chosen features.
 4. LMCPC checks EMCPC's certificate, API key scope and the endpoint's `allowed_clients`, then sends `SessionAccepted` as the first sealed message.
 
-The per-session channel name is `EMCH-` plus 8 base32 characters of the handshake hash.
+The per-session channel name is `EMCH-` plus 8 RFC 4648 Base32 characters (upper-case, unpadded) of the handshake hash.
 
 #### Sealed traffic
 
@@ -109,7 +111,7 @@ The per-session channel name is `EMCH-` plus 8 base32 characters of the handshak
 
 #### Libraries
 
-The Noise handshake MUST come from a maintained library, never hand-written, and both stacks MUST pass the shared Noise test vectors (the cacophony vectors plus our own identity-payload vectors) before interop testing. Candidates: `Noise.NET` for C#, `noise-handshake` or `@chainsafe/libp2p-noise` primitives for Node. **[ASSUMPTION]** Package choice to confirm in the spike week. An external cryptographic review is REQUIRED before 1.0.
+Noise primitives (X25519, ChaCha20-Poly1305, SHA-256, HKDF) MUST come from maintained libraries, never hand-written; the handshake state machine that orchestrates them MAY be the project's own only while no suitable maintained library exists for that stack, and MUST be replaced once one does (suitable: runs the exact suite, exposes the handshake payloads and handshake hash, has a permissive license and passes the vectors below). In all cases, both stacks pass the shared Noise test vectors (the cacophony vectors plus our own identity-payload vectors) before interop testing. C#: `Noise.NET`, vendored at `src/dotnet/vendor/Noise/` and retargeted to `net10.0` (ADR 0015), over `libsodium`. Node: `@mcpbridge/vendor-noise`, an `XX`-only state machine at `src/node/vendor/noise/` over `@noble/curves`, `@noble/ciphers` and `@noble/hashes` (ADR 0016). The Node library MUST be proven against the C# library on the shared vectors before any interop claim. An external cryptographic review is REQUIRED before 1.0.
 
 #### What the bridge can and cannot see
 

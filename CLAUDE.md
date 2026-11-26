@@ -36,8 +36,9 @@ This repository is developed **spec first**. Every change starts from a feature 
 - No bearer keys and no shared-secret API keys. Verifiers store public keys only.
 - The bridge never decrypts, logs or rewrites payloads. Endpoints log metadata only.
 - Never write private keys, API key secrets, tokens or `.env` content to the repository, logs, SQLite or agent memory.
-- Ollama and other engines stay on `127.0.0.1`. Adapters call only engine URLs from their own config.
+- Engines default to `127.0.0.1`. By default a connection reaches only loopback, RFC 1918 or IPv6 unique-local addresses (edge, DMZ, bridge network or another station). Other unicast addresses, public ones included, need that connection's `allowNonPrivateAddresses: true` (default `false`). Plain `http` reaches only the local network unless the process environment is `development`. Cloud-metadata addresses are never allowed. Every resolved address is checked when connecting, with no redirects and no proxy (`docs/adr/0017-engine-addresses-loopback-or-private-network.md`). Adapters call only the engine URL from their own config, never one from a request or model output. Engine plugin specs are data that select a built-in driver; they never load code or name a host (`docs/adr/0018-engine-plugins-json-specs-and-factory.md`).
 - Model output is untrusted input to the site's workflows.
+- Every cryptographic library or hand-written cipher component (vendored or not) is tracked in `docs/security/crypto-compliance-register.md` (CVE/OWASP risk, severity, status) and gets its own stakeholder-facing notice under `docs/security/` (Constitution XIII).
 
 ## Build and test
 
@@ -56,5 +57,6 @@ Visual Studio 2026 opens `McpBridge.slnx` (C# projects and the Node workspace as
 ## Writing style for specs and code comments
 
 - Mark guesses with **[ASSUMPTION]** and list them in the spec's Open questions.
+- Name capabilities, standards and technology stacks (Node.js, .NET, SQLite), never a vendor's product. A hosting provider, LLM engine or client app appears only as a labelled reference example (Constitution XIV).
 - Use the glossary names: EC, EMCPC, EMCPB, EMCH, LMCPC, LC, LCP, LEM, CERT.
 - Requirement ids: `FR-<feature>-NN`. Task ids: `T<feature>-NNN`. Reference both in commit messages.

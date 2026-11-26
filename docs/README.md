@@ -6,5 +6,5 @@
 | [architecture/](architecture/overview.md) | Topology, modes, sequence, state machine, DDD context map, layering rules |
 | [adr/](adr/README.md) | Settled decisions |
 | [security/](security/threat-model.md) | CVE and OWASP review |
-| [reference/](reference/hostinger-ollama.md) | Reference deployment: Hostinger site + home Ollama |
+| [reference/](reference/host-llm-engine-client.md) | Reference deployment: shared-host site + home LLM engine |
 | [glossary.md](glossary.md) | EC, EMCPC, EMCPB, EMCH, LMCPC, LC, LCP, LEM, CERT |

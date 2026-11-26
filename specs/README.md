@@ -11,14 +11,15 @@ Each folder follows the spec-kit layout (`spec.md`, `plan.md`, `tasks.md`, optio
 | [005 MCP binding and Local Client Event Poll](005-mcp-binding/spec.md) | M1 (stdio, proxy), M2 (Node in-process) | Messaging, Endpoints, Channel | Draft |
 | [006 Operator plane and management surfaces](006-operator-plane/spec.md) | M1 (CLI), M4 (web UI, MFA) | Operations, Trust | Draft |
 | [007 Logging and storage](007-logging-storage/spec.md) | M1 | Operations | Draft |
-| [008 Ollama engine adapter, availability and cloud fallback](008-engine-adapter-ollama/spec.md) | M1 (C# adapter), M2 (Node adapter, fallback) | Endpoints, Messaging | Draft |
-| [009 Deployment: Hostinger site with in-process bridge (mode B)](009-deployment-hostinger/spec.md) | M3 (after spike) | Channel, Operations (hosting) | Draft |
+| [008 LLM engine adapter, availability and cloud fallback](008-llm-engine-adapter/spec.md) | M1 (C# adapter), M2 (Node adapter, fallback) | Endpoints, Messaging | Draft |
+| [009 Deployment: shared-host site with in-process bridge (mode B)](009-deployment-shared-host/spec.md) | M3 (after spike) | Channel, Operations (hosting) | Draft |
+| [010 OpenAI-compatible engine plugins (desktop LLM clients)](010-engine-adapter-openai-compatible/spec.md) | M2 (parity adapter) | Endpoints, Messaging | Draft |
 
 ## Milestones
 
 | Milestone | Scope | Features |
 |---|---|---|
-| M1 | Mode A only; C# bridge, LMCPC, EMCPC; gRPC; Noise; Ollama adapter; SQLite and logs; CLI approvals | 001, 002, 003 (gRPC), 004, 005 (stdio, proxy), 006 (CLI), 007, 008 (C# adapter) |
-| M2 | Node parity; shared vectors; C# <-> Node interop matrix | 001-008 Node parts, 006 BridgeAdmin, 008 fallback and jobs |
+| M1 | Mode A only; C# bridge, LMCPC, EMCPC; gRPC; Noise; LLM engine adapter; SQLite and logs; CLI approvals | 001, 002, 003 (gRPC), 004, 005 (stdio, proxy), 006 (CLI), 007, 008 (C# adapter) |
+| M2 | Node parity; shared vectors; C# <-> Node interop matrix | 001-008 Node parts, 006 BridgeAdmin, 008 fallback and jobs, 010 (OpenAI-compatible adapter) |
 | M3 | WebSocket binding and mode B, if the spike passes | 003 (WebSocket), 009 |
 | M4 | Mode C, admin web UI with MFA, fuzzing, chaos tests, external crypto review | 006 (UI, MFA), hardening tasks everywhere |

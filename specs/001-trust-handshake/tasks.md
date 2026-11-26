@@ -6,8 +6,8 @@ Format: `- [ ] T<feature>-<seq> [P] [US<n>] (M<n>) <what> in <path>`. `[P]` = ca
 
 ## Phase 1: Setup
 
-- [ ] T001-001 (M1) Add Noise.NET and NSec.Cryptography to `Directory.Packages.props` and reference them from Infrastructure in `Directory.Packages.props, src/dotnet/McpBridge.Infrastructure/McpBridge.Infrastructure.csproj`
-- [ ] T001-002 [P] (M2) Add `noise-handshake` and `@noble/curves` to the core package in `src/node/packages/core/package.json`
+- [x] T001-001 (M1) Vendor `Noise.NET` as a `ProjectReference` (ADR 0015, not a NuGet package — upstream unmaintained) and add NSec.Cryptography, referenced from Infrastructure in `src/dotnet/vendor/Noise/, Directory.Packages.props, src/dotnet/McpBridge.Infrastructure/McpBridge.Infrastructure.csproj`
+- [x] T001-002 [P] (M2) Vendor a small Noise XX state machine for `Noise_XX_25519_ChaChaPoly_SHA256` over `@noble/curves`/`@noble/ciphers`/`@noble/hashes` (ADR 0016; `noise-handshake` hardcodes BLAKE2b, `@chainsafe/libp2p-noise` doesn't export its raw primitives, `node:crypto` forces an ASN.1 envelope on X25519 keys) in `src/node/vendor/noise/`
 
 ## Phase 2: Foundational
 
@@ -45,6 +45,9 @@ Format: `- [ ] T<feature>-<seq> [P] [US<n>] (M<n>) <what> in <path>`. `[P]` = ca
 - [ ] T001-022 (M2) Pass `testvectors/noise/` in Node in `src/node/packages/core/test/infrastructure/noise-vectors.test.ts`
 - [ ] T001-023 [P] (M2) Fuzz `IdentityPayload` decoding (SharpFuzz, Jazzer.js) in `tests/fuzz/`
 - [ ] T001-024 (M4) External cryptographic review of handshake and payload signing in `docs/security/`
+- [x] T001-025 (M1) Regression-test the vendored Noise fork against known Noise-library CVE patterns (nonce-desync-on-failed-decrypt, missing bounds checks on untrusted lengths) in `src/dotnet/vendor/Noise.Tests/SecurityHardeningTest.cs` (see ADR 0015 Security audit); every bounds check paired both sides of its boundary (valid-side success test next to the invalid-side failure test, Constitution VII) — also fixed `Rekey()`'s own missing guard (`Debug.Assert` only) to a real throw
+- [x] T001-026 (M2) Validate the vendored Node Noise state machine: official cacophony vector for `Noise_XX_25519_ChaChaPoly_SHA256`, the same CVE-pattern regression tests ported from T001-025 (same fail/success pairing), and a round-trip/rekey test, in `src/node/vendor/noise/test/` (see ADR 0016)
+- [x] T001-027 (M1) Recap every cipher/library used by the trust handshake across both stacks into a leveled CVE/OWASP compliance register, with a stakeholder-facing security notice per build, in `docs/security/crypto-compliance-register.md`, `docs/security/noise-dotnet.md`, `docs/security/noise-node.md` (Constitution XIII); surfaced and fixed CVE-2025-69277 exposure by bumping the `libsodium` NuGet pin 1.0.20 → 1.0.22 in `Directory.Packages.props`
 
 ## Done when
 

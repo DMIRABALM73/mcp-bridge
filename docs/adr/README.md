@@ -11,7 +11,12 @@
 | [0007](0007-protobuf-wire-format-c-main-stack-typescript-for-local-receivers.md) | Protobuf wire format, C# main stack, TypeScript for local receivers | David, 2026-11-25 |
 | [0008](0008-logging-all-events-daily-5-mb-files-sqlite-long-term.md) | Logging: all events, daily 5 MB files, SQLite long term | David, 2026-11-25 |
 | [0009](0009-management-surfaces-typescript-commands-on-the-site-minimal-local-ui-at-home.md) | Management surfaces: TypeScript commands on the site, minimal local UI at home | David, 2026-11-25 |
-| [0010](0010-reference-deployment-hostinger-site-home-ollama.md) | Reference deployment: Hostinger site + home Ollama | David, 2026-11-25 |
+| [0010](0010-reference-deployment-shared-host-site-home-llm-engine.md) | Reference deployment: shared-host site + home LLM engine | David, 2026-11-25 |
 | [0011](0011-target-net-10-lts-and-visual-studio-2026.md) | Target .NET 10 LTS and Visual Studio 2026 | Repository setup, 2026-11-25 |
 | [0012](0012-spec-driven-layout-mirrored-for-claude-code-and-github-copilot.md) | Spec-driven layout mirrored for Claude Code and GitHub Copilot | David, 2026-11-25 |
 | [0013](0013-target-node-22-lts.md) | Target Node 22 LTS | Repository setup, 2026-11-25 |
+| [0014](0014-engine-host-defaults-to-loopback-configurable-per-engine.md) | Engine host defaults to loopback, configurable per engine (superseded by 0017) | David, 2026-11-25 |
+| [0015](0015-vendor-and-retarget-noise-net-to-net10.md) | Vendor and retarget Noise.NET to net10.0 | David, 2026-11-25 |
+| [0016](0016-vendor-noise-xx-for-node-over-noble.md) | Vendor a Noise_XX_25519_ChaChaPoly_SHA256 state machine for Node, over @noble | David, 2026-11-26 |
+| [0017](0017-engine-addresses-loopback-or-private-network.md) | Engine addresses are loopback or private network by default, checked at connect time; per-connection opt-in | David, 2026-11-26 |
+| [0018](0018-engine-plugins-json-specs-and-factory.md) | Engine compatibility is a plugin: built-in drivers, JSON plugin specs, factory resolution | David, 2026-11-26 |

@@ -1,4 +1,4 @@
-# Requirements checklist: Ollama engine adapter, availability and cloud fallback
+# Requirements checklist: Deployment: shared-host site with in-process bridge (mode B)
 
 - [x] No implementation detail in spec.md (class and file names live in plan.md)
 - [x] Every requirement uses RFC 2119 words

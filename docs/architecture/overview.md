@@ -14,7 +14,7 @@ flowchart LR
   end
   subgraph Home["Private network (NAT, dynamic IP)"]
     LMCPC["LMCPC<br/>local connector"] -->|LCP gRPC<br/>Unix socket / pipe| LC["LC<br/>MCP proxy or engine adapter"]
-    LC -->|HTTP 127.0.0.1| ENG["Ollama / OpenAI-compatible / TGI"]
+    LC -->|"HTTP(S), loopback or private network"| ENG["LLM engine<br/>native or OpenAI-compatible API"]
   end
   EMCPC <-->|EMCH: Noise hop + sealed E2E| EMCPB
   LMCPC -->|dials out<br/>EMCH| EMCPB
@@ -40,7 +40,7 @@ flowchart TB
 | Mode | Listener | Fits | Binding |
 |---|---|---|---|
 | A | Public host with static DNS | Both ends on dynamic IPs | gRPC (HTTP/2) |
-| B | External host accepts inbound HTTPS | Node-only managed hosting (Hostinger) | WebSocket |
+| B | External host accepts inbound HTTPS | Node-only shared or managed hosting | WebSocket |
 | C | Reachable local address | On-site servers, classic OpenVPN shape | gRPC |
 
 ## Session sequence (three phases)
