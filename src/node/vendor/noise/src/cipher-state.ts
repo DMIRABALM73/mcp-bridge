@@ -1,3 +1,8 @@
+// Origin: written for this project from the Noise Protocol Framework specification, revision 34. Not copied from a
+// third-party library. Apache-2.0, this repository's license.
+// Why: no suitable maintained Node library existed. Temporary until one does (docs/adr/0016-vendor-noise-xx-for-node-over-noble.md).
+// Safety behaviour follows the copied .NET library (Metalnem/noise, MIT) in src/dotnet/vendor/Noise/.
+
 import { decrypt, encrypt } from "./primitives.js";
 
 const MAX_NONCE = 2n ** 64n - 1n;

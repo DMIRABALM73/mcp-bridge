@@ -1,7 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Vendored fork of Metalnem/noise's own test suite (see ../LICENSE); runs the official cacophony,
-       multipsk and fallback vectors against the net10.0 retarget. See ../Noise/Noise.csproj. -->
+  <!-- Origin: the tests of https://github.com/Metalnem/noise, commit ec4a88d (MIT, see ../LICENSE).
+       Why copied: they verify the copied library with the upstream test vectors (ADR 0015).
+       Changes to this project file: target from the repository's shared settings instead of netcoreapp2.0;
+       test packages updated and versions managed centrally, coverlet.collector added; the dotnet-xunit tool
+       removed; nullable checks off; MIT license metadata declared.
+       Source changes are listed at the top of each changed file. -->
   <PropertyGroup>
     <!-- Copied MIT source: do not inherit this repository's Apache-2.0 metadata (../LICENSE). -->
     <Copyright>Copyright (c) 2018 Nemanja Mijailovic</Copyright>

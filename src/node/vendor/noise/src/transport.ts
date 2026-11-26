@@ -1,3 +1,8 @@
+// Origin: written for this project from the Noise Protocol Framework specification, revision 34. Not copied from a
+// third-party library. Apache-2.0, this repository's license.
+// Why: no suitable maintained Node library existed. Temporary until one does (docs/adr/0016-vendor-noise-xx-for-node-over-noble.md).
+// The message length limit and rekey behaviour match the copied .NET library (Metalnem/noise, MIT).
+
 import { CipherState } from "./cipher-state.js";
 import { TAG_LEN } from "./primitives.js";
 

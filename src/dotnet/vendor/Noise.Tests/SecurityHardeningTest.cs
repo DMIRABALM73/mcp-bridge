@@ -1,3 +1,7 @@
+// Origin: written for this project. It is not part of upstream Metalnem/noise.
+// Why: regression tests for known vulnerability patterns in Noise libraries, and for the Rekey() fix made to the
+// copied library (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
+
 using System;
 using System.Security.Cryptography;
 using System.Text;

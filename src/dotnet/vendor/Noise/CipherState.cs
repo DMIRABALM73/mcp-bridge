@@ -1,3 +1,7 @@
+// Origin: https://github.com/Metalnem/noise, commit ec4a88d. MIT, Copyright (c) 2018 Nemanja Mijailovic (see ../LICENSE).
+// Changes: Rekey() only, marked below. It copied the wrong bytes into the new key, and it only asserted that a key was set.
+// Copied into this repository because the upstream library is outdated (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
+
 using System;
 using System.Diagnostics;
 
@@ -99,6 +103,7 @@ namespace Noise
 		/// </summary>
 		public void Rekey()
 		{
+			// Changed from upstream: Debug.Assert is removed from release builds, so a missing key was not caught there.
 			if (!HasKey())
 			{
 				throw new InvalidOperationException("Cannot rekey before a key is set.");
@@ -108,6 +113,8 @@ namespace Noise
 			cipher.Encrypt(k, MaxNonce, zeroLen, zeros, key);
 
 			k = k ?? new byte[Aead.KeySize];
+			// Changed from upstream: the new key is the first KeySize bytes (Noise spec, REKEY). Upstream's Slice(Aead.KeySize)
+			// copied the 16-byte tag instead, which left half of the old key in place.
 			key.Slice(0, Aead.KeySize).CopyTo(k);
 		}
 

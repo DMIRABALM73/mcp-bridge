@@ -1,3 +1,8 @@
+// Origin: written for this project from the Noise Protocol Framework specification, revision 34. Not copied from a
+// third-party library. Apache-2.0, this repository's license.
+// Why: no suitable maintained Node library existed. Temporary until one does (docs/adr/0016-vendor-noise-xx-for-node-over-noble.md).
+// The checks follow this project's .NET SecurityHardeningTest.cs.
+
 import { describe, expect, it } from "vitest";
 import { HandshakeState } from "../src/handshake-state.js";
 import { MAX_MESSAGE_LENGTH } from "../src/transport.js";

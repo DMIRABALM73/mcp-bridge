@@ -1,10 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Vendored fork of Metalnem/noise (MIT, see ../LICENSE), retargeted from netstandard1.3 to net10.0.
-       Upstream is unmaintained since 2018-05-30 (spec revision 33); forked here rather than taken as a
-       NuGet dependency because no actively-maintained C# Noise Protocol Framework library was found
-       (specs/001-trust-handshake/plan.md, 2026-11-25). Keep diffs from upstream small to ease re-merging
-       if it ever revives. -->
+  <!-- Origin: https://github.com/Metalnem/noise, commit ec4a88d (MIT, see ../LICENSE).
+       Why copied: the library is outdated (last package release 2018-05-30, last commit 2018-09-18, spec
+       revision 33) and no actively maintained C# Noise library was found (ADR 0015).
+       Changes to this project file: target and language version come from the repository's shared settings
+       (net10.0 instead of netstandard1.3); NuGet package metadata removed and packing turned off; package
+       versions managed centrally; the three System.* packages are no longer referenced; nullable checks
+       off; MIT license metadata declared.
+       Source changes are listed at the top of each changed file. Keep them small. -->
   <PropertyGroup>
     <!-- Copied MIT source: do not inherit this repository's Apache-2.0 metadata (../LICENSE). -->
     <Copyright>Copyright (c) 2018 Nemanja Mijailovic</Copyright>

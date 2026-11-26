@@ -1,3 +1,8 @@
+// Origin: written for this project from the Noise Protocol Framework specification, revision 34. Not copied from a
+// third-party library. Apache-2.0, this repository's license.
+// Why: no suitable maintained Node library existed. Temporary until one does (docs/adr/0016-vendor-noise-xx-for-node-over-noble.md).
+// Cryptography comes unmodified from the @noble/curves, @noble/ciphers and @noble/hashes packages (MIT, Paul Miller).
+
 // Noise_XX_25519_ChaChaPoly_SHA256 primitives only (ADR 0002: XX is the only pattern this
 // project uses). Thin wrappers over @noble/curves, @noble/ciphers and @noble/hashes so the
 // state machine above never touches a primitive library's call shape directly.

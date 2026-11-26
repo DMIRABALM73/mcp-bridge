@@ -1,8 +1,9 @@
 # Vendored third-party source
 
-Code here is not ours: it is written against a third-party gap (no suitable npm package exists)
-rather than against a library whose source we copied in. Each subfolder states its provenance,
-why it's here, and its license in its own `package.json` description and the table below. Keep
+Code here was written for this project to fill a third-party gap (no suitable npm package
+existed). It is not copied from a library. Every source file starts with a comment that states its
+origin and why it exists. Each subfolder also states its provenance and license in its
+`package.json` and the table below. Keep
 diffs focused and the surface area small, per Constitution XIII.
 
 | Folder | What it is | Why vendored |
