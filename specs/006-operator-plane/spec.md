@@ -5,7 +5,7 @@ Bounded contexts: Operations, Trust · Protocol: [mcpbridge-protocol-v0.3](../..
 
 ## Summary
 
-Every human decision goes through one Admin interface that is never exposed by default, needs MFA and writes a signed audit entry. The external side (for example the Hostinger site) gets a `BridgeAdmin` TypeScript command API; the local side gets a minimal web UI on 127.0.0.1 plus a matching CLI. Both are clients of the same Admin service.
+Every human decision goes through one Admin interface that is never exposed by default, needs MFA and writes a signed audit entry. The external side (for example a site on shared hosting) gets a `BridgeAdmin` TypeScript command API; the local side gets a minimal web UI on 127.0.0.1 plus a matching CLI. Both are clients of the same Admin service.
 
 ## User stories
 
@@ -147,7 +147,7 @@ Both surfaces are clients of the same `Admin` service, so every rule above (role
 
 | Side | Surface | Used by |
 |---|---|---|
-| External (EC/EMCPC, e.g. the Hostinger site) | TypeScript command API in the client module, called from the site's own admin pages, scripts or workflows | Site developers and site admins |
+| External (EC/EMCPC, e.g. a site on shared hosting) | TypeScript command API in the client module, called from the site's own admin pages, scripts or workflows | Site developers and site admins |
 | Local (LMCPC/LC) | Minimal web UI served by the connector on `127.0.0.1` only, plus the same actions as CLI commands | The person running the home machine |
 
 ##### External side: TypeScript commands
@@ -175,7 +175,7 @@ await admin.nodes.revoke(nodeId);                               // ends all its 
 await admin.endpoints.list();                                   // online / offline per alias
 await admin.sessions.list();
 await admin.sessions.close(sessionAlias);
-await admin.fallback.set("ollama-main", { enabled: true, kind: "openai-compatible", baseUrl, apiKeyEnv: "CLOUD_LLM_KEY" });
+await admin.fallback.set("llm-main", { enabled: true, kind: "openai-compatible", baseUrl, apiKeyEnv: "CLOUD_LLM_KEY" });
 await admin.audit.query({ since, events: ["approval", "key"] });
 
 // Notifications for the site's admin UI
@@ -190,18 +190,18 @@ admin.on("endpointOffline", markEndpointOffline);
 
 ##### Local side: minimal UI
 
-Served by the connector at `http://127.0.0.1:8765` (or a Unix socket), never on the network; reaching it remotely means an SSH tunnel or the operator's own VPN. Login is a local operator password plus TOTP. **[ASSUMPTION]** Port and login method to confirm.
+Served by the connector at `http://127.0.0.1:8765` (or a Unix socket), never on the network; reaching it remotely means an SSH tunnel or the operator's own VPN. Login is a local operator password plus TOTP.
 
 | Screen | Shows and does |
 |---|---|
 | Status | Connection state (from the state machine), bridge identity and channel names, endpoint online or offline, model load |
 | Approvals | Trust warnings for the bridge or site certificate, with fingerprint entry; pending items the other side reported |
 | Keys and certificates | This node's API keys and certificate, renewal dates, rotate now; the private CA when the home side runs it |
-| Endpoints and models | Allowed models, tools, `maxConcurrent`, `maxQueue`, context and output caps, Ollama health |
+| Endpoints and models | Allowed models, tools, `maxConcurrent`, `maxQueue`, context and output caps, engine health |
 | Logs | Filter the daily logs and SQLite events by time, session and event type; export |
 | Settings | Bridge URL, limits, log retention, trust profile |
 
-- Built as a small static page bundled with the connector: ASP.NET Core minimal API for the C# connector, Fastify for the Node connector. **[ASSUMPTION]**
+- Built as a small static page bundled with the connector: ASP.NET Core minimal API for the C# connector, Fastify for the Node connector.
 - Every screen action calls the local `Admin` service; the CLI offers the same actions (`mcpbridge approvals list`, `mcpbridge keys rotate`, and so on) for headless machines.
 - The UI is part of milestone M1 as CLI only and gains the web screens in M4, per the milestone plan; Status and Approvals screens can move into M1 if you want them earlier.
 

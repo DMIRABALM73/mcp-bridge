@@ -1,0 +1,68 @@
+# Security notice: C# Noise implementation
+
+**Audience:** stakeholders and collaborators who want to know whether this project's cryptographic
+handshake can be trusted, without reading the source. For the implementation detail, see
+[ADR 0015](../adr/0015-vendor-and-retarget-noise-net-to-net10.md) and
+[src/dotnet/vendor/README.md](../../src/dotnet/vendor/README.md).
+
+## What this is
+
+Every hop and every end-to-end session in this project authenticates and encrypts using one fixed,
+published cipher suite: **`Noise_XX_25519_ChaChaPoly_SHA256`** — part of the
+[Noise Protocol Framework](https://noiseprotocol.org/), a widely used, formally analyzable
+handshake design (also used by WireGuard and WhatsApp, among others). This is not a cipher we
+invented: it's a published specification, and the C# implementation of it is a retargeted fork of
+an existing open-source implementation, not code written from scratch for this project.
+
+## Where it comes from, and why
+
+The fork is [Metalnem/noise](https://github.com/Metalnem/noise) (MIT-licensed), vendored into this
+repository at `src/dotnet/vendor/Noise/` because the upstream NuGet package has had no release
+since 2018 and targets an old .NET version. We retargeted it to the current .NET runtime; the
+cryptographic logic itself was changed only where a real bug was found (see "What we found and
+fixed" below) — everything else is the same code the upstream project shipped.
+
+It calls out to [libsodium](https://doc.libsodium.org/) (ISC-licensed, maintained since 2013, with
+a near-clean 13-year CVE history) for every actual cryptographic primitive — key exchange,
+encryption, hashing. This project never hand-writes cryptographic primitives.
+
+## What we verified, and how
+
+1. **Correctness against the published specification.** The implementation passes the Noise
+   Protocol Framework's own official cross-implementation test vectors ("cacophony" vectors) —
+   the same vectors other Noise implementations in other languages are checked against. A passing
+   result means this implementation produces byte-identical output to the reference.
+2. **Resistance to two specific, real vulnerability classes that have hit other Noise
+   implementations** in other languages (a Go library and a Java library, both with public CVEs):
+   a session-desynchronization denial-of-service, and an out-of-bounds memory read/write from a
+   missing length check. Both were checked with tests that prove the *fix* works, not just that
+   the code compiles — see [the compliance register](crypto-compliance-register.md) for the exact
+   CVE ids, severities and the test names that prove each one.
+3. **A real bug we found and fixed ourselves.** While building the companion Node implementation,
+   we found that this C# fork's key-rotation function (`Rekey()`) took the wrong 16 bytes of its
+   output, which would have silently weakened any key rotation it performed. It was fixed the same
+   day it was found, with a regression test. It was not reachable by any code in this project at
+   the time (nothing calls key rotation yet), so no deployed system was ever exposed to it.
+4. **Dependency hygiene.** The native `libsodium` version this project pins was checked against
+   currently known advisories and bumped from 1.0.20 to 1.0.22 after research surfaced a real,
+   recent CVE in a function this project doesn't use but which affects the same library — upgraded
+   anyway, as a precaution, with the full test suite re-run to confirm nothing broke.
+
+## What this does *not* cover yet
+
+- No external, paid cryptographic audit has been performed. One is planned before a 1.0 release
+  (tracked as `T001-024`).
+- Signing of node identity (certificates and API keys) is a separate, not-yet-built piece of this
+  project (`NSec.Cryptography`, Ed25519) — this notice covers the handshake itself, not identity
+  proof. It will get its own entry in the compliance register once built.
+- "Verified" here means checked against known, published vulnerability classes and the protocol's
+  own test vectors — it is not a claim that no vulnerability exists. Treat it the way you would any
+  other software security claim: as current best effort, not a guarantee.
+
+## Where to check this is still current
+
+- [docs/security/crypto-compliance-register.md](crypto-compliance-register.md) — the live tracking
+  table, with severities and status.
+- `src/dotnet/vendor/Noise.Tests/SecurityHardeningTest.cs` — the actual tests, runnable by anyone
+  with the repository (`dotnet test McpBridge.DotNet.slnx`).
+- [ADR 0015](../adr/0015-vendor-and-retarget-noise-net-to-net10.md) — the full decision record.

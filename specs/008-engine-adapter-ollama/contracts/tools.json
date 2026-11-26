@@ -1,8 +1,0 @@
-{
-  "tools": [
-    { "name": "chat", "input": { "model": "string (listed)", "messages": "[{role, content}]", "options": "{num_ctx<=numCtxMax, num_predict, temperature}" }, "output": "{ message, eval_count, prompt_eval_count, source }" },
-    { "name": "generate", "input": { "model": "string (listed)", "prompt": "string", "options": "{...}" }, "output": "{ response, eval_count, source }" },
-    { "name": "embed", "input": { "model": "string (listed)", "input": "string | string[]" }, "output": "{ embeddings: number[][] }" },
-    { "name": "list_models", "input": {}, "output": "{ models: [{ name, loaded }] }" }
-  ]
-}

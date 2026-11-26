@@ -9,11 +9,11 @@
     <ProjectReference Include="../McpBridge.Domain/McpBridge.Domain.csproj" />
     <ProjectReference Include="../McpBridge.SharedKernel/McpBridge.SharedKernel.csproj" />
     <ProjectReference Include="../McpBridge.Protocol/McpBridge.Protocol.csproj" />
+    <ProjectReference Include="../vendor/Noise/Noise.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" />
-    <PackageReference Include="Noise.NET" />
     <PackageReference Include="NSec.Cryptography" />
     <PackageReference Include="ZstdSharp.Port" />
     <PackageReference Include="K4os.Compression.LZ4" />

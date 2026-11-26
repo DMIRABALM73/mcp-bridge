@@ -2,7 +2,7 @@
 
 Browser-level tests for the apps that actually serve a page: the local connector's minimal
 management UI (spec 006, `FR-006-10`), on both stacks. Every other host (`Bridge.Host`,
-`Client.Host`, `Cli`, and the Node `bridge`/`emcpc`/`lc-ollama` packages) is gRPC, WebSocket or
+`Client.Host`, `Cli`, and the Node `bridge`/`emcpc`/`lc-llm-engine` packages) is gRPC, WebSocket or
 CLI only and has no browser surface, so it has no folder here. One folder per app.
 
 | Folder | App | Status |

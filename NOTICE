@@ -1,0 +1,11 @@
+MCP Cross-Connect Bridge
+Copyright 2026 David Mirabal
+Origin: https://github.com/DMIRABALM73/mcp-bridge
+
+Licensed under the Apache License, Version 2.0. See the LICENSE file.
+Third-party dependencies keep their own licenses. See THIRD-PARTY-NOTICES.md.
+
+src/dotnet/vendor/ contains a modified copy of Noise.NET
+(https://github.com/Metalnem/noise), Copyright (c) 2018 Nemanja Mijailovic,
+under the MIT License (src/dotnet/vendor/LICENSE). Test data from the BLAKE2,
+noise-c, cacophony and snow projects remains under those projects' licenses.

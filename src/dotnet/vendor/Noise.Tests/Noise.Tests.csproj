@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Origin: the tests of https://github.com/Metalnem/noise, commit ec4a88d (MIT, see ../LICENSE).
+       Why copied: they verify the copied library with the upstream test vectors (ADR 0015).
+       Changes to this project file: target from the repository's shared settings instead of netcoreapp2.0;
+       test packages updated and versions managed centrally, coverlet.collector added; the dotnet-xunit tool
+       removed; nullable checks off; MIT license metadata declared.
+       Source changes are listed at the top of each changed file. -->
+  <PropertyGroup>
+    <!-- Copied MIT source: do not inherit this repository's Apache-2.0 metadata (../LICENSE). -->
+    <Copyright>Copyright (c) 2018 Nemanja Mijailovic</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RootNamespace>Noise.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../Noise/Noise.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Newtonsoft.Json" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="coverlet.collector" />
+    <None Update="Vectors/blake2-kat.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Vectors/cacophony.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Vectors/noise-c-fallback.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Vectors/snow-multipsk.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

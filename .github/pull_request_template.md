@@ -9,3 +9,5 @@ Feature: `specs/NNN-...` · Tasks: `TNNN-...`
 - [ ] Wire change? Proto, both generated stacks and `testvectors/` updated together
 - [ ] No secrets, keys or payloads in code, logs, fixtures or docs
 - [ ] `.claude/` and `.github/` agent files still mirrored (`node scripts/check-agent-mirror.mjs`)
+- [ ] Every commit is signed off (`git commit -s`), and I license this contribution under both Apache-2.0 and MIT ([CONTRIBUTING.md](../CONTRIBUTING.md))
+- [ ] New dependencies follow the license rule in CONTRIBUTING.md and are listed in `THIRD-PARTY-NOTICES.md`

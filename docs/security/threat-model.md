@@ -9,7 +9,7 @@ The design was checked against the OWASP API Security Top 10 (2023), the OWASP T
 | API2 Broken Authentication | Stolen or replayed API key | Asymmetric API key signs the Noise handshake hash; no shared secrets stored; no bearer keys |
 | API1 / API5 Broken object or function authorization | An EMCPC opens a session to an endpoint it should not reach | `allowed_clients` per endpoint, checked by the bridge *and* again by the LMCPC |
 | API4 Unrestricted resource consumption; LLM10 Unbounded consumption | Floods of sessions, huge messages, long model runs | Configurable limits, per-node rate limit, decompressed-size and ratio caps, per-stream credit |
-| API7 SSRF | An LC adapter is tricked into calling internal URLs | LC calls only the engine URLs in its own config; no URL comes from the payload |
+| API7 SSRF | An LC adapter is tricked into calling internal URLs | LC calls only the engine URLs in its own config; no URL comes from the payload; loopback or private-network addresses unless a connection opts in, never cloud metadata, no plain HTTP beyond the local network outside development, checked at connect time, with no redirects (ADR 0017) |
 | API8 Security misconfiguration | Trust warnings clicked through, bearer keys left on | Warnings need an operator decision and are logged; insecure flags print a warning on every start |
 | Man in the middle, including a curious bridge | Reading or changing MCP traffic | Noise XX on every hop and end to end, certificates pinned; the bridge sees aliases and sizes only |
 | Session hijack ("connection mending") | Taking over a session after an IP change | Sealed `Resume` under the session's Noise keys; the bridge holds no session state to steal |
@@ -27,4 +27,4 @@ The design was checked against the OWASP API Security Top 10 (2023), the OWASP T
 
 - Verify every CVE id above against current advisories (they were written from memory).
 - Re-run `pnpm audit` and `dotnet list package --vulnerable` and record the result in the release notes.
-- Confirm Ollama is current on reference deployments (CVE-2024-37032 class).
+- Confirm each deployed LLM engine is current. One example of the risk is CVE-2024-37032, in the reference engine named in the [reference deployment](../reference/host-llm-engine-client.md).

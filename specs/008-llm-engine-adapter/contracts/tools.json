@@ -1,0 +1,16 @@
+{
+  "tools": [
+    { "name": "chat", "input": { "model": "string (listed)", "messages": "[{ role: system|user|assistant, content: string }]", "options": "{ <parameter the plugin spec declares>: scalar }" }, "output": "{ message: { role, content }, inputTokens?, outputTokens?, source }" },
+    { "name": "generate", "input": { "model": "string (listed)", "prompt": "string", "options": "{...}" }, "output": "{ text, inputTokens?, outputTokens?, source }" },
+    { "name": "embed", "input": { "model": "string (listed)", "input": "string | string[]" }, "output": "{ embeddings: number[][], inputTokens?, source }" },
+    { "name": "list_models", "input": {}, "output": "{ models: [{ name }] } (listed models only)" }
+  ],
+  "neutralParameters": {
+    "maxContextTokens": "integer; bounded by the connection's maxContextTokens limit",
+    "maxOutputTokens": "integer; bounded by the connection's maxOutputTokens limit",
+    "temperature": "number",
+    "other": "any further name a plugin spec declares"
+  },
+  "pluginSpecSchema": "plugins/engines/schema/engine-plugin.schema.json",
+  "vectors": ["testvectors/engine/plugin-calls.json", "testvectors/engine/address-policy.json"]
+}

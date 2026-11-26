@@ -13,7 +13,7 @@ public class IpApprovalTests
         IpApproval.Request(new ApprovalId("ap_1"), Home, IpPrefix.FromAddress(IPAddress.Parse(address)).Value, Now);
 
     [Fact]
-    public void Approve_sets_expiry_and_raises_event()
+    public void ApproveSetsExpiryAndRaisesEvent()
     {
         var a = Pending();
         Assert.True(a.Approve("op_1", Now, TimeSpan.FromDays(30)).IsSuccess);
@@ -23,7 +23,7 @@ public class IpApprovalTests
     }
 
     [Fact]
-    public void Cannot_decide_twice()
+    public void CannotDecideTwice()
     {
         var a = Pending();
         a.Deny("op_1", Now);
@@ -31,7 +31,7 @@ public class IpApprovalTests
     }
 
     [Fact]
-    public void Widened_prefix_applies_to_this_node_only()
+    public void WidenedPrefixAppliesToThisNodeOnly()
     {
         var a = Pending();
         var wide = IpPrefix.Parse("2001:db8:abcd:1200::/56").Value;
@@ -41,7 +41,7 @@ public class IpApprovalTests
     }
 
     [Fact]
-    public void Expires_when_due()
+    public void ExpiresWhenDue()
     {
         var a = Pending();
         a.Approve("op_1", Now, TimeSpan.FromDays(30));
@@ -54,7 +54,7 @@ public class IpApprovalTests
     [InlineData(0, 0, GateDecision.Admit)]
     [InlineData(4, 10, GateDecision.RefusePrefixFull)]
     [InlineData(0, 256, GateDecision.RefuseTotalFull)]
-    public void Pending_gate_limits(int perPrefix, int total, GateDecision expected)
+    public void PendingGateLimits(int perPrefix, int total, GateDecision expected)
     {
         Assert.Equal(expected, new PendingGate().Check(perPrefix, total));
     }

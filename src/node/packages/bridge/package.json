@@ -1,5 +1,6 @@
 {
   "name": "@mcpbridge/bridge",
+  "license": "Apache-2.0",
   "version": "0.3.0-dev",
   "description": "Bridge role (EMCPB) for Node hosts: WebSocket listener in a worker thread.",
   "type": "module",

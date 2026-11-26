@@ -11,14 +11,21 @@ public static class ChunkPlan
     {
         ArgumentOutOfRangeException.ThrowIfNegative(payloadLength);
         ArgumentOutOfRangeException.ThrowIfLessThan(maxChunkBytes, 1);
-        if (payloadLength == 0) return [new ChunkSlice(0, 0, 0)];
+
+        if (payloadLength == 0)
+        {
+            return [new ChunkSlice(0, 0, 0)];
+        }
+
         var count = (payloadLength + maxChunkBytes - 1) / maxChunkBytes;
         var slices = new ChunkSlice[count];
+
         for (var i = 0; i < count; i++)
         {
             var offset = i * maxChunkBytes;
             slices[i] = new ChunkSlice((uint)i, offset, Math.Min(maxChunkBytes, payloadLength - offset));
         }
+
         return slices;
     }
 

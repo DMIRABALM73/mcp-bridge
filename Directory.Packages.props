@@ -1,5 +1,5 @@
 <Project>
-  <!-- Central package management: versions live here only. Checked 2026-11-25 on nuget.org. -->
+  <!-- Central package management: versions live here only. Checked 2026-11-25 on nuget.org; libsodium re-checked 2026-11-26 (CVE-2025-69277, see docs/security/crypto-compliance-register.md). -->
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
@@ -10,8 +10,10 @@
     <PackageVersion Include="Grpc.AspNetCore" Version="2.85.0" />
     <PackageVersion Include="Grpc.Net.Client" Version="2.85.0" />
   </ItemGroup>
-  <ItemGroup Label="Crypto [ASSUMPTION: confirm in M1 spike week]">
-    <PackageVersion Include="Noise.NET" Version="1.0.0" />
+  <ItemGroup Label="Crypto">
+    <!-- Noise: vendored fork of Metalnem/noise at src/dotnet/vendor/Noise (ProjectReference, not a package);
+         upstream NuGet "Noise.NET" is unmaintained since 2018 and not used. See src/dotnet/vendor/Noise/Noise.csproj. -->
+    <PackageVersion Include="libsodium" Version="1.0.22" />
     <PackageVersion Include="NSec.Cryptography" Version="26.4.0" />
   </ItemGroup>
   <ItemGroup Label="Compression">
@@ -33,5 +35,7 @@
     <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
     <PackageVersion Include="coverlet.collector" Version="10.1.1" />
     <PackageVersion Include="NetArchTest.Rules" Version="1.3.2" />
+    <!-- Noise.Tests (vendored) needs this to parse Vectors/blake2-kat.json. -->
+    <PackageVersion Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
 </Project>

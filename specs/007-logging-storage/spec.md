@@ -101,9 +101,9 @@ Every node logs all protocol events to daily JSON-lines files capped at 5 MB, an
 #### Daily log files
 
 - One file per day, `mcpbridge-<node_id>-YYYYMMDD-NNN.jsonl`. When a file reaches 5 MB it rolls to the next `NNN` the same day.
-- Days roll at 00:00 UTC. **[ASSUMPTION]** UTC rather than local time, so nodes in different zones line up.
+- Days roll at 00:00 UTC, rather than local time, so nodes in different zones line up.
 - One JSON object per line: `ts`, `level`, `event`, `node_id`, `peer_node_id`, `session_id`, `channel_name`, `ip`, `code`, `detail`, `prev_hash`.
-- `prev_hash` is an HMAC-SHA256 of the previous line, keyed with a secret from the OS secret store, and a signed daily checkpoint is sent to the peer node, so edits cannot be hidden by recomputing the chain. **[ASSUMPTION]**
+- `prev_hash` is an HMAC-SHA256 of the previous line, keyed with a secret from the OS secret store, and a signed daily checkpoint is sent to the peer node, so edits cannot be hidden by recomputing the chain.
 - Closed files are imported into SQLite, then kept on disk for `log_file_retention_days` (default 14) and deleted.
 
 #### Events logged (all of them)
@@ -134,7 +134,7 @@ One database file per node, opened in WAL mode so the log writer and readers do 
 | `events` | Every log line imported from the daily files, indexed by time, node, session and event |
 | `audit_chain` | Last `prev_hash` per day, to verify the chain after import |
 
-- Long-term retention: `log_db_retention_days` (default 365), pruned daily. IP addresses are pseudonymised with a keyed hash after 30 days. The database has a schema version table with forward-only migrations, a single writer process, and nightly VACUUM INTO backups. **[ASSUMPTION]**
+- Long-term retention: `log_db_retention_days` (default 365), pruned daily. IP addresses are pseudonymised with a keyed hash after 30 days. The database has a schema version table with forward-only migrations, a single writer process, and nightly VACUUM INTO backups.
 - Verifiers store only public keys. A node's own private keys (Noise static, certificate, API key) live in DPAPI on Windows, the OS keychain, or a key file readable only by the service account elsewhere, never in SQLite.
 - C#: `Microsoft.Data.Sqlite`; logs with Serilog `File` sink (`rollingInterval: Day`, `fileSizeLimitBytes: 5242880`, `rollOnFileSizeLimit: true`).
 - Node: `better-sqlite3`, or the built-in `node:sqlite` on Node 22.5 and later; logs with `pino` plus `pino-roll` (`frequency: 'daily'`, `size: '5m'`).

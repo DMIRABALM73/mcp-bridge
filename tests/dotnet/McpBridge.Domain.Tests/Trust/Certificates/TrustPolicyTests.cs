@@ -12,25 +12,25 @@ public class TrustPolicyTests
         new(pin ?? PinA, root, true, Now.AddDays(-1), Now.AddDays(days), alg, bits, revoked, "site-prod", "home");
 
     private static TrustDecision Rate(CertificateFacts f, CertificatePin? current = null, CertificatePin? next = null) =>
-        new TrustPolicy().Evaluate(f, "site-prod", "home", current, next, Now);
+        TrustPolicy.Evaluate(f, "site-prod", "home", current, next, Now);
 
-    [Fact] public void Private_ca_is_accepted() => Assert.Equal(TrustLevel.PrivateCa, Rate(Facts(days: 30)).Level);
+    [Fact] public void PrivateCaIsAccepted() => Assert.Equal(TrustLevel.PrivateCa, Rate(Facts(days: 30)).Level);
 
-    [Fact] public void Public_ca_is_ca_trusted() => Assert.Equal(TrustLevel.CaTrusted, Rate(Facts(RootKind.OsOrConfiguredStore, 30)).Level);
+    [Fact] public void PublicCaIsCaTrusted() => Assert.Equal(TrustLevel.CaTrusted, Rate(Facts(RootKind.OsOrConfiguredStore, 30)).Level);
 
-    [Fact] public void Self_signed_is_warn() => Assert.Contains(TrustReason.SelfSigned, Rate(Facts(RootKind.SelfSigned, 30)).Reasons);
+    [Fact] public void SelfSignedIsWarn() => Assert.Contains(TrustReason.SelfSigned, Rate(Facts(RootKind.SelfSigned, 30)).Reasons);
 
-    [Fact] public void Expiring_soon_is_warn() => Assert.Equal(TrustLevel.Warn, Rate(Facts(days: 7)).Level);
+    [Fact] public void ExpiringSoonIsWarn() => Assert.Equal(TrustLevel.Warn, Rate(Facts(days: 7)).Level);
 
-    [Fact] public void Weak_rsa_is_warn() => Assert.Contains(TrustReason.WeakKey, Rate(Facts(days: 30, alg: KeyAlgorithm.Rsa, bits: 2048)).Reasons);
+    [Fact] public void WeakRsaIsWarn() => Assert.Contains(TrustReason.WeakKey, Rate(Facts(days: 30, alg: KeyAlgorithm.Rsa, bits: 2048)).Reasons);
 
-    [Fact] public void Revoked_is_reject() => Assert.Equal(TrustLevel.Reject, Rate(Facts(revoked: true)).Level);
+    [Fact] public void RevokedIsReject() => Assert.Equal(TrustLevel.Reject, Rate(Facts(revoked: true)).Level);
 
-    [Fact] public void Pinned_match_is_pinned() => Assert.Equal(TrustLevel.Pinned, Rate(Facts(days: 30), current: PinA).Level);
+    [Fact] public void PinnedMatchIsPinned() => Assert.Equal(TrustLevel.Pinned, Rate(Facts(days: 30), current: PinA).Level);
 
-    [Fact] public void Pin_change_without_notice_is_reject() =>
+    [Fact] public void PinChangeWithoutNoticeIsReject() =>
         Assert.Contains(TrustReason.PinChangedWithoutNotice, Rate(Facts(days: 30, pin: PinB), current: PinA).Reasons);
 
-    [Fact] public void Signed_rotation_is_accepted() =>
+    [Fact] public void SignedRotationIsAccepted() =>
         Assert.Equal(TrustLevel.Pinned, Rate(Facts(days: 30, pin: PinB), current: PinA, next: PinB).Level);
 }

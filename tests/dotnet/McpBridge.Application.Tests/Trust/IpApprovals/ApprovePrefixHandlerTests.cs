@@ -36,7 +36,7 @@ public class ApprovePrefixHandlerTests
     }
 
     [Fact]
-    public async Task Approves_with_wider_prefix_and_audits()
+    public async Task ApprovesWithWiderPrefixAndAudits()
     {
         var clock = new FixedClock();
         var repo = new Repo { Item = IpApproval.Request(new ApprovalId("ap_1"), new NodeId("home"), IpPrefix.Parse("2001:db8:abcd:1234::5").Value, clock.UtcNow) };
@@ -51,7 +51,7 @@ public class ApprovePrefixHandlerTests
     }
 
     [Fact]
-    public async Task Unknown_item_fails()
+    public async Task UnknownItemFails()
     {
         var handler = new ApprovePrefixHandler(new Repo(), new Audit(), new FixedClock(), TimeSpan.FromDays(30));
         Assert.True((await handler.HandleAsync(new ApprovePrefixCommand("nope", "op_1", "cli"), CancellationToken.None)).IsFailure);

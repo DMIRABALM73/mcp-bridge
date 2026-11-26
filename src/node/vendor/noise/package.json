@@ -1,0 +1,26 @@
+{
+  "name": "@mcpbridge/vendor-noise",
+  "version": "0.3.0-dev",
+  "description": "Vendored Noise_XX_25519_ChaChaPoly_SHA256 state machine (XX only) over @noble primitives; see src/node/vendor/README.md and ADR 0016.",
+  "type": "module",
+  "private": true,
+  "license": "Apache-2.0",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@noble/curves": "^2.0.1",
+    "@noble/ciphers": "^2.0.1",
+    "@noble/hashes": "^2.0.1"
+  }
+}
