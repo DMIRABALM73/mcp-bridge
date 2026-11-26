@@ -85,7 +85,9 @@ Licensed under [Apache-2.0](LICENSE); see [NOTICE](NOTICE). Dependencies keep th
 
 Commercial use, changes and forks are welcome under Apache-2.0. Please keep a fair reference to where the work came from: when you redistribute it, pass on the license, keep the existing notices, include the attribution in [NOTICE](NOTICE) and mark the files you changed.
 
-A switch to the MIT License is under consideration for when additional contributors join. Until then the project stays under Apache-2.0. A change would apply only to future versions, and contributors would be asked to agree before any of their code is relicensed.
+A switch to the MIT License is under consideration for when additional contributors join. Until then the project stays under Apache-2.0. A change would apply only to future versions. Contributors license their contributions under both Apache-2.0 and MIT, so that switch stays possible ([CONTRIBUTING.md](CONTRIBUTING.md)).
+
+To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Third-party contributions and acknowledgements
 

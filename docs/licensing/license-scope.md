@@ -15,7 +15,7 @@ Decided by David on 2026-11-26: the repository is not meant to be commercially r
 
 Apache-2.0 also grants patent rights, which end for anyone who brings a patent claim over the work (section 3), grants no trademark rights (section 6) and gives no warranty (sections 7 and 8). These terms cover this project's own work. Third-party parts keep their own licenses.
 
-**Under consideration:** switching to the MIT License when additional contributors join (David, 2026-11-26). MIT asks only for the copyright line and license text to be kept, which matches the intent above more simply; Apache-2.0 is kept meanwhile for its patent grant and its rule that contributions come under the same terms (section 5). Earlier releases would stay Apache-2.0, and code from other contributors could be relicensed only with their agreement. Every current dependency and the copied MIT code are compatible with either license.
+**Under consideration:** switching to the MIT License when additional contributors join (David, 2026-11-26). MIT asks only for the copyright line and license text to be kept, which matches the intent above more simply; Apache-2.0 is kept meanwhile for its patent grant and its rule that contributions come under the same terms (section 5). Earlier releases would stay Apache-2.0. Contributors license their contributions under both Apache-2.0 and MIT ([CONTRIBUTING.md](../../CONTRIBUTING.md)), so the switch needs no further agreement from them. Every current dependency and the copied MIT code are compatible with either license.
 
 ## In short
 
@@ -98,7 +98,7 @@ Using a library unchanged does not remove its license duties. It only means ther
 
 ## Contributions
 
-[Section 5 of the Apache License](../../LICENSE) says that contributions intentionally submitted for inclusion are under the same terms unless the contributor states otherwise. A contributor sign-off (Developer Certificate of Origin or an agreement) is **not yet decided**. Contributors must not submit code they have no right to license this way.
+[Section 5 of the Apache License](../../LICENSE) says that contributions intentionally submitted for inclusion are under the same terms unless the contributor states otherwise. Decided by David on 2026-11-26: contributors agree that each contribution is licensed under both Apache-2.0 and MIT, and sign off every commit under the [Developer Certificate of Origin 1.1](https://developercertificate.org/) ([CONTRIBUTING.md](../../CONTRIBUTING.md)). **Nothing checks the sign-off automatically yet.** Contributors must not submit code they have no right to license this way.
 
 ## Limits of this check
 
