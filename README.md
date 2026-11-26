@@ -83,6 +83,19 @@ dotnet test McpBridge.DotNet.slnx
 
 Licensed under [Apache-2.0](LICENSE); see [NOTICE](NOTICE). Dependencies keep their own licenses, listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). To report a vulnerability, follow [SECURITY.md](SECURITY.md).
 
+Commercial use, changes and forks are welcome under Apache-2.0. Please keep a fair reference to where the work came from: when you redistribute it, pass on the license, keep the existing notices, include the attribution in [NOTICE](NOTICE) and mark the files you changed.
+
+A switch to the MIT License is under consideration for when additional contributors join. Until then the project stays under Apache-2.0. A change would apply only to future versions, and contributors would be asked to agree before any of their code is relicensed.
+
+## Third-party contributions and acknowledgements
+
+This project builds on work that other people published under open-source and free licences. That includes the libraries it uses directly, the further libraries those depend on, and the code and test data copied into this repository. We recognise those contributions with thanks. Each remains the property of its authors and is used under the terms of its own licence; this repository's Apache-2.0 licence does not replace them. [License scope](docs/licensing/license-scope.md) explains which licences apply, which kinds of dependency need approval, and what distributing the project requires.
+
+- **Used as published:** third-party packages are not modified. [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists direct and indirect dependencies with the licences they declare.
+- **Copied and changed, as an exception:** the .NET Noise library is a copy of [Metalnem/noise](https://github.com/Metalnem/noise) by Nemanja Mijailovic (MIT), because the original is outdated. Its changes are marked in the source ([details](src/dotnet/vendor/README.md)). It credits earlier BLAKE2 C# work by Dominik Reichl and Christian Winnerlein.
+- **Written here to fill a gap:** the Node Noise handshake follows the Noise Protocol Framework specification and relies on the unmodified `@noble` libraries by Paul Miller (MIT) ([details](src/node/vendor/README.md)).
+- **Test data:** from the BLAKE2, noise-c, cacophony and snow projects, received through Metalnem/noise ([details](src/dotnet/vendor/Noise.Tests/Vectors/README.md)).
+
 ## Spec-driven workflow
 
 Both agents run the same commands from the same specs:
@@ -93,6 +106,6 @@ Claude Code reads `.claude/commands/` and `.claude/agents/`; Copilot reads `.git
 
 ## Verified so far (2026-11-26)
 
-- C#: `dotnet build McpBridge.DotNet.slnx` compiles with 0 errors; `dotnet test` passes 267 tests (2 upstream long-running Blake2 tests skipped), including the vendored Noise fork's cacophony vectors and security-hardening tests.
+- C#: `dotnet build McpBridge.DotNet.slnx` compiles with 0 errors; `dotnet test` passes 269 tests (2 upstream long-running Blake2 tests skipped), including the vendored Noise fork's cacophony vectors and security-hardening tests.
 - Node: `pnpm -r build` clean; `pnpm -r test` passes 214 Vitest tests, including the vendored Noise package's cacophony vector and security-hardening tests.
 - Agent mirror check: 16 pairs in sync.

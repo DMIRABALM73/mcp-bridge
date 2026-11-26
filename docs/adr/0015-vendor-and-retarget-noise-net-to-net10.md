@@ -29,7 +29,7 @@ Writing the Node port ([ADR 0016](0016-vendor-noise-xx-for-node-over-noble.md)) 
 ## Consequences
 
 - `Directory.Packages.props` no longer lists `Noise.NET`; it lists `libsodium` (native primitives, native to the vendored fork) and `Newtonsoft.Json` (needed by the vendored test project) instead.
-- `docs/protocol/mcpbridge-protocol-v0.3.md` names "`Noise.NET`" as the C# library and says it is vendored at `src/dotnet/vendor/Noise/` (the fork keeps that `PackageId`/assembly identity); it is not the abandoned NuGet package of the same name.
+- `docs/protocol/mcpbridge-protocol-v0.3.md` names "`Noise.NET`" as the C# library and says it is vendored at `src/dotnet/vendor/Noise/` (the name of the upstream package; the copied project builds an assembly named `Noise` and is not packaged); it is not the abandoned NuGet package.
 - Nullable reference types are disabled in the vendored projects (`<Nullable>disable</Nullable>`) to keep the diff from upstream small; this does not relax nullable elsewhere.
 - Future upstream activity on Metalnem/noise, or a newly-matured alternative (`Torann`, `HeroCrypt`, or others), is a reason to revisit this ADR, not a reason to drop the fork unilaterally.
 - Specs and plans treat this as settled. Reopening it needs a new ADR that supersedes this one.

@@ -1,20 +1,20 @@
 # Third-party notices
 
-This project is licensed under Apache-2.0. The packages below are downloaded from NuGet and npm at build or install time. Their source is not copied into this repository, and each keeps its own license. Source and test data that **are** copied into the repository are listed first.
+This project is licensed under Apache-2.0. How third-party licenses relate to it, and what each way of distributing requires, is in [docs/licensing/license-scope.md](docs/licensing/license-scope.md). The packages below are downloaded from NuGet and npm at build or install time. Their source is not copied into this repository, and each keeps its own license. Source and test data that **are** copied into the repository are listed first.
 
-Checked 2026-11-26 against the resolved dependency set on Windows x64, from each package's declared license metadata. Platform-specific npm binaries differ by operating system. Regenerate this file whenever dependencies change, and before shipping any binary or bundle, which must also carry the license texts of what it includes.
+Checked 2026-11-26 against the resolved dependency set on Windows x64, from each package's declared license metadata. Platform-specific npm binaries differ by operating system, and the tables list the Windows ones. The main Node lockfile has 35 platform-restricted packages; the npm registry reports 17 as MIT, 11 as MPL-2.0 (all `lightningcss` binaries) and 7 as Apache-2.0, so other platforms add no new licence type. The `tests/e2e` lockfile was not checked this way. Regenerate this file whenever dependencies change, and before shipping any binary or bundle, which must also carry the license texts of what it includes.
 
 ## Copied source and test data
 
 | What | Where | Origin | License |
 |---|---|---|---|
-| Noise library and its tests, modified (see ADR 0015) | `src/dotnet/vendor/` | [Metalnem/noise](https://github.com/Metalnem/noise), Copyright (c) 2018 Nemanja Mijailovic | MIT, text in `src/dotnet/vendor/LICENSE`. It does not take this repository's Apache-2.0 |
+| Noise library and its tests, modified (see ADR 0015) | `src/dotnet/vendor/` | [Metalnem/noise](https://github.com/Metalnem/noise) at commit `ec4a88d`, Copyright (c) 2018 Nemanja Mijailovic | MIT, text in `src/dotnet/vendor/LICENSE`. It does not take this repository's Apache-2.0 |
 | `cacophony.txt` test vectors, and one vector extracted from it | `src/dotnet/vendor/Noise.Tests/Vectors/`, `src/node/vendor/noise/test/vectors/` | [cacophony](https://github.com/haskell-cryptography/cacophony), received through Metalnem/noise | Unlicense |
 | `noise-c-fallback.txt` test vectors | `src/dotnet/vendor/Noise.Tests/Vectors/` | [noise-c](https://github.com/rweather/noise-c), received through Metalnem/noise | MIT |
 | `snow-multipsk.txt` test vectors | `src/dotnet/vendor/Noise.Tests/Vectors/` | [snow](https://github.com/mcginty/snow), received through Metalnem/noise | MIT or Apache-2.0 |
 | `blake2-kat.json` test vectors | `src/dotnet/vendor/Noise.Tests/Vectors/` | [BLAKE2](https://github.com/BLAKE2/BLAKE2), received through Metalnem/noise | CC0-1.0 |
 
-The upstream licenses were read from each repository on GitHub on 2026-11-26. Where each vector file came from is taken from its name and the Metalnem/noise tests; the files were not compared byte for byte with those repositories.
+The upstream licenses were read from each repository on GitHub on 2026-11-26. The vector files were also compared with those repositories that day: the BLAKE2 and noise-c files match ignoring line endings, every cacophony case appears unchanged in the original, and every snow case matches an older snow version except for some absent key fields. Details are in [the vector README](src/dotnet/vendor/Noise.Tests/Vectors/README.md). The license texts of the four data sources are in `src/dotnet/vendor/Noise.Tests/Vectors/licenses/`; for snow, this project keeps the MIT text.
 
 ## Items to note
 - **MPL-2.0:** `lightningcss` and its platform binary are development-only (build and test tooling). They are not runtime dependencies.
