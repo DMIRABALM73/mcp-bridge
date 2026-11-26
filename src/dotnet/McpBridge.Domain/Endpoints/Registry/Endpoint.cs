@@ -12,7 +12,7 @@ public readonly record struct EndpointAlias(string Value)
     public override string ToString() => Value;
 }
 
-public enum EndpointKind { McpProxy, Ollama, OpenAi, HfTgi }
+public enum EndpointKind { McpProxy, LlmEngine }
 
 /// <summary>An endpoint registered by an LMCPC (spec 005). Reverse requests are denied unless allowlisted.</summary>
 public sealed class Endpoint : AggregateRoot<EndpointId>

@@ -1,0 +1,31 @@
+{
+  "$schema": "schema/engine-plugin.schema.json",
+  "id": "openai-compatible",
+  "displayLabel": "Baseline for engines with an OpenAI-compatible API",
+  "driver": "openai-compatible",
+  "supportsAbort": true,
+  "operations": {
+    "chat": {
+      "path": "/v1/chat/completions",
+      "result": {
+        "message": "choices.0.message",
+        "inputTokens": "usage.prompt_tokens",
+        "outputTokens": "usage.completion_tokens"
+      }
+    },
+    "generate": {
+      "path": "/v1/completions",
+      "result": {
+        "text": "choices.0.text",
+        "inputTokens": "usage.prompt_tokens",
+        "outputTokens": "usage.completion_tokens"
+      }
+    },
+    "embed": { "path": "/v1/embeddings", "result": { "embeddings": "data.*.embedding", "inputTokens": "usage.prompt_tokens" } },
+    "list_models": { "path": "/v1/models", "result": { "models": "data.*.id" } }
+  },
+  "parameters": {
+    "maxOutputTokens": { "wire": "max_tokens", "type": "integer", "min": 1, "appliesTo": ["chat", "generate"] },
+    "temperature": { "wire": "temperature", "type": "number", "min": 0, "max": 2, "appliesTo": ["chat", "generate"] }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "$schema": "schema/engine-plugin.schema.json",
+  "id": "ollama",
+  "displayLabel": "Ollama native API (reference client)",
+  "driver": "json-lines",
+  "supportsAbort": true,
+  "operations": {
+    "chat": {
+      "path": "/api/chat",
+      "result": { "message": "message", "inputTokens": "prompt_eval_count", "outputTokens": "eval_count" }
+    },
+    "generate": {
+      "path": "/api/generate",
+      "result": { "text": "response", "inputTokens": "prompt_eval_count", "outputTokens": "eval_count" }
+    },
+    "embed": { "path": "/api/embed", "result": { "embeddings": "embeddings", "inputTokens": "prompt_eval_count" } },
+    "list_models": { "path": "/api/tags", "result": { "models": "models.*.name" } }
+  },
+  "parameters": {
+    "maxContextTokens": { "wire": "options.num_ctx", "type": "integer", "min": 1, "appliesTo": ["chat", "generate"] },
+    "maxOutputTokens": { "wire": "options.num_predict", "type": "integer", "min": 1, "appliesTo": ["chat", "generate"] },
+    "temperature": { "wire": "options.temperature", "type": "number", "min": 0, "max": 2, "appliesTo": ["chat", "generate"] },
+    "keepLoadedSeconds": {
+      "wire": "keep_alive",
+      "type": "integer",
+      "min": 0,
+      "max": 86400,
+      "default": 1800,
+      "callerSettable": false,
+      "appliesTo": ["chat", "generate", "embed"]
+    }
+  }
+}

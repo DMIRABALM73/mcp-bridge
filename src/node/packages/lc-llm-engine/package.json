@@ -1,8 +1,8 @@
 {
-  "name": "@mcpbridge/lc-ollama",
+  "name": "@mcpbridge/lc-llm-engine",
   "license": "Apache-2.0",
   "version": "0.3.0-dev",
-  "description": "LC engine adapter: Ollama as MCP tools chat, generate, embed, list_models.",
+  "description": "LC engine adapter: a privately hosted LLM engine as MCP tools chat, generate, embed, list_models.",
   "type": "module",
   "private": true,
   "exports": {

@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MCP Bridge engine plugin spec",
+  "description": "Editor help for plugin specs (ADR 0018). The loaders in both stacks are the enforcing check.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "displayLabel", "driver", "supportsAbort", "operations"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$" },
+    "displayLabel": { "type": "string", "minLength": 1 },
+    "driver": { "enum": ["openai-compatible", "json-lines"] },
+    "supportsAbort": { "type": "boolean" },
+    "operations": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "chat": { "$ref": "#/$defs/operation" },
+        "generate": { "$ref": "#/$defs/operation" },
+        "embed": { "$ref": "#/$defs/operation" },
+        "list_models": { "$ref": "#/$defs/operation" }
+      }
+    },
+    "parameters": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[a-z][A-Za-z0-9]{0,63}$" },
+      "additionalProperties": { "$ref": "#/$defs/parameter" }
+    }
+  },
+  "$defs": {
+    "operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "result"],
+      "properties": {
+        "path": { "type": "string", "pattern": "^/(?!/)[A-Za-z0-9._~/-]*$" },
+        "result": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    },
+    "parameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["wire", "type", "appliesTo"],
+      "properties": {
+        "wire": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*$" },
+        "type": { "enum": ["integer", "number", "boolean", "string"] },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "default": { "type": ["number", "boolean", "string"] },
+        "allowed": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "appliesTo": { "type": "array", "items": { "enum": ["chat", "generate", "embed", "list_models"] }, "minItems": 1 },
+        "callerSettable": { "type": "boolean" }
+      }
+    }
+  }
+}
