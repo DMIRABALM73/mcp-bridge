@@ -70,6 +70,10 @@ dotnet test McpBridge.DotNet.slnx
 
 **VS Code:** open `mcp-bridge.code-workspace`, accept the recommended extensions (C# Dev Kit, Buf, Vitest, Claude Code, Copilot Chat). Tasks and launch configurations are in `.vscode/`.
 
+## License
+
+Licensed under [Apache-2.0](LICENSE); see [NOTICE](NOTICE). Dependencies keep their own licenses, listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). To report a vulnerability, follow [SECURITY.md](SECURITY.md).
+
 ## Spec-driven workflow
 
 Both agents run the same commands from the same specs:

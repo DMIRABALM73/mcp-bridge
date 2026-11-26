@@ -13,6 +13,8 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <RepoRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)'))</RepoRoot>
     <Company>MCP Bridge</Company>
+    <Copyright>Copyright 2026 David Mirabal</Copyright>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <Product>MCP Cross-Connect Bridge</Product>
     <Version>0.3.0-dev</Version>
   </PropertyGroup>

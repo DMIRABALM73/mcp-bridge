@@ -1,5 +1,6 @@
 {
   "name": "@mcpbridge/emcpc",
+  "license": "Apache-2.0",
   "version": "0.3.0-dev",
   "description": "External MCP client: MCP SDK Transport, BridgeAdmin commands, site jobs.",
   "type": "module",
