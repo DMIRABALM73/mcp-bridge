@@ -2,12 +2,11 @@
 // Changes: none apart from this header.
 // Copied into this repository because the upstream library is outdated (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
 
-using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace Noise
-{
+namespace Noise;
+
 	/// <summary>
 	/// BLAKE2b from <see href="https://tools.ietf.org/html/rfc7693">RFC 7693</see>
 	/// with digest length 64.
@@ -40,11 +39,11 @@ namespace Noise
 		{
 			if (!data.IsEmpty)
 			{
-				Libsodium.crypto_generichash_blake2b_update(
+				Exceptions.ThrowIfFailure(Libsodium.crypto_generichash_blake2b_update(
 					aligned,
 					ref MemoryMarshal.GetReference(data),
 					(ulong)data.Length
-				);
+				), "BLAKE2b update");
 			}
 		}
 
@@ -52,18 +51,18 @@ namespace Noise
 		{
 			Debug.Assert(hash.Length == HashLen);
 
-			Libsodium.crypto_generichash_blake2b_final(
+			Exceptions.ThrowIfFailure(Libsodium.crypto_generichash_blake2b_final(
 				aligned,
 				ref MemoryMarshal.GetReference(hash),
 				(UIntPtr)hash.Length
-			);
+			), "BLAKE2b finalization");
 
 			Reset();
 		}
 
 		private void Reset()
 		{
-			Libsodium.crypto_generichash_blake2b_init(aligned, null, UIntPtr.Zero, (UIntPtr)HashLen);
+			Exceptions.ThrowIfFailure(Libsodium.crypto_generichash_blake2b_init(aligned, null, UIntPtr.Zero, (UIntPtr)HashLen), "BLAKE2b initialization");
 		}
 
 		public void Dispose()
@@ -75,4 +74,3 @@ namespace Noise
 			}
 		}
 	}
-}

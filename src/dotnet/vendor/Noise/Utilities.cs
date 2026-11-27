@@ -7,8 +7,8 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 
-namespace Noise
-{
+namespace Noise;
+
 	/// <summary>
 	/// Various utility functions.
 	/// </summary>
@@ -46,4 +46,3 @@ namespace Noise
 			buffer.Clear();
 		}
 	}
-}

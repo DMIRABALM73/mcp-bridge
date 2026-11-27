@@ -2,14 +2,11 @@
 // Changes: none apart from this header.
 // Copied into this repository because the upstream library is outdated (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
 
-using System;
-using System.IO;
-using System.Linq;
 using Newtonsoft.Json.Linq;
 using Xunit;
 
-namespace Noise.Tests
-{
+namespace Noise.Tests;
+
 	public class BlakeTest
 	{
 		[Fact]
@@ -96,4 +93,3 @@ namespace Noise.Tests
 			}
 		}
 	}
-}

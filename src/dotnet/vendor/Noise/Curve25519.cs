@@ -2,12 +2,11 @@
 // Changes: none apart from this header.
 // Copied into this repository because the upstream library is outdated (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
 
-using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace Noise
-{
+namespace Noise;
+
 	/// <summary>
 	/// The Curve25519 DH function (aka "X25519" in
 	/// <see href="https://tools.ietf.org/html/rfc7748">RFC 7748</see>).
@@ -21,7 +20,7 @@ namespace Noise
 			var privateKey = Utilities.GetRandomBytes(DhLen);
 			var publicKey = new byte[DhLen];
 
-			Libsodium.crypto_scalarmult_curve25519_base(publicKey, privateKey);
+			Exceptions.ThrowIfFailure(Libsodium.crypto_scalarmult_curve25519_base(publicKey, privateKey), "Curve25519 public key generation");
 
 			return new KeyPair(privateKey, publicKey);
 		}
@@ -33,7 +32,7 @@ namespace Noise
 			var privateKeyCopy = privateKey.ToArray();
 			var publicKey = new byte[DhLen];
 
-			Libsodium.crypto_scalarmult_curve25519_base(publicKey, privateKeyCopy);
+			Exceptions.ThrowIfFailure(Libsodium.crypto_scalarmult_curve25519_base(publicKey, privateKeyCopy), "Curve25519 public key generation");
 
 			return new KeyPair(privateKeyCopy, publicKey);
 		}
@@ -44,11 +43,10 @@ namespace Noise
 			Debug.Assert(publicKey.Length == DhLen);
 			Debug.Assert(sharedKey.Length == DhLen);
 
-			Libsodium.crypto_scalarmult_curve25519(
+			Exceptions.ThrowIfFailure(Libsodium.crypto_scalarmult_curve25519(
 				ref MemoryMarshal.GetReference(sharedKey),
 				ref MemoryMarshal.GetReference(keyPair.PrivateKey.AsSpan()),
 				ref MemoryMarshal.GetReference(publicKey)
-			);
+			), "Curve25519 shared secret generation");
 		}
 	}
-}

@@ -1,19 +1,17 @@
-﻿// Origin: https://github.com/Metalnem/noise, commit ec4a88d. MIT, Copyright (c) 2018 Nemanja Mijailovic (see ../LICENSE).
+// Origin: https://github.com/Metalnem/noise, commit ec4a88d. MIT, Copyright (c) 2018 Nemanja Mijailovic (see ../LICENSE).
 // Changes: two test values are wrapped in unchecked(...), because the original casts do not compile for net10.0.
 // Copied into this repository because the upstream library is outdated (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
 
-using System;
-using System.Collections.Generic;
 using Xunit;
 
-namespace Noise.Tests
-{
+namespace Noise.Tests;
+
 	public class UtilitiesTest
 	{
 		private const int Alignment = 64;
 
-		private static readonly Dictionary<IntPtr, IntPtr> tests = new Dictionary<IntPtr, IntPtr>
-		{
+		private static readonly Dictionary<IntPtr, IntPtr> tests = new()
+        {
 			{IntPtr.Zero, IntPtr.Zero},
 			{(IntPtr)1, (IntPtr)64},
 			{(IntPtr)1023, (IntPtr)1024},
@@ -35,4 +33,3 @@ namespace Noise.Tests
 			}
 		}
 	}
-}

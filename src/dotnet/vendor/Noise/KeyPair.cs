@@ -2,16 +2,14 @@
 // Changes: none apart from this header.
 // Copied into this repository because the upstream library is outdated (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
 
-using System;
+namespace Noise;
 
-namespace Noise
-{
 	/// <summary>
 	/// A Diffie-Hellman private/public key pair.
 	/// </summary>
 	public sealed class KeyPair : IDisposable
 	{
-		private static readonly Curve25519 dh = new Curve25519();
+		private static readonly Curve25519 dh = new();
 		private readonly byte[] privateKey;
 		private readonly byte[] publicKey;
 		private bool disposed;
@@ -97,4 +95,3 @@ namespace Noise
 			}
 		}
 	}
-}

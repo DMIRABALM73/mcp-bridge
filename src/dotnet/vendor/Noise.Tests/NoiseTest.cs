@@ -2,18 +2,14 @@
 // Changes: none apart from this header.
 // Copied into this repository because the upstream library is outdated (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
 
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Reflection;
 using System.Security.Cryptography;
 using Newtonsoft.Json.Linq;
 using Xunit;
 
-namespace Noise.Tests
-{
-	public class NoiseTest
+namespace Noise.Tests;
+
+	public sealed class NoiseTest
 	{
 		private static byte[] initBuffer = new byte[Protocol.MaxMessageLength];
 		private static byte[] respBuffer = new byte[Protocol.MaxMessageLength];
@@ -21,7 +17,7 @@ namespace Noise.Tests
 		[Fact] public void TestCacophony() => Test("Vectors/cacophony.txt");
 		[Fact] public void TestMultipsk() => Test("Vectors/snow-multipsk.txt");
 
-		private void Test(string file)
+		private static void Test(string file)
 		{
 			var s = File.ReadAllText(file);
 			var json = JObject.Parse(s);
@@ -58,8 +54,8 @@ namespace Noise.Tests
 				setDh.Invoke(init, new object[] { new FixedKeyDh(initEphemeral) });
 				setDh.Invoke(resp, new object[] { new FixedKeyDh(respEphemeral) });
 
-				Transport initTransport = null;
-				Transport respTransport = null;
+				ITransport initTransport = null;
+				ITransport respTransport = null;
 
 				byte[] initHandshakeHash = null;
 				byte[] respHandshakeHash = null;
@@ -155,8 +151,8 @@ namespace Noise.Tests
 				setDh.Invoke(init, new object[] { new FixedKeyDh(initEphemeral) });
 				setDh.Invoke(resp, new object[] { new FixedKeyDh(respEphemeral) });
 
-				Transport initTransport = null;
-				Transport respTransport = null;
+				ITransport initTransport = null;
+				ITransport respTransport = null;
 
 				byte[] initHandshakeHash = null;
 				byte[] respHandshakeHash = null;
@@ -253,4 +249,3 @@ namespace Noise.Tests
 			y = temp;
 		}
 	}
-}

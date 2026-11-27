@@ -2,20 +2,19 @@
 // Why: regression tests for known vulnerability patterns in Noise libraries, and for the Rekey() fix made to the
 // copied library (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
 
-using System;
 using System.Security.Cryptography;
 using System.Text;
 using Xunit;
 
-namespace Noise.Tests
-{
+namespace Noise.Tests;
+
 	// Targets the specific CVE patterns known to have hit other Noise implementations
 	// (flynn/noise CVE-2021-4239, noise-java CVE-2020-25021/22/23), against our fork.
 	public class SecurityHardeningTest
 	{
 		private const string ProtocolName = "Noise_XX_25519_ChaChaPoly_SHA256";
 
-		private static (Transport init, Transport resp) CompleteHandshake()
+		private static (ITransport init, ITransport resp) CompleteHandshake()
 		{
 			var protocol = Protocol.Parse(ProtocolName.AsSpan());
 
@@ -211,4 +210,3 @@ namespace Noise.Tests
 			respTransport.Dispose();
 		}
 	}
-}

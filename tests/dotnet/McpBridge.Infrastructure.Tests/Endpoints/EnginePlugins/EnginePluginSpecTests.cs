@@ -5,6 +5,7 @@ using McpBridge.Infrastructure.Endpoints.EnginePlugins;
 namespace McpBridge.Infrastructure.Tests.Endpoints.EnginePlugins;
 
 /// <summary>ADR 0018: a spec is data, validated fail-closed, and the factory resolves only built-in drivers.</summary>
+#pragma warning disable CA2026 // Preferir JsonElement.Parse en lugar de JsonDocument.Parse(). RootElement
 public class EnginePluginSpecTests
 {
     private const string Spec = """
@@ -37,8 +38,10 @@ public class EnginePluginSpecTests
     [Fact]
     public void ANewParameterNeedsOnlyJson()
     {
+        var json = """{ "model": "m", "messages": [{ "role": "user", "content": "x" }], "options": { "topK": 40 } }""";
         var plugin = FactoryFor(Spec).Create(EngineJsonReader.ReadConnection(Connection).Value).Value;
-        var arguments = JsonDocument.Parse("""{ "model": "m", "messages": [{ "role": "user", "content": "x" }], "options": { "topK": 40 } }""").RootElement;
+        var arguments = JsonDocument.Parse(json).RootElement;
+
 
         var plan = plugin.CreatePlan("chat", arguments, stream: false).Value;
 
@@ -141,6 +144,7 @@ public class EnginePluginSpecTests
     }
 
     [Fact]
+    [System.Diagnostics.CodeAnalysis.SuppressMessage("Reliability", "CA2026:Preferir JsonElement.Parse en lugar de JsonDocument.Parse(). RootElement", Justification = "<pendiente>")]
     public void ListModelsWithoutAnOperationIsAnsweredFromTheConnection()
     {
         var connection = EngineJsonReader.ReadConnection(Changed(Connection, d => d["tools"] = JsonNode.Parse("[\"list_models\"]"))).Value;

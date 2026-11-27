@@ -2,10 +2,8 @@
 // Changes: none apart from this header.
 // Copied into this repository because the upstream library is outdated (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
 
-using System;
+namespace Noise;
 
-namespace Noise
-{
 	/// <summary>
 	/// Pattern modifiers specify arbitrary extensions or modifications
 	/// to the behavior specified by the handshake pattern.
@@ -52,4 +50,3 @@ namespace Noise
 		/// </summary>
 		Psk3 = 16
 	}
-}

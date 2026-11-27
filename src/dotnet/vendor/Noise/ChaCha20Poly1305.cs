@@ -2,20 +2,19 @@
 // Changes: none apart from this header.
 // Copied into this repository because the upstream library is outdated (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
 
-using System;
 using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 
-namespace Noise
-{
+namespace Noise;
+
 	/// <summary>
 	/// AEAD_CHACHA20_POLY1305 from <see href="https://tools.ietf.org/html/rfc7539">RFC 7539</see>.
 	/// The 96-bit nonce is formed by encoding 32 bits
 	/// of zeros followed by little-endian encoding of n.
 	/// </summary>
-	internal sealed class ChaCha20Poly1305 : Cipher
+	internal sealed class ChaCha20Poly1305 : ICipher
 	{
 		public int Encrypt(ReadOnlySpan<byte> k, ulong n, ReadOnlySpan<byte> ad, ReadOnlySpan<byte> plaintext, Span<byte> ciphertext)
 		{
@@ -23,7 +22,7 @@ namespace Noise
 			Debug.Assert(ciphertext.Length >= plaintext.Length + Aead.TagSize);
 
 			Span<byte> nonce = stackalloc byte[Aead.NonceSize];
-			BinaryPrimitives.WriteUInt64LittleEndian(nonce.Slice(4), n);
+			BinaryPrimitives.WriteUInt64LittleEndian(nonce[4..], n);
 
 			int result = Libsodium.crypto_aead_chacha20poly1305_ietf_encrypt(
 				ref MemoryMarshal.GetReference(ciphertext),
@@ -53,7 +52,7 @@ namespace Noise
 			Debug.Assert(plaintext.Length >= ciphertext.Length - Aead.TagSize);
 
 			Span<byte> nonce = stackalloc byte[Aead.NonceSize];
-			BinaryPrimitives.WriteUInt64LittleEndian(nonce.Slice(4), n);
+			BinaryPrimitives.WriteUInt64LittleEndian(nonce[4..], n);
 
 			int result = Libsodium.crypto_aead_chacha20poly1305_ietf_decrypt(
 				ref MemoryMarshal.GetReference(plaintext),
@@ -76,4 +75,3 @@ namespace Noise
 			return (int)length;
 		}
 	}
-}

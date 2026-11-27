@@ -10,7 +10,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with:
+          node-version: 22
       - run: node scripts/check-agent-mirror.mjs
 
   # Developer Certificate of Origin (CONTRIBUTING.md). Pull requests from forks only: those are outside contributions.
@@ -19,9 +20,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with:
+          node-version: 22
       - run: node scripts/check-signoff.mjs "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
 
   proto:
@@ -31,7 +34,8 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
+        with:
+          fetch-depth: 0
       - uses: bufbuild/buf-action@v1
         with:
           input: proto
@@ -42,13 +46,19 @@ jobs:
 
   node:
     runs-on: ubuntu-latest
-    defaults: { run: { working-directory: src/node } }
+    defaults:
+      run:
+        working-directory: src/node
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with: { package_json_file: src/node/package.json }
+        with:
+          package_json_file: src/node/package.json
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: pnpm, cache-dependency-path: src/node/pnpm-lock.yaml }
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: src/node/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile=false
       - run: pnpm -r build
       - run: pnpm -r test
@@ -57,10 +67,12 @@ jobs:
   dotnet:
     runs-on: ${{ matrix.os }}
     strategy:
-      matrix: { os: [ubuntu-latest, windows-latest] }
+      matrix:
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
-        with: { global-json-file: global.json }
+        with:
+          global-json-file: global.json
       - run: dotnet build McpBridge.DotNet.slnx -c Release
       - run: dotnet test McpBridge.DotNet.slnx -c Release --no-build

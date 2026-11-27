@@ -2,12 +2,13 @@
 
   <!-- Origin: the tests of https://github.com/Metalnem/noise, commit ec4a88d (MIT, see ../LICENSE).
        Why copied: they verify the copied library with the upstream test vectors (ADR 0015).
-       Changes to this project file: net11.0 project-specific target instead of netcoreapp2.0;
+       Changes to this project file: net10.0;net11.0 project-specific targets and C# 15 instead of netcoreapp2.0;
        test packages updated and versions managed centrally, coverlet.collector added; the dotnet-xunit tool
        removed; nullable checks off; MIT license metadata declared.
        Source changes are listed at the top of each changed file. -->
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <LangVersion>15.0</LangVersion>
     <!-- Copied MIT source: do not inherit this repository's Apache-2.0 metadata (../LICENSE). -->
     <Copyright>Copyright (c) 2018 Nemanja Mijailovic</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

@@ -2,13 +2,11 @@
 // Changes: none apart from this header.
 // Copied into this repository because the upstream library is outdated (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
 
-using System.Collections.Generic;
+namespace Noise;
 
-namespace Noise
-{
 	/// <summary>
 	/// A set of parameters used to instantiate an initial
-	/// <see cref="HandshakeState"/> from a concrete <see cref="Protocol"/>.
+	/// <see cref="IHandshakeState"/> from a concrete <see cref="Protocol"/>.
 	/// </summary>
 	public sealed class ProtocolConfig
 	{
@@ -64,4 +62,3 @@ namespace Noise
 		/// </summary>
 		public IEnumerable<byte[]> PreSharedKeys { get; set; }
 	}
-}

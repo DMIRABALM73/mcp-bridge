@@ -2,25 +2,24 @@
 // Changes: none apart from this header.
 // Copied into this repository because the upstream library is outdated (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
 
-using System;
 using System.Diagnostics;
 
-namespace Noise
-{
+namespace Noise;
+
 	/// <summary>
 	/// A SymmetricState object contains a CipherState plus ck (a chaining
 	/// key of HashLen bytes) and h (a hash output of HashLen bytes).
 	/// </summary>
 	internal sealed class SymmetricState<CipherType, DhType, HashType> : IDisposable
-		where CipherType : Cipher, new()
+		where CipherType : ICipher, new()
 		where DhType : Dh, new()
 		where HashType : Hash, new()
 	{
-		private readonly Cipher cipher = new CipherType();
-		private readonly DhType dh = new DhType();
+		private readonly ICipher cipher = new CipherType();
+		private readonly DhType dh = new();
 		private readonly Hash hash = new HashType();
-		private readonly Hkdf<HashType> hkdf = new Hkdf<HashType>();
-		private readonly CipherState<CipherType> state = new CipherState<CipherType>();
+		private readonly Hkdf<HashType> hkdf = new();
+		private readonly CipherState<CipherType> state = new();
 		private readonly byte[] ck;
 		private readonly byte[] h;
 		private bool disposed;
@@ -62,7 +61,7 @@ namespace Noise
 			Span<byte> output = stackalloc byte[2 * hash.HashLen];
 			hkdf.ExtractAndExpand2(ck, inputKeyMaterial, output);
 
-			output.Slice(0, hash.HashLen).CopyTo(ck);
+			output[..hash.HashLen].CopyTo(ck);
 
 			var tempK = output.Slice(hash.HashLen, Aead.KeySize);
 			state.InitializeKey(tempK);
@@ -92,7 +91,7 @@ namespace Noise
 			Span<byte> output = stackalloc byte[3 * hash.HashLen];
 			hkdf.ExtractAndExpand3(ck, inputKeyMaterial, output);
 
-			output.Slice(0, hash.HashLen).CopyTo(ck);
+			output[..hash.HashLen].CopyTo(ck);
 
 			var tempH = output.Slice(hash.HashLen, hash.HashLen);
 			var tempK = output.Slice(2 * hash.HashLen, Aead.KeySize);
@@ -117,7 +116,7 @@ namespace Noise
 		public int EncryptAndHash(ReadOnlySpan<byte> plaintext, Span<byte> ciphertext)
 		{
 			int bytesWritten = state.EncryptWithAd(h, plaintext, ciphertext);
-			MixHash(ciphertext.Slice(0, bytesWritten));
+			MixHash(ciphertext[..bytesWritten]);
 
 			return bytesWritten;
 		}
@@ -142,7 +141,7 @@ namespace Noise
 			Span<byte> output = stackalloc byte[2 * hash.HashLen];
 			hkdf.ExtractAndExpand2(ck, null, output);
 
-			var tempK1 = output.Slice(0, Aead.KeySize);
+			var tempK1 = output[..Aead.KeySize];
 			var tempK2 = output.Slice(hash.HashLen, Aead.KeySize);
 
 			var c1 = new CipherState<CipherType>();
@@ -174,4 +173,3 @@ namespace Noise
 			}
 		}
 	}
-}
