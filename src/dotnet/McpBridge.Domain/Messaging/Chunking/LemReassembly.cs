@@ -30,12 +30,21 @@ public sealed class LemReassembly
     public Result Add(uint index, uint chunkCount, ReadOnlySpan<byte> data)
     {
         if (chunkCount != _chunks.Length || index >= chunkCount)
-            return Result.Failure(Error.FromProtocol(ProtocolErrorCode.E2eFailed, "Chunk index or count does not match."));
+        {
+            return Result.Failure(ErrorInfo.FromProtocol(ProtocolErrorCode.E2eFailed, "Chunk index or count does not match."));
+        }
+
         if (_chunks[index] is not null)
-            return Result.Failure(Error.FromProtocol(ProtocolErrorCode.E2eFailed, $"Duplicate chunk {index}."));
+        {
+            return Result.Failure(ErrorInfo.FromProtocol(ProtocolErrorCode.E2eFailed, $"Duplicate chunk {index}."));
+        }
+
         _bytes += data.Length;
         if ((ulong)_bytes > MaxMessageBytes)
-            return Result.Failure(Error.FromProtocol(ProtocolErrorCode.MessageTooLarge, "Reassembled message exceeds max_message_bytes."));
+        {
+            return Result.Failure(ErrorInfo.FromProtocol(ProtocolErrorCode.MessageTooLarge, "Reassembled message exceeds max_message_bytes."));
+        }
+
         _chunks[index] = data.ToArray();
         _received++;
         return Result.Success();
@@ -45,7 +54,11 @@ public sealed class LemReassembly
 
     public byte[] Payload()
     {
-        if (!IsComplete) throw new InvalidOperationException("Message is incomplete.");
+        if (!IsComplete)
+        {
+            throw new InvalidOperationException("Message is incomplete.");
+        }
+
         var result = new byte[_bytes];
         var offset = 0;
         foreach (var chunk in _chunks)

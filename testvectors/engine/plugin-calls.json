@@ -1,0 +1,91 @@
+{
+  "description": "Neutral tool calls translated by the shipped plugin specs (ADR 0018). Run by both stacks.",
+  "connections": {
+    "native": {
+      "id": "llm-main",
+      "plugin": "ollama",
+      "engineUrl": "http://127.0.0.1:8000",
+      "models": ["listed-model"],
+      "tools": ["chat", "generate", "embed", "list_models"],
+      "limits": { "maxConcurrent": 2, "maxQueue": 32, "maxRequestSeconds": 300, "maxContextTokens": 8192, "maxOutputTokens": 1024 }
+    },
+    "compat": {
+      "id": "llm-compat",
+      "plugin": "openai-compatible",
+      "engineUrl": "http://192.168.1.20:8000",
+      "models": ["listed-model"],
+      "tools": ["chat", "embed"],
+      "limits": { "maxConcurrent": 1, "maxQueue": 4, "maxRequestSeconds": 60, "maxOutputTokens": 512 },
+      "parameterDefaults": { "temperature": 0.5 }
+    }
+  },
+  "calls": [
+    {
+      "name": "native chat maps neutral names and adds the output cap and tuned keep-loaded value",
+      "connection": "native", "tool": "chat", "stream": true,
+      "arguments": { "model": "listed-model", "messages": [{ "role": "user", "content": "hi" }], "options": { "maxContextTokens": 8192 } },
+      "request": {
+        "method": "POST", "path": "/api/chat",
+        "body": { "model": "listed-model", "messages": [{ "role": "user", "content": "hi" }], "stream": true, "options": { "num_ctx": 8192, "num_predict": 1024 }, "keep_alive": 1800 }
+      }
+    },
+    {
+      "name": "compatible chat uses its own field names and the connection's tuned default",
+      "connection": "compat", "tool": "chat", "stream": false,
+      "arguments": { "model": "listed-model", "messages": [{ "role": "user", "content": "hi" }], "options": { "maxOutputTokens": 512 } },
+      "request": {
+        "method": "POST", "path": "/v1/chat/completions",
+        "body": { "model": "listed-model", "messages": [{ "role": "user", "content": "hi" }], "stream": false, "max_tokens": 512, "temperature": 0.5 }
+      }
+    },
+    {
+      "name": "embed has no stream flag",
+      "connection": "compat", "tool": "embed", "stream": true,
+      "arguments": { "model": "listed-model", "input": ["a", "b"] },
+      "request": { "method": "POST", "path": "/v1/embeddings", "body": { "model": "listed-model", "input": ["a", "b"] } }
+    },
+    {
+      "name": "list_models is a GET without a body",
+      "connection": "native", "tool": "list_models", "stream": false, "arguments": {},
+      "request": { "method": "GET", "path": "/api/tags" }
+    },
+    { "name": "a management call is not a tool", "connection": "native", "tool": "pull", "arguments": { "model": "listed-model" }, "error": "engine.tool" },
+    { "name": "a tool the connection did not enable", "connection": "compat", "tool": "generate", "arguments": { "model": "listed-model", "prompt": "x" }, "error": "engine.tool" },
+    { "name": "an unlisted model", "connection": "native", "tool": "chat", "arguments": { "model": "other", "messages": [{ "role": "user", "content": "hi" }] }, "error": "engine.model" },
+    { "name": "context above the cap", "connection": "native", "tool": "chat", "arguments": { "model": "listed-model", "messages": [{ "role": "user", "content": "hi" }], "options": { "maxContextTokens": 8193 } }, "error": "engine.limit" },
+    { "name": "output above the cap", "connection": "compat", "tool": "chat", "arguments": { "model": "listed-model", "messages": [{ "role": "user", "content": "hi" }], "options": { "maxOutputTokens": 513 } }, "error": "engine.limit" },
+    { "name": "a parameter this client does not declare", "connection": "compat", "tool": "chat", "arguments": { "model": "listed-model", "messages": [{ "role": "user", "content": "hi" }], "options": { "maxContextTokens": 100 } }, "error": "engine.parameter" },
+    { "name": "an engine field name instead of the neutral name", "connection": "native", "tool": "chat", "arguments": { "model": "listed-model", "messages": [{ "role": "user", "content": "hi" }], "options": { "num_ctx": 100 } }, "error": "engine.parameter" },
+    { "name": "a parameter callers may not set", "connection": "native", "tool": "chat", "arguments": { "model": "listed-model", "messages": [{ "role": "user", "content": "hi" }], "options": { "keepLoadedSeconds": 5 } }, "error": "engine.parameter" },
+    { "name": "a prototype name is not a parameter", "connection": "native", "tool": "chat", "arguments": { "model": "listed-model", "messages": [{ "role": "user", "content": "hi" }], "options": { "constructor": 1 } }, "error": "engine.parameter" },
+    { "name": "temperature above its maximum", "connection": "native", "tool": "chat", "arguments": { "model": "listed-model", "messages": [{ "role": "user", "content": "hi" }], "options": { "temperature": 2.5 } }, "error": "engine.parameter" },
+    { "name": "a fraction for an integer parameter", "connection": "native", "tool": "chat", "arguments": { "model": "listed-model", "messages": [{ "role": "user", "content": "hi" }], "options": { "maxOutputTokens": 1.5 } }, "error": "engine.parameter" },
+    { "name": "an undeclared top-level argument", "connection": "native", "tool": "chat", "arguments": { "model": "listed-model", "messages": [{ "role": "user", "content": "hi" }], "keep_alive": -1 }, "error": "engine.arguments" },
+    { "name": "an extra message field", "connection": "native", "tool": "chat", "arguments": { "model": "listed-model", "messages": [{ "role": "user", "content": "hi", "tool_calls": [] }] }, "error": "engine.arguments" },
+    { "name": "no messages", "connection": "native", "tool": "chat", "arguments": { "model": "listed-model", "messages": [] }, "error": "engine.arguments" }
+  ],
+  "replies": [
+    {
+      "name": "native chat reply", "connection": "native", "tool": "chat",
+      "body": { "message": { "role": "assistant", "content": "yo", "extra": 1 }, "prompt_eval_count": 3, "eval_count": 5 },
+      "result": { "message": { "role": "assistant", "content": "yo" }, "inputTokens": 3, "outputTokens": 5 }
+    },
+    {
+      "name": "compatible chat reply without usage", "connection": "compat", "tool": "chat",
+      "body": { "choices": [{ "message": { "role": "assistant", "content": "yo" } }] },
+      "result": { "message": { "role": "assistant", "content": "yo" } }
+    },
+    {
+      "name": "compatible embeddings", "connection": "compat", "tool": "embed",
+      "body": { "data": [{ "embedding": [1, 2] }, { "embedding": [3, 4] }] },
+      "result": { "embeddings": [[1, 2], [3, 4]] }
+    },
+    {
+      "name": "the model list shows listed models only", "connection": "native", "tool": "list_models",
+      "body": { "models": [{ "name": "hidden-model" }, { "name": "listed-model" }] },
+      "result": { "models": [{ "name": "listed-model" }] }
+    },
+    { "name": "a reply without the required field", "connection": "native", "tool": "chat", "body": { "done": true }, "error": "engine.reply" },
+    { "name": "a reply with the wrong shape", "connection": "compat", "tool": "embed", "body": { "data": [{ "embedding": "x" }] }, "error": "engine.reply" }
+  ]
+}

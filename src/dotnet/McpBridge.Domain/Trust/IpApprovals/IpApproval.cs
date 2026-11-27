@@ -53,13 +53,13 @@ public sealed class IpApproval : AggregateRoot<ApprovalId>
     {
         if (Status != ApprovalStatus.Pending)
         {
-            return Result.Failure(Error.Validation("approval.not_pending", $"Approval {Id} is {Status}."));
+            return Result.Failure(ErrorInfo.Validation("approval.not_pending", $"Approval {Id} is {Status}."));
         }
         if (widened is not null)
         {
             if (widened.Family != Prefix.Family || widened.Length > Prefix.Length)
             {
-                return Result.Failure(Error.Validation("approval.bad_widen", "A widened prefix must be the same family and no longer than the requested one."));
+                return Result.Failure(ErrorInfo.Validation("approval.bad_widen", "A widened prefix must be the same family and no longer than the requested one."));
             }
             Prefix = widened;
         }
@@ -75,7 +75,7 @@ public sealed class IpApproval : AggregateRoot<ApprovalId>
     {
         if (Status != ApprovalStatus.Pending)
         {
-            return Result.Failure(Error.Validation("approval.not_pending", $"Approval {Id} is {Status}."));
+            return Result.Failure(ErrorInfo.Validation("approval.not_pending", $"Approval {Id} is {Status}."));
         }
         Status = ApprovalStatus.Denied;
         DecidedAt = now;

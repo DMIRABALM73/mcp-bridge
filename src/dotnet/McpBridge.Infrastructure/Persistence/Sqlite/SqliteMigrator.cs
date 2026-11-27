@@ -1,4 +1,3 @@
-using System.Reflection;
 using Microsoft.Data.Sqlite;
 
 namespace McpBridge.Infrastructure.Persistence.Sqlite;
@@ -14,8 +13,10 @@ public static class SqliteMigrator
         var scripts = assembly.GetManifestResourceNames()
             .Where(n => n.EndsWith(".sql", StringComparison.Ordinal) && n.Contains(".Migrations.", StringComparison.Ordinal))
             .OrderBy(n => n, StringComparer.Ordinal);
+
         foreach (var name in scripts)
         {
+            // Scoped to this loop body, so stream/reader/command are disposed each iteration, not at method exit.
             using var stream = assembly.GetManifestResourceStream(name)!;
             using var reader = new StreamReader(stream);
             using var command = connection.CreateCommand();

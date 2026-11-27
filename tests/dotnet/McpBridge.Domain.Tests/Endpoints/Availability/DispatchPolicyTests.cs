@@ -11,14 +11,14 @@ public class DispatchPolicyTests
     [InlineData(EndpointAvailability.Offline, false, true, DispatchDecision.RunCloud)]
     [InlineData(EndpointAvailability.Offline, true, true, DispatchDecision.FailOffline)]
     [InlineData(EndpointAvailability.Offline, false, false, DispatchDecision.FailOffline)]
-    public void Offline_rule(EndpointAvailability availability, bool localOnly, bool fallbackConfigured, DispatchDecision expected)
+    public void OfflineRule(EndpointAvailability availability, bool localOnly, bool fallbackConfigured, DispatchDecision expected)
     {
         var policy = new DispatchPolicy(fallbackConfigured ? Cloud : null);
         Assert.Equal(expected, policy.Decide(availability, localOnly));
     }
 
     [Fact]
-    public void Interrupted_job_retries_once_on_cloud()
+    public void InterruptedJobRetriesOnceOnCloud()
     {
         var policy = new DispatchPolicy(Cloud);
         Assert.Equal(DispatchDecision.RunCloud, policy.OnInterrupted(localOnly: false, attempts: 1));

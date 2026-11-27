@@ -1,5 +1,6 @@
 {
   "name": "@mcpbridge/lmcpc",
+  "license": "Apache-2.0",
   "version": "0.3.0-dev",
   "description": "Local MCP bridge connector (LMCPC) for Node, with minimal local UI.",
   "type": "module",

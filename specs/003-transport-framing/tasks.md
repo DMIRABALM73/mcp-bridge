@@ -45,6 +45,7 @@ Format: `- [ ] T<feature>-<seq> [P] [US<n>] (M<n>) <what> in <path>`. `[P]` = ca
 - [ ] T003-019 [P] (M2) Port `messaging/` domain and CRC to TypeScript; pass vectors in `src/node/packages/core/src/domain/messaging/`
 - [ ] T003-020 (M1) Cap concurrent streams and resets per second on Kestrel and grpc-js in `src/dotnet/McpBridge.Bridge.Host/Program.cs`
 - [ ] T003-021 [P] (M2) Fuzz `Frame` and `HopMessage` parsing in `tests/fuzz/`
+- [ ] T003-022 (M2) TODO: measure the safe `max_chunk_bytes`/`max_message_bytes` ceiling for each host and stack under concurrent reassembly — a Node.js process's heap/`Buffer` limits (LMCPC, LC, EMCPC, bridge on managed hosting) and a .NET process's GC behaviour and gRPC/Kestrel message-size settings (Bridge.Host, Connector.Host, Client.Host), tighter still on constrained shared hosting (009); confirm or lower the limits-table defaults in `docs/protocol/mcpbridge-protocol-v0.3.md` and `specs/003-transport-framing/spec.md` accordingly
 
 ## Done when
 

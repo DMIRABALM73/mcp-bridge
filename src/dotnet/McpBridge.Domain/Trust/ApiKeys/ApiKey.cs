@@ -46,10 +46,25 @@ public sealed class ApiKey : AggregateRoot<ApiKeyId>
     public static Result<ApiKey> Issue(ApiKeyId id, NodeId owner, ReadOnlySpan<byte> ed25519PublicKey, ApiKeyScope scopes,
         DateTimeOffset validFrom, DateTimeOffset validUntil, int currentlyValidForOwner)
     {
-        if (ed25519PublicKey.Length != 32) return Error.Validation("apikey.public_key", "An Ed25519 public key is 32 bytes.");
-        if (validUntil <= validFrom) return Error.Validation("apikey.validity", "ValidUntil must be after ValidFrom.");
-        if (scopes == ApiKeyScope.None) return Error.Validation("apikey.scopes", "At least one scope is required.");
-        if (currentlyValidForOwner >= MaxValidKeysPerNode) return Error.Validation("apikey.too_many", "A node may hold at most two valid keys; revoke one first.");
+        if (ed25519PublicKey.Length != 32)
+        {
+            return ErrorInfo.Validation("apikey.public_key", "An Ed25519 public key is 32 bytes.");
+        }
+
+        if (validUntil <= validFrom)
+        {
+            return ErrorInfo.Validation("apikey.validity", "ValidUntil must be after ValidFrom.");
+        }
+
+        if (scopes == ApiKeyScope.None)
+        {
+            return ErrorInfo.Validation("apikey.scopes", "At least one scope is required.");
+        }
+
+        if (currentlyValidForOwner >= MaxValidKeysPerNode)
+        {
+            return ErrorInfo.Validation("apikey.too_many", "A node may hold at most two valid keys; revoke one first.");
+        }
 
         var key = new ApiKey(id, owner, ed25519PublicKey.ToArray(), scopes, validFrom, validUntil);
         key.Raise(new ApiKeyIssued(id, owner, scopes, validUntil, validFrom));
@@ -61,7 +76,11 @@ public sealed class ApiKey : AggregateRoot<ApiKeyId>
 
     public void Revoke(DateTimeOffset now)
     {
-        if (RevokedAt is not null) return;
+        if (RevokedAt is not null)
+        {
+            return;
+        }
+
         RevokedAt = now;
         Raise(new ApiKeyRevoked(Id, Owner, now));
     }

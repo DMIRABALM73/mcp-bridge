@@ -8,24 +8,58 @@ public sealed class TrustPolicy
     public static readonly TimeSpan ExpiresSoonWindow = TimeSpan.FromDays(14);
     public static readonly TimeSpan ClockSkew = TimeSpan.FromMinutes(5);
 
-    public TrustDecision Evaluate(CertificateFacts facts, string expectedDeploymentId, string expectedNodeId, CertificatePin? currentPin, CertificatePin? nextPin, DateTimeOffset now)
+    public static TrustDecision Evaluate(CertificateFacts facts, string expectedDeploymentId, string expectedNodeId, CertificatePin? currentPin, CertificatePin? nextPin, DateTimeOffset now)
     {
         var reject = new List<TrustReason>();
-        if (facts.NotAfter < now - ClockSkew) reject.Add(TrustReason.Expired);
-        if (facts.Revoked) reject.Add(TrustReason.Revoked);
-        if (!string.Equals(facts.DeploymentIdInSan, expectedDeploymentId, StringComparison.Ordinal)) reject.Add(TrustReason.DeploymentMismatch);
-        if (expectedNodeId.Length > 0 && !string.Equals(facts.NodeIdInSan, expectedNodeId, StringComparison.Ordinal)) reject.Add(TrustReason.NodeIdMismatch);
+        if (facts.NotAfter < now - ClockSkew)
+        {
+            reject.Add(TrustReason.Expired);
+        }
+
+        if (facts.Revoked)
+        {
+            reject.Add(TrustReason.Revoked);
+        }
+
+        if (!string.Equals(facts.DeploymentIdInSan, expectedDeploymentId, StringComparison.Ordinal))
+        {
+            reject.Add(TrustReason.DeploymentMismatch);
+        }
+
+        if (expectedNodeId.Length > 0 && !string.Equals(facts.NodeIdInSan, expectedNodeId, StringComparison.Ordinal))
+        {
+            reject.Add(TrustReason.NodeIdMismatch);
+        }
+
         if (currentPin is not null && !facts.Pin.Matches(currentPin) && (nextPin is null || !facts.Pin.Matches(nextPin)))
         {
             reject.Add(TrustReason.PinChangedWithoutNotice);
         }
-        if (reject.Count > 0) return new TrustDecision(TrustLevel.Reject, reject);
+        if (reject.Count > 0)
+        {
+            return new TrustDecision(TrustLevel.Reject, reject);
+        }
 
         var warn = new List<TrustReason>();
-        if (facts.Root == RootKind.SelfSigned) warn.Add(TrustReason.SelfSigned);
-        if (facts.Root is RootKind.Unknown or RootKind.None || !facts.ChainValid) warn.Add(TrustReason.UnknownCa);
-        if (facts.NotAfter - now < ExpiresSoonWindow) warn.Add(TrustReason.ExpiresSoon);
-        if (IsWeak(facts.Algorithm, facts.KeySizeBits)) warn.Add(TrustReason.WeakKey);
+        if (facts.Root == RootKind.SelfSigned)
+        {
+            warn.Add(TrustReason.SelfSigned);
+        }
+
+        if (facts.Root is RootKind.Unknown or RootKind.None || !facts.ChainValid)
+        {
+            warn.Add(TrustReason.UnknownCa);
+        }
+
+        if (facts.NotAfter - now < ExpiresSoonWindow)
+        {
+            warn.Add(TrustReason.ExpiresSoon);
+        }
+
+        if (IsWeak(facts.Algorithm, facts.KeySizeBits))
+        {
+            warn.Add(TrustReason.WeakKey);
+        }
 
         if (currentPin is not null && facts.Pin.Matches(currentPin))
         {
@@ -37,7 +71,10 @@ public sealed class TrustPolicy
         {
             return new TrustDecision(TrustLevel.Pinned, [TrustReason.PinRotated]);
         }
-        if (warn.Count > 0) return new TrustDecision(TrustLevel.Warn, warn);
+        if (warn.Count > 0)
+        {
+            return new TrustDecision(TrustLevel.Warn, warn);
+        }
 
         return facts.Root == RootKind.DeploymentCa
             ? new TrustDecision(TrustLevel.PrivateCa, [])

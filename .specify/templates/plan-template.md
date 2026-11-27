@@ -14,12 +14,16 @@ Spec: [spec.md](spec.md) · Milestone: M? · Stacks: C# / TypeScript
 | II. Trust is cryptographic | | |
 | III. The bridge cannot read | | |
 | IV. Humans decide | | |
-| V. DDD boundaries | | |
-| VI. Layered-feature structure | | |
-| VII. One wire, two stacks | | |
-| VIII. Test first | | |
-| IX. Observable without leaking | | |
-| X. Honest about guesses | | |
+| V. Domain-driven, layered and traceable structure | | |
+| VI. One wire, two stacks | | |
+| VII. Test first | | |
+| VIII. Observable without leaking | | |
+| IX. Honest about guesses | | |
+| X. Comments and documentation earn their place | | |
+| XI. Clean by default, never clever | | |
+| XII. Formal, named standards; never a guessed one | | |
+| XIII. Vendoring is a last resort, and it's never silent | | |
+| XIV. Agnostic by design: products are references, never targets | | |
 
 ## Context and layer mapping
 

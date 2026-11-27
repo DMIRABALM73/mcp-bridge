@@ -7,6 +7,35 @@ Bounded contexts: Trust, Channel · Protocol: [mcpbridge-protocol-v0.3](../../do
 
 Every hop (node to bridge) and every bridged session (EMCPC to LMCPC) proves identity inside one Noise XX handshake. The peer is accepted only if its certificate passes the trust policy and it proves its asymmetric API key over the handshake hash. This feature covers factors 1 and 2; factor 3 (IP approval) is feature 002.
 
+## Clarifications
+
+### Session 2026-11-25
+
+- Q: Is XX-vs-IK actually still open, or settled? → A: Settled by [ADR 0002](../../docs/adr/0002-noise-xx-for-hop-and-end-to-end-identity.md) — XX for every hop and E2E handshake, accepted and not to be reopened without a superseding ADR. Research check: rust-libp2p's own docs note that XX is "currently guaranteed to provide interoperability with other libp2p implementations," while IK and IX are not — which supports XX as the right first-contact pattern, not just a provisional pick. IK remains a possible later optimisation once a responder's static key is already known (session resumption / known-peer dialing), tracked as a future feature, not a pending decision blocking M1/M2.
+- Q: What did research turn up for the Noise library choice, with real references? → A: For C#, `Noise.NET` (Metalnem/noise, NuGet 1.0.0) is unmaintained — last published 2018-05-30, implementing spec revision 33, not the current revision 34. Two newer candidates (`Torann`, revision 34; `HeroCrypt`, confirmed .NET 10.0 support) had no confirmed maintenance track record either. **Settled 2026-11-25** ([ADR 0015](../../docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md)): forked Metalnem/noise's own source into `src/dotnet/vendor/Noise/` and retargeted it to `net10.0` — one real fix needed (an `unchecked` cast in a test), and upstream's own cacophony/multipsk/fallback vectors pass unmodified. Consumed as a `ProjectReference`, not a NuGet package. For Node (**superseded** by the 2026-11-26 spike below and ADR 0016), desk research favoured `@chainsafe/libp2p-noise`: the libp2p Noise spec documents its full suite as `Noise_XX_25519_ChaChaPoly_SHA256` — an exact match for ADR 0002 — it is actively versioned (v16/v17 as of this check), and its default crypto backend is `@noble/curves`/`@noble/ciphers` (pure JS, same shared-hosting constraint the original `noise-handshake` pick was chosen for). `noise-handshake`'s own published usage example uses the `IK` pattern, not `XX`, and its last-publish date could not be confirmed — downgraded from primary pick to an alternative to double-check in the spike, not ruled out outright.
+- Q: What does research say about CRL/OCSP-unreachable handling? → A: There is no single RFC mandate; browsers split between soft-fail (most, by default) and hard-fail (Firefox's stated goal, RFC 7633 Must-Staple as the hard-fail signalling mechanism). The spec's existing design — WARN for `CA_TRUSTED`, REJECT for `PRIVATE_CA` with a CRL past its next-update — already sits on the hard-fail side for the case the project actually controls (its own private CA), while soft-failing the case it does not control (a third-party public CA's responder being down). This is reinforced by the project's own 7-day certificate lifetime (FR-009-06): Firefox itself skips revocation checking for certificates valid under 10 days, since a short lifetime already bounds the exposure. Kept as designed; not changed by this research pass.
+
+### Session 2026-11-26 — Node Noise library, hands-on spike
+
+Both candidates from the Open question were installed and their actual source inspected (not just documentation), the same rigor as the C# spike (ADR 0015). **Neither is usable as originally framed:**
+
+- `noise-handshake` (v4.2.1): its `HANDSHAKES.XX` pattern is correct (`[E]`, `[E,EE,S,ES]`, `[S,SE]`) and it does use X25519 + ChaChaPoly — but its hash/KDF (`hkdf.js`, `hmac.js`) is **hardcoded to BLAKE2b** (`HASHLEN = 64`), with no SHA256 option anywhere in the module. It cannot produce `Noise_XX_25519_ChaChaPoly_SHA256`'s handshake hash at all, so it cannot interoperate with the C# side under any configuration — a hard disqualifier, not a maintenance concern. (It also pulls in `sodium-universal`, a native-binding-with-fallback module, undercutting the original "pure JS, no native modules" reason it was picked.)
+- `@chainsafe/libp2p-noise` (v17.0.0): internally hardcodes exactly `protocolName: 'Noise_XX_25519_ChaChaPoly_SHA256'` (`performHandshake.js`) with SHA256 from `@noble/hashes` or `node:crypto` — a byte-for-byte cipher-suite match. But the raw primitives that would let us embed our own `IdentityPayload` in messages 2/3 and read out the handshake hash (`XXHandshakeState`, `SymmetricState.h`) live in `dist/src/protocol.js`, which is **not listed in the package's `exports` map** (`package.json`: only `"."` and `"./crypto"` are public) — Node's module resolution refuses to import it from application code. The package's only public API is the full libp2p `ConnectionEncrypter` (`secureInbound`/`secureOutbound`), shaped around libp2p's own `PeerId`/`MessageStream`/extension-payload model, not a raw payload-in/hash-out primitive. Using the internal path would mean depending on an unexported, unsupported surface that can break on any patch release.
+
+**Security audit of the vendored C# fork (2026-11-26):** checked against the CVE patterns that have hit other Noise implementations (flynn/noise's CVE-2021-4239 nonce-desync DoS, noise-java's CVE-2020-25021/22/23 bounds-check gaps) — neither is present; see [ADR 0015](../../docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md)'s new Security audit section and `src/dotnet/vendor/Noise.Tests/SecurityHardeningTest.cs`, which proves it empirically rather than by code reading alone.
+
+**Settled (2026-11-26) — [ADR 0016](../../docs/adr/0016-vendor-noise-xx-for-node-over-noble.md):** vendored a small hand-written `XX`-only state machine at `src/node/vendor/noise/` (`@mcpbridge/vendor-noise`) over `@noble/curves`/`@noble/ciphers`/`@noble/hashes` — `node:crypto` was considered too (it has the three primitives, confirmed by running them) but was passed over because X25519 keys there only export through a fixed-offset ASN.1 envelope, not the raw bytes the Noise spec and `@noble/curves` both operate on directly. The primitives come from maintained libraries; only the state machine that orchestrates them per the Noise spec is the project's own. The protocol allows that temporarily (next entry). Validated against the official cacophony vector for this exact suite (byte-exact ciphertext and handshake hash), the same CVE-pattern regression tests ported from the C# fork's `SecurityHardeningTest.cs`, and a round-trip test across payload sizes and a rekey — 16 tests, all passing. Writing the rekey logic against spec also surfaced a real bug in the C# fork's own `Rekey()` (took the AEAD tag instead of the ciphertext bytes); fixed in the same change, see ADR 0015's update.
+
+- Q: May the project use its own handshake code instead of a maintained library? → A: Yes, as a temporary relaxation approved by David on 2026-11-26, until a suitable library arises. Primitives MUST still come from maintained libraries. Each release includes a check for a suitable library; the protocol's Libraries section and [ADR 0016](../../docs/adr/0016-vendor-noise-xx-for-node-over-noble.md) ("When this ends") give the conditions.
+
+### OWASP controls Noise itself delegates to the application layer (2026-11-26)
+
+Noise's spec intentionally leaves three things to the application; checked each against what this feature and its siblings already specify, rather than treating them as new work:
+
+- **A02 (Cryptographic Failures) — rekey before 2^64, strong ephemeral-key entropy.** Already covered: `rekey_after_messages` (1,048,576 / 2^20, `003-transport-framing`'s limits table) forces a rekey or fresh session many orders of magnitude before the nonce space is a concern. Entropy is covered too: the vendored fork's `Curve25519.GenerateKeyPair()` sources key material from `Utilities.GetRandomBytes`, which wraps `System.Security.Cryptography.RandomNumberGenerator.Create()` — the OS CSPRNG, not a weaker source.
+- **A04 (Insecure Design) — no state-mutating 0-RTT payload in `IK`/`NK` without anti-replay.** Not applicable by construction: [ADR 0002](../../docs/adr/0002-noise-xx-for-hop-and-end-to-end-identity.md) mandates `XX` for every hop and E2E handshake, never `IK`/`NK`, specifically because first contact doesn't know the responder's static key — so there is no 0-RTT payload carrying a state-mutating request to replay. Where we *do* add a session-shortcut mechanism later (003's session tickets, 005's local-token rotation), both were already specified with exactly this control's shape: one-time/idempotent plus a TTL window, so presenting a captured ticket or token twice is a no-op rather than a replayed accept — the same principle OWASP asks for, applied to our own shortcut rather than to Noise's handshake payload.
+- **A07 (Identification and Authentication Failures) — a handshake proves key possession, not identity; pin/allowlist immediately after.** Already the spec's whole point, not a gap: Constitution Principle II requires all three trust factors (certificate under the trust policy, API key proof, IP approval) before a peer is accepted, and `EvaluatePeerHandler` (FR-001-10) runs immediately once the identity payload arrives in messages 2/3 — an unrecognized or untrusted peer is rejected (`PeerRejected`) before any application data flows, never after.
+
 ## User stories
 
 ### US1 - Node proves identity on a hop (P1)
@@ -57,7 +86,7 @@ API keys are Ed25519 key pairs with scopes and validity dates, revocable without
 
 | Id | Requirement |
 |---|---|
-| FR-001-01 | Every hop and every bridged session MUST start with `Noise_XX_25519_ChaChaPoly_SHA256` (Noise rev 34) from a maintained library. |
+| FR-001-01 | Every hop and every bridged session MUST start with `Noise_XX_25519_ChaChaPoly_SHA256` (Noise rev 34). Its primitives MUST come from maintained libraries. Its state machine MUST come from a suitable maintained library, except that the project's own MAY be used only while none exists for that stack, and MUST be replaced once one does (protocol, Libraries; ADR 0016). |
 | FR-001-02 | Noise messages 2 and 3 MUST carry an encrypted `IdentityPayload` with the certificate chain, API key id, and two signatures over the handshake hash, each prefixed with the label `mcpbridge/v1/hop` or `mcpbridge/v1/e2e`. |
 | FR-001-03 | The verifier MUST rate each peer certificate as PINNED, CA_TRUSTED, PRIVATE_CA, WARN or REJECT using the table in the protocol. |
 | FR-001-04 | The certificate MUST bind the node id in a SAN URI, and the deployment id MUST match the verifier's deployment. |
@@ -88,9 +117,11 @@ API keys are Ed25519 key pairs with scopes and validity dates, revocable without
 
 ## Open questions
 
-- [ASSUMPTION] Package choice for Noise (`Noise.NET` vs other) and Node (`noise-handshake` vs libp2p primitives), to confirm in the spike week.
-- [ASSUMPTION] XX now, IK as a later optimisation when the responder key is known.
-- [ASSUMPTION] Revocation behaviour when the CRL/OCSP source is unreachable.
+- [ASSUMPTION] Revocation source unreachable: WARN for CA_TRUSTED, REJECT for PRIVATE_CA with a CRL past its next-update. Research (Clarifications, 2026-11-26) supports this design, but it has not been confirmed by David.
+- [ASSUMPTION] Node ids come from a certificate SAN URI of the form `mcpbridge://<deployment>/<node>` (`data-model.md`).
+- [ASSUMPTION] Each side signs the Noise `h` value current when it writes its payload, so the signatures in messages 2 and 3 differ (`contracts/identity-payload.md`).
+- [ASSUMPTION] Clock skew tolerance of 5 minutes for certificate validity.
+- [ASSUMPTION] SC-001-02's 20 ms LAN budget for handshake plus identity checks; to measure at the M1 gate.
 
 ## Normative source (protocol v0.3, verbatim)
 
@@ -98,7 +129,7 @@ API keys are Ed25519 key pairs with scopes and validity dates, revocable without
 
 #### Handshake: Noise XX with identity payloads
 
-Every hop (node ↔ bridge) and every bridged session (EMCPC ↔ LMCPC) MUST start with `Noise_XX_25519_ChaChaPoly_SHA256`, exactly as defined in the Noise Protocol Framework, revision 34. **[ASSUMPTION]** XX rather than IK, because a first contact does not know the responder's static key; IK can be added later as a feature.
+Every hop (node ↔ bridge) and every bridged session (EMCPC ↔ LMCPC) MUST start with `Noise_XX_25519_ChaChaPoly_SHA256`, exactly as defined in the Noise Protocol Framework, revision 34. XX is used rather than IK, because a first contact does not know the responder's static key; IK can be added later as a feature.
 
 - Each node has a long-term X25519 Noise static key.
 - Noise messages 2 (responder) and 3 (initiator) carry an encrypted `IdentityPayload`: the certificate chain, the API key id, and two Ed25519 or ECDSA signatures over the Noise handshake hash, one by the certificate key and one by the API key. Each signature is prefixed with a context label (`mcpbridge/v1/hop` or `mcpbridge/v1/e2e`) so keys are never reused across purposes.
@@ -128,6 +159,6 @@ Any certificate source is allowed: a private CA, an open-source or ACME CA, or a
 
 - An API key is a separately issued Ed25519 key pair with a key id, scopes (connect, publish, subscribe, admin) and validity dates. It can be revoked without reissuing the certificate.
 - The node proves it by signing the handshake hash (above). Verifiers store only the public key, so a stolen database leaks no usable secret.
-- Bearer keys and shared-secret keys are not part of v0.3. **[ASSUMPTION]** Removed rather than kept behind a flag, since the signature proof covers every case.
+- Bearer keys and shared-secret keys MUST NOT be implemented; the signature proof covers every case.
 - Two API keys MAY be valid for a node at once, for rotation.
 

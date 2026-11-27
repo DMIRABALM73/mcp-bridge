@@ -24,7 +24,7 @@ Format: `- [ ] T<feature>-<seq> [P] [US<n>] (M<n>) <what> in <path>`. `[P]` = ca
 ## Phase 4: US3 LCP
 
 - [ ] T005-009 [US3] (M1) Implement `LcpService` (Subscribe, hello, token check, rate limit, cursor replay) in `src/dotnet/McpBridge.Infrastructure/Lcp/LcpService.cs`
-- [ ] T005-010 [US3] (M1) Implement MCP-proxy LC (stdio and Streamable HTTP to a local server) in `src/dotnet/McpBridge.LocalClient.Ollama/Features/McpProxy/`
+- [ ] T005-010 [US3] (M1) Implement MCP-proxy LC (stdio and Streamable HTTP to a local server) in `src/dotnet/McpBridge.LocalClient.LlmEngine/Features/McpProxy/`
 - [ ] T005-011 [US3] (M1) Refuse LCs on untrusted paths (socket permission or TLS check) in `src/dotnet/McpBridge.Infrastructure/Lcp/LcpTransportGuard.cs`
 
 ## Phase 5: US4 Reverse requests

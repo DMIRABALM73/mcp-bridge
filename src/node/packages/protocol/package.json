@@ -1,5 +1,6 @@
 {
   "name": "@mcpbridge/protocol",
+  "license": "Apache-2.0",
   "version": "0.3.0-dev",
   "description": "Generated Protobuf types for mcpbridge.v1 (run `pnpm gen`).",
   "type": "module",

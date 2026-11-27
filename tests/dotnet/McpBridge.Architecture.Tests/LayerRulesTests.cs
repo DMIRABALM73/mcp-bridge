@@ -9,7 +9,7 @@ public class LayerRulesTests
     private static readonly System.Reflection.Assembly Application = typeof(McpBridge.Application.DependencyInjection).Assembly;
 
     [Fact]
-    public void Domain_depends_on_nothing_but_the_shared_kernel()
+    public void DomainDependsOnNothingButTheSharedKernel()
     {
         var result = Types.InAssembly(Domain).ShouldNot()
             .HaveDependencyOnAny("McpBridge.Application", "McpBridge.Infrastructure", "McpBridge.Protocol", "Google.Protobuf", "Grpc", "Microsoft.Data.Sqlite", "Microsoft.AspNetCore", "Serilog")
@@ -18,7 +18,7 @@ public class LayerRulesTests
     }
 
     [Fact]
-    public void Application_does_not_depend_on_infrastructure_or_protobuf()
+    public void ApplicationDoesNotDependOnInfrastructureOrProtobuf()
     {
         var result = Types.InAssembly(Application).ShouldNot()
             .HaveDependencyOnAny("McpBridge.Infrastructure", "McpBridge.Protocol", "Google.Protobuf", "Grpc", "Microsoft.Data.Sqlite")
@@ -45,7 +45,7 @@ public class LayerRulesTests
     [InlineData("Operations", "Channel")]
     [InlineData("Operations", "Messaging")]
     [InlineData("Operations", "Endpoints")]
-    public void Domain_contexts_are_isolated(string context, string other)
+    public void DomainContextsAreIsolated(string context, string other)
     {
         // Channel -> Messaging is allowed (sessions use transport limits): see docs/architecture/context-map.md.
         var result = Types.InAssembly(Domain).That().ResideInNamespace($"McpBridge.Domain.{context}")

@@ -1,5 +1,5 @@
 // EMCPC host: exposes a bridged endpoint to an EC as a local MCP server over stdio (spec 005, US1).
-// Usage in an MCP client config: { "command": "McpBridge.Client.Host", "args": ["--endpoint", "ollama-main"] }
+// Usage in an MCP client config: { "command": "McpBridge.Client.Host", "args": ["--endpoint", "llm-main"] }
 var endpoint = args.SkipWhile(a => a != "--endpoint").Skip(1).FirstOrDefault();
 if (endpoint is null)
 {

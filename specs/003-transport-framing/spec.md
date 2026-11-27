@@ -7,6 +7,17 @@ Bounded contexts: Channel, Messaging · Protocol: [mcpbridge-protocol-v0.3](../.
 
 The bridge is a stateless router. Each node holds one gRPC control call, and each bridged session is its own gRPC bidirectional call. HTTP/1.1-only hosts use one WebSocket multiplexed by stream id. Messages carry end-to-end CRCs, are split into sealed chunks, may be compressed with padding, and obey negotiated limits.
 
+## Clarifications
+
+### Session 2026-11-25
+
+- Q: Should `max_message_bytes` be raised now to comfortably fit a 500 MB zip attachment, or kept at today's 64 MiB default? → A: Kept at 64 MiB for the first stage. Text and image payloads under 20 MB are the initial case and fit well within it; large binary attachments (zip and similar, up to 500 MB) are out of scope until more real cases are tested — no raised per-endpoint limit or dedicated large-transfer path is built in this first stage.
+
+### Session 2026-11-26
+
+- Q: Should session tickets (to skip the per-call hop handshake) be built, and if so, what shape? → A: Yes, as a later feature (not scheduled on any milestone yet): a one-time ticket per session, idempotent (presenting it twice is a no-op, never a duplicate accept), bounded by a TTL within which a retry may still use it. This records the agreed shape for whenever it is scheduled; it does not change FR-003-02 (every call still starts its own hop handshake) today.
+- Q: Should `max_chunk_bytes`/`max_message_bytes` be a single static ceiling, or support configurable soft/hard limits? → A: Support both, dynamically settable: a soft limit (operator-tunable per deployment, e.g. for a particular workload) and a hard limit (the actual per-host/per-stack safe ceiling T003-022 measures). The hard limit always prevails — a soft limit above it is clamped to it, never honoured as configured.
+
 ## User stories
 
 ### US1 - Control call with heartbeats (P1)
@@ -69,7 +80,9 @@ Each side advertises limits; the effective value is the smaller.
 - Chunks of one message out of order: reassembled by index; duplicate index closes the session with `E2E_FAILED`.
 - Incomplete message after `reassembly_timeout_ms`: dropped with `REASSEMBLY_TIMEOUT`, retransmit from last acked seq.
 - HTTP/2 Rapid Reset style abuse: cap on concurrent streams and resets per second.
-- Hostinger cuts idle WebSockets after 30-60 s: 15 s heartbeat; reconnect in under 5 s.
+- Some shared hosts cut idle WebSockets after 30-60 s: 15 s heartbeat; reconnect in under 5 s.
+- Streaming model output of unpredictable size: `max_chunk_bytes`/`max_message_bytes` MUST be configured within the actual host's capability and stack limits (Node.js heap/`Buffer` ceiling, .NET GC behaviour and gRPC/Kestrel message-size settings), not just against the typical response size, since many concurrent reassembling messages multiply the actual buffered bytes — and the margin is smaller still on constrained shared hosting (009).
+- Attachment larger than the 64 MiB `max_message_bytes` default (for example a 500 MB zip): out of scope for the first stage (see Clarifications); it MUST fail with `MESSAGE_TOO_LARGE`, not silently truncate or hang, until a raised limit or dedicated large-transfer path is built.
 
 ## Functional requirements
 
@@ -87,10 +100,11 @@ Each side advertises limits; the effective value is the smaller.
 | FR-003-10 | Each side MUST advertise its limits; the effective limit MUST be the minimum of both, within the ranges in the limits table. |
 | FR-003-11 | `max_frame_bytes` MUST be checked before parsing; parsers MUST apply a recursion limit. |
 | FR-003-12 | Each error code MUST trigger the action in the error table. |
+| FR-003-13 | `max_chunk_bytes` and `max_message_bytes` MUST support an operator-set soft limit alongside the host/stack-measured hard limit (T003-022); the effective value MUST be the smaller of the two, and a soft limit configured above the hard limit MUST be clamped to it, never honoured as configured. |
 
 ## Key entities
 
-- **TransportLimits:** the 15 limits with defaults and ranges; `Negotiate(a, b)` gives the minimum.
+- **TransportLimits:** the 15 limits with defaults and ranges; `Negotiate(a, b)` gives the minimum. `max_chunk_bytes`/`max_message_bytes` each carry a soft limit (operator-set) and a hard limit (host/stack-measured, T003-022); `Effective()` is the smaller of the two.
 - **LemMessage (reassembly):** message id, expected chunk count, received chunks, first-chunk time.
 - **ChunkPlan:** how a payload is cut into chunks of `max_chunk_bytes` with padding when compressed.
 - **StreamCredit:** per-stream flow-control window for WebSocket.
@@ -105,8 +119,10 @@ Each side advertises limits; the effective value is the smaller.
 
 ## Open questions
 
-- [ASSUMPTION] Session tickets to skip the per-call hop handshake (later feature).
-- [ASSUMPTION] Default limits are starting points; tune against real model response sizes.
+- [ASSUMPTION] WebSocket subprotocol name `mcpbridge.v1` (`contracts/framing.md`).
+- [ASSUMPTION] WebSocket `stream_id` parity: 0 is the control stream, odd ids opened by the dialer, even by the listener (`contracts/framing.md`).
+- [ASSUMPTION] WebSocket credit updates travel as a `HopMessage` on the control stream; needs a proto addition before M3, tracked as T003-015 (`contracts/framing.md`).
+- [ASSUMPTION] [TODO: T003-022] Default limits are starting points; tune against real model response sizes. The hard ceiling for `max_chunk_bytes`/`max_message_bytes` is bounded by the actual host's capability and stack limits, not just typical streaming response size — a Node.js process's heap and `Buffer` ceiling, a .NET process's GC behaviour and gRPC/Kestrel message-size settings, tighter still on constrained shared hosting (see 009) — exact ceiling to confirm per host and stack during the M2/M3 spikes.
 
 ## Normative source (protocol v0.3, verbatim)
 
@@ -123,7 +139,7 @@ The bridge is a stateless router: each node holds one gRPC control call to the b
 | `BridgeChannel.Control` | Every node, to the bridge | Connection | Hop handshake, whitelist, registration, `ListEndpoints`, session signalling, heartbeats |
 | `BridgeChannel.Session` | EMCPC and LMCPC, to the bridge | Bridged session | Its own hop handshake, then the E2E handshake and sealed LEMs |
 
-- Each call starts with its own hop Noise handshake (a few milliseconds), so a session call is authenticated without trusting the control call. **[ASSUMPTION]** Session tickets to skip this can come later.
+- Each call starts with its own hop Noise handshake (a few milliseconds), so a session call is authenticated without trusting the control call. Session tickets to skip this MAY come later.
 - The bridge pairs two `Session` calls by the opaque `session_alias` it issued on the control call, then copies frames between them.
 - If the other side is not connected, the bridge closes the call with `PEER_OFFLINE`; it never stores sealed frames for later.
 - A bridge restart drops calls only; endpoints reconnect and resume (see Session flows), so the bridge can run as several instances behind one DNS name once approvals live in a shared store.
@@ -135,7 +151,7 @@ For HTTP/1.1-only hosts, one WebSocket connection carries the control stream and
 #### Integrity and CRC
 
 - Every frame after the hop handshake is Noise-encrypted with an authentication tag, so corruption and tampering on a hop are already detected. The frame-level CRC-32C is OPTIONAL and off by default.
-- **Per message (your requirement):** `payload_crc32c` over the full plaintext payload, and `request_crc32c` on responses, travel inside the sealed LEM header. The receiving endpoint MUST check them after decrypting and reassembling.
+- **Per message:** `payload_crc32c` over the full plaintext payload, and `request_crc32c` on responses, travel inside the sealed LEM header. The receiving endpoint MUST check them after decrypting and reassembling.
 - End-to-end `seq`/`ack` live in the sealed header and drive retransmission after a resume.
 
 #### Compression
@@ -178,7 +194,7 @@ Each side advertises its limits in `Hello`; the effective value is the smaller o
 | resume_window_seconds | 300 | 0 – 3 600 | How long endpoints keep session keys for a resume |
 | max_pending_per_prefix / total | 4 / 256 | 1 – 1 024 | Connections waiting for approval |
 
-All defaults are **[ASSUMPTION]** starting points for local LLM traffic and need tuning against real model response sizes.
+All defaults are starting points for local LLM traffic; tune them against real model response sizes. Streaming responses vary widely in size, so `max_chunk_bytes` and `max_message_bytes` MUST also stay within the actual host's capability and stack limits, not just typical response size: a Node.js process's heap and `Buffer` ceiling, a .NET process's GC behaviour and its gRPC/Kestrel message-size settings, and tighter still on constrained shared hosting.
 
 
 #### Error codes and required actions

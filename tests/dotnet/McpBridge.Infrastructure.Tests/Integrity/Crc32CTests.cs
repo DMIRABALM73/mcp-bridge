@@ -17,14 +17,14 @@ public class Crc32CTests
 
     [Theory]
     [MemberData(nameof(Vectors))]
-    public void Matches_shared_vectors(string name, string inputHex, string expected)
+    public void MatchesSharedVectors(string name, string inputHex, string expected)
     {
         var crc = Crc32C.Compute(Convert.FromHexString(inputHex));
         Assert.True(expected == crc.ToString("x8"), $"{name}: got {crc:x8}");
     }
 
     [Fact]
-    public void Append_equals_one_shot()
+    public void AppendEqualsOneShot()
     {
         var data = "123456789"u8.ToArray();
         Assert.Equal(Crc32C.Compute(data), Crc32C.Append(Crc32C.Compute(data.AsSpan(0, 4)), data.AsSpan(4)));

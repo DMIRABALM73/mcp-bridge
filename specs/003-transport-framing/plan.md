@@ -14,12 +14,16 @@ Implements FR-003-01 to FR-003-12 in the Channel, Messaging context(s). Domain r
 | II. Trust is cryptographic | yes | Identity only from Noise + identity payload |
 | III. The bridge cannot read | yes | No payload access in bridge paths |
 | IV. Humans decide | yes |  |
-| V. DDD boundaries | yes |  |
-| VI. Layered-feature structure | yes | See mapping below |
-| VII. One wire, two stacks | yes | Vectors listed in tasks |
-| VIII. Test first | yes |  |
-| IX. Observable without leaking | yes |  |
-| X. Honest about guesses | yes |  |
+| V. Domain-driven, layered and traceable structure | yes | See mapping below |
+| VI. One wire, two stacks | yes | Vectors listed in tasks |
+| VII. Test first | yes |  |
+| VIII. Observable without leaking | yes |  |
+| IX. Honest about guesses | yes |  |
+| X. Comments and documentation earn their place | yes |  |
+| XI. Clean by default, never clever | yes |  |
+| XII. Formal, named standards; never a guessed one | yes |  |
+| XIII. Vendoring is a last resort, and it's never silent | yes | No vendored dependency in this feature |
+| XIV. Agnostic by design: products are references, never targets | yes |  |
 
 ## Context and layer mapping
 
@@ -52,4 +56,4 @@ See [data-model.md](data-model.md).
 
 ## Risks
 
-- Library choices marked [ASSUMPTION] are confirmed in the M1 spike week; a change updates this plan and `Directory.Packages.props` / `package.json` together.
+- A library change updates this plan and `Directory.Packages.props` / `package.json` together.

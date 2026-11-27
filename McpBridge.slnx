@@ -13,6 +13,10 @@
     <File Path="proto/buf.yaml" />
   </Folder>
   <Folder Name="/src/" />
+  <Folder Name="/src/vendor/">
+    <Project Path="src/dotnet/vendor/Noise/Noise.csproj" />
+    <Project Path="src/dotnet/vendor/Noise.Tests/Noise.Tests.csproj" />
+  </Folder>
   <Folder Name="/src/core/">
     <Project Path="src/dotnet/McpBridge.SharedKernel/McpBridge.SharedKernel.csproj" />
     <Project Path="src/dotnet/McpBridge.Domain/McpBridge.Domain.csproj" />
@@ -24,7 +28,7 @@
     <Project Path="src/dotnet/McpBridge.Bridge.Host/McpBridge.Bridge.Host.csproj" />
     <Project Path="src/dotnet/McpBridge.Connector.Host/McpBridge.Connector.Host.csproj" />
     <Project Path="src/dotnet/McpBridge.Client.Host/McpBridge.Client.Host.csproj" />
-    <Project Path="src/dotnet/McpBridge.LocalClient.Ollama/McpBridge.LocalClient.Ollama.csproj" />
+    <Project Path="src/dotnet/McpBridge.LocalClient.LlmEngine/McpBridge.LocalClient.LlmEngine.csproj" />
     <Project Path="src/dotnet/McpBridge.Cli/McpBridge.Cli.csproj" />
   </Folder>
   <Folder Name="/src/node/">

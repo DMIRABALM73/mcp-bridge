@@ -48,7 +48,10 @@ public sealed record TransportLimits
         var bad = new List<string>();
         void Check(string name, ulong value, ulong min, ulong max)
         {
-            if (value < min || value > max) bad.Add(name);
+            if (value < min || value > max)
+            {
+                bad.Add(name);
+            }
         }
         Check(nameof(MaxFrameBytes), MaxFrameBytes, 16 * 1024, 16 << 20);
         Check(nameof(MaxChunkBytes), MaxChunkBytes, 4 * 1024, MaxFrameBytes);
