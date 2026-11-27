@@ -15,7 +15,11 @@ public class VendorOriginTests
             .Where(file => !Path.GetRelativePath(root, file).Split(Path.DirectorySeparatorChar).Any(generated.Contains))
             .ToList();
         var missing = sources
-            .Where(file => !File.ReadLines(file).First().StartsWith("// Origin:", StringComparison.Ordinal))
+            .Where(file =>
+            {
+                var first = File.ReadLines(file).FirstOrDefault() ?? "";
+                return !first.TrimStart('\uFEFF').StartsWith("// Origin:", StringComparison.Ordinal);
+            })
             .Select(file => Path.GetRelativePath(root, file))
             .ToList();
 

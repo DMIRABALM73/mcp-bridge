@@ -14,18 +14,22 @@ jobs:
           node-version: 22
       - run: node scripts/check-agent-mirror.mjs
 
-  # Developer Certificate of Origin (CONTRIBUTING.md). Pull requests from forks only: those are outside contributions.
+  # Developer Certificate of Origin (CONTRIBUTING.md). Enforced for fork PRs; job still runs for same-repo PRs so required checks can pass.
   signoff:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
       - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: node scripts/check-signoff.mjs "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
+        with: { node-version: 22 }
+      - name: Check DCO sign-off (fork PRs)
+        if: github.event.pull_request.head.repo.full_name != github.repository
+        run: node scripts/check-signoff.mjs "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
+      - name: Skip DCO sign-off check (same-repo PR)
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        run: echo "Same-repo pull request: DCO sign-off check is only required for fork PRs."
 
   proto:
     runs-on: ubuntu-latest
