@@ -1,0 +1,176 @@
+{
+  "settings": {
+    "components": {
+      "code": true,
+      "binaries": false
+    },
+    "targetId": "net11.0",
+    "targetDisplayName": ".NETCoreApp,Version=v11.0"
+  },
+  "analysisStartTime": "2026-11-27T16:16:55.6341919Z",
+  "analysisEndTime": "2026-11-27T16:16:56.0522804Z",
+  "privacyModeHelpUrl": "https://go.microsoft.com/fwlink/?linkid=2270980",
+  "stats": {
+    "summary": {
+      "projects": 1,
+      "issues": 2,
+      "incidents": 3,
+      "effort": 3
+    },
+    "charts": {
+      "severity": {
+        "Mandatory": 1,
+        "Optional": 0,
+        "Potential": 2,
+        "Information": 0
+      },
+      "category": {
+        "Project": 1,
+        "Api": 2
+      }
+    }
+  },
+  "projects": [
+    {
+      "path": "Noise.csproj",
+      "startingProject": true,
+      "issues": 2,
+      "storyPoints": 3,
+      "properties": {
+        "appName": "Noise",
+        "projectKind": "ClassLibrary",
+        "frameworks": [
+          "net10.0"
+        ],
+        "languages": [
+          "C#"
+        ],
+        "tools": [
+          "MSBuild"
+        ],
+        "isSdkStyle": true,
+        "isTestProject": false,
+        "numberOfFiles": 31,
+        "numberOfCodeFiles": 31,
+        "linesTotal": 4628,
+        "linesOfCode": 4628,
+        "totalApiScanned": 2341,
+        "minLinesOfCodeToChange": 2,
+        "maxLinesOfCodeToChange": 2
+      },
+      "ruleInstances": [
+        {
+          "incidentId": "be2f9da6-b044-4959-9fc0-c3b7a55a7ee4",
+          "ruleId": "Project.0002",
+          "projectPath": "Noise.csproj",
+          "state": "Active",
+          "location": {
+            "snippetModel": {
+              "unrestricted": "Marco de destino actual: net10.0\nMarco de destino recomendado: net11.0",
+              "protected": "Marco de destino actual: net10.0\nMarco de destino recomendado: net11.0"
+            },
+            "kind": "File",
+            "path": "Noise.csproj",
+            "snippet": "Marco de destino actual: net10.0\nMarco de destino recomendado: net11.0",
+            "protectedSnippet": "Marco de destino actual: net10.0\nMarco de destino recomendado: net11.0",
+            "properties": {
+              "CurrentTargetFramework": "net10.0",
+              "RecommendedTargetFramework": "net11.0"
+            }
+          }
+        },
+        {
+          "incidentId": "b80ce0f4-6046-45c9-b629-5386bc55d312",
+          "ruleId": "Api.0003",
+          "description": "Breaking change: Nullable.GetUnderlyingType throws for custom Type subclasses ",
+          "projectPath": "Noise.csproj",
+          "state": "Active",
+          "location": {
+            "snippetModel": {
+              "unrestricted": "throw new NotSupportedException(\u0022AES-GCM is not available on this CPU.\u0022);",
+              "protected": "T:System.NotSupportedException"
+            },
+            "kind": "File",
+            "path": "Aes256Gcm.cs",
+            "snippet": "throw new NotSupportedException(\u0022AES-GCM is not available on this CPU.\u0022);",
+            "protectedSnippet": "T:System.NotSupportedException",
+            "label": "T:System.NotSupportedException",
+            "properties": {
+              "CharCount": "2863"
+            },
+            "links": [
+              {
+                "title": "Documentaci\u00F3n de la API",
+                "url": "https://github.com/dotnet/docs/blob/main/docs/core/compatibility/core-libraries/11/nullable-getunderlyingtype-throws.md",
+                "isCustom": false
+              }
+            ],
+            "line": 25,
+            "column": 4
+          }
+        },
+        {
+          "incidentId": "d57e680a-adb4-4ee5-aa8e-90c632020075",
+          "ruleId": "Api.0003",
+          "description": "Breaking change: Nullable.GetUnderlyingType throws for custom Type subclasses ",
+          "projectPath": "Noise.csproj",
+          "state": "Active",
+          "location": {
+            "snippetModel": {
+              "unrestricted": "throw new NotSupportedException(\u0022AES-GCM is not available on this CPU.\u0022);",
+              "protected": "T:System.NotSupportedException"
+            },
+            "kind": "File",
+            "path": "Aes256Gcm.cs",
+            "snippet": "throw new NotSupportedException(\u0022AES-GCM is not available on this CPU.\u0022);",
+            "protectedSnippet": "T:System.NotSupportedException",
+            "label": "T:System.NotSupportedException",
+            "properties": {
+              "CharCount": "2863"
+            },
+            "links": [
+              {
+                "title": "Documentaci\u00F3n de la API",
+                "url": "https://github.com/dotnet/docs/blob/main/docs/core/compatibility/core-libraries/11/nullable-getunderlyingtype-throws.md",
+                "isCustom": false
+              }
+            ],
+            "line": 25,
+            "column": 4
+          }
+        }
+      ],
+      "features": []
+    }
+  ],
+  "rules": {
+    "Project.0002": {
+      "id": "Project.0002",
+      "isFeature": false,
+      "description": "El marco de destino del proyecto deben cambiarse al nuevo marco de destino que seleccion\u00F3 para esta actualizaci\u00F3n.\n\nDurante la actualizaci\u00F3n, el marco de destino se ajustar\u00E1 a la plataforma correspondiente cuando proceda. En algunos casos, el proyecto dar\u00EDa como resultado varios marcos de destino despu\u00E9s de la actualizaci\u00F3n si usara caracter\u00EDsticas que ahora tienen sus propias plataformas en marcos de .NET modernos (windows, iOS, Android, etc.).",
+      "label": "Es necesario cambiar el marco de destino del proyecto",
+      "severity": "Mandatory",
+      "effort": 1,
+      "links": [
+        {
+          "title": "Informaci\u00F3n general sobre la portabilidad de .NET Framework a .NET",
+          "url": "https://go.microsoft.com/fwlink/?linkid=2265227",
+          "isCustom": false
+        },
+        {
+          "title": "SDK de proyecto .NET",
+          "url": "https://go.microsoft.com/fwlink/?linkid=2265226",
+          "isCustom": false
+        }
+      ]
+    },
+    "Api.0003": {
+      "id": "Api.0003",
+      "isFeature": false,
+      "description": "La API tiene un cambio de comportamiento en la versi\u00F3n de .NET seleccionada: el c\u00F3digo y los archivos binarios pueden comportarse de forma diferente en el runtime sin necesidad de recompilaci\u00F3n, pero el nuevo comportamiento podr\u00EDa no ser deseable y requerir actualizaciones.",
+      "label": "Cambio de comportamiento en la versi\u00F3n de .NET seleccionada",
+      "severity": "Potential",
+      "effort": 1
+    }
+  }
+}
