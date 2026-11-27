@@ -29,7 +29,11 @@ public static class GuardedEngineHttpHandler
                     throw new HttpRequestException(addresses.Error!.Message);
                 }
 
-                var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+                var socket = new Socket(AddressFamily.InterNetworkV6, SocketType.Stream, ProtocolType.Tcp)
+                {
+                    DualMode = true,
+                    NoDelay = true,
+                };
                 try
                 {
                     await socket.ConnectAsync(addresses.Value, context.DnsEndPoint.Port, cancellationToken);
