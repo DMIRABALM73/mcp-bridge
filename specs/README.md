@@ -14,6 +14,7 @@ Each folder follows the spec-kit layout (`spec.md`, `plan.md`, `tasks.md`, optio
 | [008 LLM engine adapter, availability and cloud fallback](008-llm-engine-adapter/spec.md) | M1 (C# adapter), M2 (Node adapter, fallback) | Endpoints, Messaging | Draft |
 | [009 Deployment: shared-host site with in-process bridge (mode B)](009-deployment-shared-host/spec.md) | M3 (after spike) | Channel, Operations (hosting) | Draft |
 | [010 OpenAI-compatible engine plugins (desktop LLM clients)](010-engine-adapter-openai-compatible/spec.md) | M2 (parity adapter) | Endpoints, Messaging | Draft |
+| [011 C# modernization to .NET 10 and C# 14 standards](011-csharp-standards/spec.md) | M1 (before the handshake wrapper) | all | In progress: phase 1 done |
 
 ## Milestones
 
