@@ -2,7 +2,6 @@
 
   <PropertyGroup>
     <RootNamespace>McpBridge.Domain</RootNamespace>
-    <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
 
   <ItemGroup>
