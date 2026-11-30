@@ -12,4 +12,4 @@ Retarget src/dotnet/vendor/Noise/Noise.csproj to net11.0, verify the project SDK
 - No stubs found under src/dotnet/vendor/Noise.
 - Decomposition: atomic; one library, one direct test project, no package replacements or internal dependency chain.
 
-**Done when**: Noise.csproj and Noise.Tests.csproj target net11.0, the Noise project and relevant tests build successfully, and no scoped modernization changes leave compilation or test failures.
+**Done when**: Noise.csproj and Noise.Tests.csproj target net10.0;net11.0, the Noise project and relevant tests build successfully, and no scoped modernization changes leave compilation or test failures.

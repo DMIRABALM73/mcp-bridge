@@ -7,7 +7,6 @@ using McpBridge.Infrastructure.Endpoints.EnginePlugins;
 namespace McpBridge.Infrastructure.Tests.Endpoints.EnginePlugins;
 
 /// <summary>FR-008-13..20: the shipped plugin specs against the vectors shared with the Node stack.</summary>
-#pragma warning disable CA2026 // Preferir JsonElement.Parse en lugar de JsonDocument.Parse(). RootElement
 public class EnginePluginVectorTests
 {
     private static readonly JsonObject Vectors = (JsonObject)JsonNode.Parse(File.ReadAllText(Repository.PathTo("testvectors/engine/plugin-calls.json")))!;
@@ -18,7 +17,7 @@ public class EnginePluginVectorTests
 
     private static JsonObject Case(string list, string name) => (JsonObject)Vectors[list]!.AsArray().Single(c => (string)c!["name"]! == name)!;
 
-    private static JsonElement Element(JsonNode node) => JsonDocument.Parse(node.ToJsonString()).RootElement;
+    private static JsonElement Element(JsonNode node) => node.Deserialize<JsonElement>();
 
     [Theory]
     [MemberData(nameof(CallNames))]
