@@ -1,8 +1,9 @@
 // Origin: https://github.com/Metalnem/noise, commit ec4a88d. MIT, Copyright (c) 2018 Nemanja Mijailovic (see ../LICENSE).
-// Changes: none apart from this header.
+// Changes: ThrowIfFailure and the using it needs were added, marked below.
 // Copied into this repository because the upstream library is outdated (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
 
 using System;
+using System.Security.Cryptography; // Changed from upstream: for ThrowIfFailure.
 
 namespace Noise
 {
@@ -21,6 +22,15 @@ namespace Noise
 			if (disposed)
 			{
 				throw new ObjectDisposedException(name);
+			}
+		}
+
+		// Changed from upstream: added. libsodium returns 0 on success.
+		public static void ThrowIfFailure(int result, string function)
+		{
+			if (result != 0)
+			{
+				throw new CryptographicException($"libsodium call failed: {function}.");
 			}
 		}
 	}

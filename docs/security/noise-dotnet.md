@@ -18,9 +18,9 @@ an existing open-source implementation, not code written from scratch for this p
 
 The fork is [Metalnem/noise](https://github.com/Metalnem/noise) (MIT-licensed), vendored into this
 repository at `src/dotnet/vendor/Noise/` because the upstream NuGet package has had no release
-since 2018 and targets an old .NET version. We retargeted it to the current .NET runtime; the
-cryptographic logic itself was changed only where a real bug was found (see "What we found and
-fixed" below) — everything else is the same code the upstream project shipped.
+since 2018 and targets an old .NET version. We retargeted it to the current .NET runtime. The
+code was changed for two reasons only: a real bug in key rotation, and missing error checks on
+calls into the cryptography library (both described below). Everything else is the same code the upstream project shipped.
 
 It calls out to [libsodium](https://doc.libsodium.org/) (ISC-licensed, maintained since 2013, with
 a near-clean 13-year CVE history) for every actual cryptographic primitive — key exchange,
@@ -43,13 +43,23 @@ encryption, hashing. This project never hand-writes cryptographic primitives.
    output, which would have silently weakened any key rotation it performed. It was fixed the same
    day it was found, with a regression test. It was not reachable by any code in this project at
    the time (nothing calls key rotation yet), so no deployed system was ever exposed to it.
-4. **Dependency hygiene.** The native `libsodium` version this project pins was checked against
+4. **Errors are no longer ignored.** The original code did not check whether 13 calls into the
+   underlying cryptography library had succeeded. In one case that matters: if the other side sends a
+   deliberately weak public key, the library refuses to compute a shared secret, and the original code
+   carried on with a secret made entirely of zeros. The published specification permits this, so we
+   rate it low severity, but the handshake now stops with an error, as the Node implementation
+   already did. The specification allows that choice for these keys, although its section on this key
+   type discourages it; the project owner has still to confirm it. Tests prove the weak-key case. The
+   other checks cannot be triggered by a test, so the build is set to fail if a result is ignored.
+5. **Dependency hygiene.** The native `libsodium` version this project pins was checked against
    currently known advisories and bumped from 1.0.20 to 1.0.22 after research surfaced a real,
    recent CVE in a function this project doesn't use but which affects the same library — upgraded
    anyway, as a precaution, with the full test suite re-run to confirm nothing broke.
 
 ## What this does *not* cover yet
 
+- After the handshake code reports an error, that handshake must be thrown away. The copied code
+  does not enforce this, so the project's own wrapper around it, not yet built, has to.
 - No external, paid cryptographic audit has been performed. One is planned before a 1.0 release
   (tracked as `T001-024`).
 - Signing of node identity (certificates and API keys) is a separate, not-yet-built piece of this

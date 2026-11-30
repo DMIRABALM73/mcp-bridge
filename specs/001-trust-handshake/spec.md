@@ -81,6 +81,7 @@ API keys are Ed25519 key pairs with scopes and validity dates, revocable without
 - Revocation endpoint (CRL/OCSP) unreachable: [ASSUMPTION] treat as WARN for CA_TRUSTED, REJECT for PRIVATE_CA with a stale CRL older than its next-update.
 - Key below policy (RSA < 3072): WARN.
 - Clock skew makes a 7-day certificate look not-yet-valid: allow 5 minutes skew. [ASSUMPTION]
+- A peer sends an X25519 public key of low order, so the shared secret would be all zeros: the handshake fails with an error (FR-001-13). [ASSUMPTION]
 
 ## Functional requirements
 
@@ -98,6 +99,7 @@ API keys are Ed25519 key pairs with scopes and validity dates, revocable without
 | FR-001-10 | Up to two API keys MAY be valid for one node at once. |
 | FR-001-11 | Bearer and shared-secret API keys MUST NOT be implemented. |
 | FR-001-12 | Certificates of 7 days or less SHOULD be used, and MUST be used for nodes on shared hosts. |
+| FR-001-13 | A failed native cryptographic call MUST raise an error and MUST NOT be ignored. A handshake MUST fail with an error when an X25519 operation would give an all-zero shared secret, for example for a low-order peer key. [ASSUMPTION] |
 
 ## Key entities
 
@@ -121,6 +123,7 @@ API keys are Ed25519 key pairs with scopes and validity dates, revocable without
 - [ASSUMPTION] Node ids come from a certificate SAN URI of the form `mcpbridge://<deployment>/<node>` (`data-model.md`).
 - [ASSUMPTION] Each side signs the Noise `h` value current when it writes its payload, so the signatures in messages 2 and 3 differ (`contracts/identity-payload.md`).
 - [ASSUMPTION] Clock skew tolerance of 5 minutes for certificate validity.
+- [ASSUMPTION] FR-001-13 rejects a low-order peer key. Noise rev 34 section 4.1 allows either an error or an output that does not depend on the private key; section 12.1 (25519) allows the error but discourages it. This chooses the error, which the Node stack's `@noble/curves` already raises. David to confirm.
 - [ASSUMPTION] SC-001-02's 20 ms LAN budget for handshake plus identity checks; to measure at the M1 gate.
 
 ## Normative source (protocol v0.3, verbatim)

@@ -1,6 +1,6 @@
 // Origin: written for this project. It is not part of upstream Metalnem/noise.
-// Why: regression tests for known vulnerability patterns in Noise libraries, and for the Rekey() fix made to the
-// copied library (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
+// Why: regression tests for known vulnerability patterns in Noise libraries, and for the fixes made to the
+// copied library: Rekey() and failed libsodium calls (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
 
 using System;
 using System.Security.Cryptography;
@@ -209,6 +209,88 @@ namespace Noise.Tests
 
 			initTransport.Dispose();
 			respTransport.Dispose();
+		}
+
+		// FR-001-13. The u-coordinates of low order, little-endian: 0, 1, two points of order 8, p-1, p and p+1.
+		[Theory]
+		[InlineData("0000000000000000000000000000000000000000000000000000000000000000")]
+		[InlineData("0100000000000000000000000000000000000000000000000000000000000000")]
+		[InlineData("e0eb7a7c3b41b8ae1656e3faf19fc46ada098deb9c32b1fd866205165f49b800")]
+		[InlineData("5f9c95bca3508c24b1d0b1559c83ef5b04445cc4581c8e86d8224eddd09f1157")]
+		[InlineData("ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f")]
+		[InlineData("edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f")]
+		[InlineData("eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f")]
+		public void DhRejectsALowOrderPublicKey(string publicKey)
+		{
+			var dh = new Curve25519();
+			using var keyPair = dh.GenerateKeyPair();
+
+			Assert.Throws<CryptographicException>(() => dh.Dh(keyPair, Convert.FromHexString(publicKey), new byte[dh.DhLen]));
+		}
+
+		// FR-001-13, valid side: the neighbours of the rejected values 1, p-1 and p+1, and the base point 9.
+		[Theory]
+		[InlineData("0200000000000000000000000000000000000000000000000000000000000000")]
+		[InlineData("ebffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f")]
+		[InlineData("efffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f")]
+		[InlineData("0900000000000000000000000000000000000000000000000000000000000000")]
+		public void DhAcceptsAPublicKeyThatIsNotOfLowOrder(string publicKey)
+		{
+			var dh = new Curve25519();
+			using var keyPair = dh.GenerateKeyPair();
+			var sharedKey = new byte[dh.DhLen];
+
+			dh.Dh(keyPair, Convert.FromHexString(publicKey), sharedKey);
+
+			Assert.NotEqual(new byte[dh.DhLen], sharedKey);
+		}
+
+		// FR-001-13 at the untrusted boundary. The first XX message is only the initiator's ephemeral key, so the
+		// responder meets it in the first DH operation, while writing the second message.
+		[Fact]
+		public void HandshakeFailsOnALowOrderEphemeralKey()
+		{
+			using var responder = CreateResponderAfterFirstMessage(new byte[32]);
+
+			Assert.Throws<CryptographicException>(() => responder.WriteMessage(default, new byte[Protocol.MaxMessageLength]));
+		}
+
+		[Fact]
+		public void HandshakeContinuesWithAnOrdinaryEphemeralKey()
+		{
+			var basePoint = new byte[32];
+			basePoint[0] = 9;
+			using var responder = CreateResponderAfterFirstMessage(basePoint);
+
+			var (written, _, _) = responder.WriteMessage(default, new byte[Protocol.MaxMessageLength]);
+
+			Assert.True(written > 0);
+		}
+
+		// FR-001-13: libsodium returns 0 on success.
+		[Fact]
+		public void ThrowIfFailureAcceptsZero()
+		{
+			Assert.Null(Record.Exception(() => Exceptions.ThrowIfFailure(0, "function")));
+		}
+
+		[Theory]
+		[InlineData(-1)]
+		[InlineData(1)]
+		public void ThrowIfFailureRejectsAnyOtherResult(int result)
+		{
+			Assert.Throws<CryptographicException>(() => Exceptions.ThrowIfFailure(result, "function"));
+		}
+
+		private static HandshakeState CreateResponderAfterFirstMessage(byte[] initiatorEphemeralKey)
+		{
+			var staticKey = new byte[32];
+			RandomNumberGenerator.Fill(staticKey);
+			var responder = Protocol.Parse(ProtocolName.AsSpan()).Create(false, default, staticKey);
+
+			responder.ReadMessage(initiatorEphemeralKey, new byte[Protocol.MaxMessageLength]);
+
+			return responder;
 		}
 	}
 }

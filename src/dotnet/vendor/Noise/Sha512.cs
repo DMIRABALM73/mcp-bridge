@@ -1,5 +1,5 @@
 // Origin: https://github.com/Metalnem/noise, commit ec4a88d. MIT, Copyright (c) 2018 Nemanja Mijailovic (see ../LICENSE).
-// Changes: none apart from this header.
+// Changes: a failed libsodium call now throws, marked below. Upstream ignored the result.
 // Copied into this repository because the upstream library is outdated (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
 
 using System;
@@ -31,11 +31,12 @@ namespace Noise
 		{
 			if (!data.IsEmpty)
 			{
-				Libsodium.crypto_hash_sha512_update(
+				// Changed from upstream: a failure throws. Upstream ignored the result.
+				Exceptions.ThrowIfFailure(Libsodium.crypto_hash_sha512_update(
 					state,
 					ref MemoryMarshal.GetReference(data),
 					(ulong)data.Length
-				);
+				), "crypto_hash_sha512_update");
 			}
 		}
 
@@ -43,17 +44,19 @@ namespace Noise
 		{
 			Debug.Assert(hash.Length == HashLen);
 
-			Libsodium.crypto_hash_sha512_final(
+			// Changed from upstream: a failure throws. Upstream ignored the result.
+			Exceptions.ThrowIfFailure(Libsodium.crypto_hash_sha512_final(
 				state,
 				ref MemoryMarshal.GetReference(hash)
-			);
+			), "crypto_hash_sha512_final");
 
 			Reset();
 		}
 
 		private void Reset()
 		{
-			Libsodium.crypto_hash_sha512_init(state);
+			// Changed from upstream: a failure throws. Upstream ignored the result.
+			Exceptions.ThrowIfFailure(Libsodium.crypto_hash_sha512_init(state), "crypto_hash_sha512_init");
 		}
 
 		public void Dispose()

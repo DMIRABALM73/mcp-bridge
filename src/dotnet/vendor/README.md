@@ -6,7 +6,16 @@ package. This folder keeps the upstream license, and every source file starts wi
 states its origin, whether it was changed and why. Project files do the same.
 Keep diffs from upstream small, so re-merging stays possible if the project revives.
 
-Changed from upstream (commit `ec4a88d`, compared 2026-11-26): `Noise/CipherState.cs`, `Noise.Tests/UtilitiesTest.cs` and both project files. `Noise.Tests/SecurityHardeningTest.cs` was added by this project. All other source files are unchanged apart from the origin comment. The upstream examples project was not copied.
+Changed from upstream (commit `ec4a88d`, compared 2026-11-26, extended 2026-11-30):
+
+| Files | Change |
+|---|---|
+| `Noise/CipherState.cs` | `Rekey()` takes the correct bytes and checks that a key is set |
+| `Noise/Exceptions.cs`, `Noise/Curve25519.cs`, `Noise/Sha256.cs`, `Noise/Sha512.cs`, `Noise/Blake2b.cs`, `Noise.Tests/FixedKeyDh.cs` | A failed `libsodium` call throws instead of being ignored. A low-order X25519 public key now stops the handshake |
+| `Noise.Tests/UtilitiesTest.cs` | Two test values are wrapped in `unchecked(...)` |
+| Both project files | See the comment in each |
+
+This project added `Noise.Tests/SecurityHardeningTest.cs`, and `.editorconfig` in this folder, which makes an ignored `libsodium` return code (CA1806) a build error. All other source files are unchanged apart from the origin comment. The upstream examples project was not copied.
 
 | Folder | Upstream | Why vendored |
 |---|---|---|
