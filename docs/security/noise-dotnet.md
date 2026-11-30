@@ -19,12 +19,19 @@ an existing open-source implementation, not code written from scratch for this p
 The fork is [Metalnem/noise](https://github.com/Metalnem/noise) (MIT-licensed), vendored into this
 repository at `src/dotnet/vendor/Noise/` because the upstream NuGet package has had no release
 since 2018 and targets an old .NET version. We retargeted it to the current .NET runtime. The
-code was changed for two reasons only: a real bug in key rotation, and missing error checks on
-calls into the cryptography library (both described below). Everything else is the same code the upstream project shipped.
+code was then changed for three reasons: a real bug in key rotation, missing error checks on calls
+into the cryptography library (both described below), and modernization to current C# and .NET
+naming standards. The modernization renames parts of the code and rewrites how much of it is
+written, without intending any change in what it does. Every such change is listed, with the
+original it replaced, in [the modernization record](../../src/dotnet/vendor/MODERNIZATION.md). The
+published test vectors matched byte for byte before and after. This is not a security audit.
 
 It calls out to [libsodium](https://doc.libsodium.org/) (ISC-licensed, maintained since 2013, with
 a near-clean 13-year CVE history) for every actual cryptographic primitive — key exchange,
-encryption, hashing. This project never hand-writes cryptographic primitives.
+encryption, hashing. This project writes none
+of its own. The copied code does contain two pieces written by hand rather than taken from a
+maintained library: the key derivation step (HKDF), and one hash (BLAKE2s) that this project's
+handshake does not use. The first does not meet the project's own protocol rule and is open.
 
 ## What we verified, and how
 
@@ -58,6 +65,10 @@ encryption, hashing. This project never hand-writes cryptographic primitives.
 
 ## What this does *not* cover yet
 
+- **Open findings from the 2026-11-30 review**, rated low or medium: the hand-written pieces above;
+  one unused hash that reserves less working memory than the library now asks for (nothing is
+  overwritten with the current version); and temporary copies of key material that are not erased.
+  They are tracked in [the compliance register](crypto-compliance-register.md).
 - After the handshake code reports an error, that handshake must be thrown away. The copied code
   does not enforce this, so the project's own wrapper around it, not yet built, has to.
 - No external, paid cryptographic audit has been performed. One is planned before a 1.0 release

@@ -1,5 +1,6 @@
 using McpBridge.SharedKernel.Primitives;
 
+// TODO(L-13): one top-level type per file (decision D-2).
 namespace McpBridge.Domain.Operations.Operators;
 
 public readonly record struct OperatorId(string Value)
@@ -28,6 +29,7 @@ public sealed class AdminOperator(OperatorId id, string displayName, OperatorRol
 
     public MfaMethod Mfa { get; } = mfa;
 
+    // TODO(C-4): copy the key and expose ReadOnlyMemory<byte> (CA1819).
     public byte[] SigningPublicKey { get; } = signingPublicKey;
 
     public bool Can(AdminAction action) => action switch

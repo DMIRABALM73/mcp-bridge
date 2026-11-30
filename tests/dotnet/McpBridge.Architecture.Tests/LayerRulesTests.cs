@@ -2,6 +2,8 @@ using NetArchTest.Rules;
 
 namespace McpBridge.Architecture.Tests;
 
+// TODO(E-2): add the missing Endpoints and Messaging pair, check other layers, block generic folders.
+// TODO(C-10): use empty collection expressions instead of Array.Empty (IDE0301).
 /// <summary>Constitution V and VI: layers point inward; contexts do not reach into each other's internals.</summary>
 public class LayerRulesTests
 {

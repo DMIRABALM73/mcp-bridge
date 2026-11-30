@@ -1,5 +1,8 @@
 using System.Text.Json.Nodes;
 
+// TODO(L-3): ports belong in Application/Endpoints/Ports/.
+// TODO(L-4): three types in one file.
+// TODO(L-13): one top-level type per file (decision D-2).
 namespace McpBridge.Application.Endpoints.EnginePlugins.Ports;
 
 /// <summary>How an engine frames a streamed reply.</summary>

@@ -8,6 +8,8 @@ using McpBridge.SharedKernel.Time;
 
 namespace McpBridge.Application.Tests.Trust.IpApprovals;
 
+// TODO(L-14): move under Trust/IpApprovals/ApprovePrefix/.
+// TODO(C-11): use properties in fakes and the interface parameter name cancellationToken.
 public class ApprovePrefixHandlerTests
 {
     private sealed class FixedClock : IClock

@@ -22,6 +22,7 @@ public class Result
 
 public sealed class Result<T> : Result
 {
+    // TODO(C-16): replace this backing field with an auto-property or the C# 14 field keyword.
     private readonly T? _value;
 
     private Result(T? value, ErrorInfo? error) : base(error) => _value = value;

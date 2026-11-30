@@ -2,6 +2,9 @@ using McpBridge.Application.Trust.IpApprovals.ListPending;
 
 namespace McpBridge.Connector.Host.Features.LocalUi;
 
+// TODO(L-11): move the page to wwwroot/.
+// TODO(C-21): use TypedResults and a status record.
+// TODO(C-26): remove the story and milestone notes.
 /// <summary>Minimal local management UI (spec 006, US3). M1 exposes read-only status; screens arrive in M4.</summary>
 public static class LocalUiEndpoints
 {

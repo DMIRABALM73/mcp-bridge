@@ -3,6 +3,8 @@ using System.Text.Json.Nodes;
 using McpBridge.Domain.Endpoints.EngineConnections;
 using McpBridge.SharedKernel.Results;
 
+// TODO(L-3): ports belong in Application/Endpoints/Ports/.
+// TODO(L-13): one top-level type per file (decision D-2).
 namespace McpBridge.Application.Endpoints.EnginePlugins.Ports;
 
 /// <summary>
@@ -19,6 +21,7 @@ public interface IEnginePlugin
 
     public Result<EnginePlan> CreatePlan(string toolName, JsonElement arguments, bool stream);
 
+    // TODO(C-26): remove the task id from this comment (Constitution X).
     /// <summary>Reads a complete (not streamed) engine reply. Streamed chunks are task T008-004.</summary>
     public Result<JsonObject> ReadReply(EngineTool tool, JsonElement body);
 }

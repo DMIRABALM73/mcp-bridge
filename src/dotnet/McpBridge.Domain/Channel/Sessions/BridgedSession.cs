@@ -3,6 +3,7 @@ using McpBridge.SharedKernel.Errors;
 using McpBridge.SharedKernel.Primitives;
 using McpBridge.SharedKernel.Results;
 
+// TODO(L-13): one top-level type per file (decision D-2).
 namespace McpBridge.Domain.Channel.Sessions;
 
 public enum SessionState { Handshaking, Accepted, Suspended, Closed }
@@ -20,6 +21,7 @@ public sealed class BridgedSession : AggregateRoot<SessionAlias>
 {
     public const ulong RekeyBytes = 1UL << 30; // 1 GiB per direction
 
+    // TODO(C-10): primary constructor candidate (IDE0290).
     public BridgedSession(SessionAlias alias) : base(alias) { }
 
     public SessionState State { get; private set; } = SessionState.Handshaking;
@@ -64,6 +66,7 @@ public sealed class BridgedSession : AggregateRoot<SessionAlias>
         return Result.Success();
     }
 
+    // TODO(SEC-05): counters add both directions; FR-004-07 sets the 2^20 message and 1 GiB limits per direction.
     public bool NeedsRekey(TransportLimits limits) =>
         MessagesSinceRekey >= limits.RekeyAfterMessages || BytesSinceRekey >= RekeyBytes;
 

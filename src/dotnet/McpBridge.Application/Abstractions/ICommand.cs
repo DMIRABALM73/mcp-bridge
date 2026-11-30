@@ -1,5 +1,7 @@
 using McpBridge.SharedKernel.Results;
 
+// TODO(L-1): generic folder; move to SharedKernel/Cqrs/ (Constitution V, decision D-5).
+// TODO(L-13): one top-level type per file (decision D-2).
 namespace McpBridge.Application.Abstractions;
 
 /// <summary>A command changes state; one per feature folder.</summary>

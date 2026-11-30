@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using McpBridge.SharedKernel.Results;
 
+// TODO(L-13): one top-level type per file (decision D-2).
 namespace McpBridge.Domain.Trust.IpApprovals;
 
 public enum IpFamily { V4 = 1, V6 = 2 }
@@ -44,6 +45,7 @@ public sealed record IpPrefix
             address = address.MapToIPv4();
         }
 
+        // TODO(C-8): return the error from the switch instead of the (IpFamily)0 marker.
         var family = address.AddressFamily switch
         {
             AddressFamily.InterNetwork => IpFamily.V4,
@@ -121,6 +123,7 @@ public sealed record IpPrefix
 
     public override string ToString() => $"{new IPAddress(_network)}/{Length}";
 
+    // TODO(C-14): System.Net.IPNetwork can replace this masking.
     private static void Mask(byte[] bytes, int length)
     {
         for (var i = 0; i < bytes.Length; i++)

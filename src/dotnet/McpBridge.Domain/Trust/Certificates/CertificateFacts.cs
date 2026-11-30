@@ -1,3 +1,4 @@
+// TODO(L-13): one top-level type per file (decision D-2).
 namespace McpBridge.Domain.Trust.Certificates;
 
 public enum RootKind { None, SelfSigned, OsOrConfiguredStore, DeploymentCa, Unknown }

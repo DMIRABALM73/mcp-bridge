@@ -1,8 +1,8 @@
 # C# standards: review and change guide
 
-Status: **Proposal** · Date: 2026-11-30 · Branch reviewed: `upgrade-dotnet-11` at local merge commit `65ed3b2`, which combines the local and remote work and has not been pushed · Scope: first-party C# in `src/dotnet/` and `tests/dotnet/`. Vendored code was reviewed only for what this branch changed (section 2). Of the remote commits, section 3 reviews the socket change (B-6). The Node stack was not reviewed.
+Status: **In progress** · Date: 2026-11-30 · Branch: `upgrade-dotnet-11` at `19c1d1d`, plus uncommitted marker comments and phase 1 of [spec 011](../../specs/011-csharp-standards/spec.md): the copied Noise library is modernized · Scope: first-party C# in `src/dotnet/` and `tests/dotnet/`, and the encryption code (section 11). The vendored C# code was reviewed for what this branch changed, for encryption and for standards. Of the Node stack, only the vendored Noise code and the listener address were read.
 
-This guide changes no code. Under Constitution I, the work starts as a feature folder (suggested: `specs/011-csharp-standards/`) once the decisions in section 9 are made.
+The expected outcomes are IPv6 support and code at .NET 10 and C# 14 standards. Each pending point in first-party code carries a `TODO(<id>)` comment that matches a row here (section 13). The comments change no behaviour. Constitution 2.7.0 allows them as temporary markers: remove each one in the change that resolves it. The work is tracked in [spec 011](../../specs/011-csharp-standards/tasks.md); first-party phases are still open.
 
 ## 1. Summary
 
@@ -10,51 +10,42 @@ The language level is mostly modern. The code already uses file-scoped namespace
 
 | Check (`net10.0`, SDK 11.0.100) | Result |
 |---|---|
-| `dotnet build McpBridge.DotNet.slnx --no-incremental` | 0 errors, 9 warnings, all in vendored code |
+| `dotnet build McpBridge.DotNet.slnx --no-incremental` | 0 errors, 5 warnings, all in vendored code |
 | `dotnet test McpBridge.DotNet.slnx` | 285 passed, 2 skipped, 0 failed |
-| `dotnet format whitespace --verify-no-changes`, vendor excluded | 0 findings |
+| `dotnet format whitespace --verify-no-changes`, vendor excluded | 2 findings in `TrustPolicyTests.cs`. Earlier versions of this guide said 0: that command failed on an option it does not accept. |
 | `dotnet format style --verify-no-changes --severity info`, vendor excluded | 13 suggestions (IDE0290, IDE0301, IDE0305, IDE0007) |
 | Build with `EnforceCodeStyleInBuild=true` and `AnalysisLevel=latest-all`, vendor excluded | 76 `CA` warnings, no `IDE` warnings |
 | Namespace matches folder | No mismatches |
 | Files with more than one top-level type | 25 |
+| SDK 10.0.402 (C# 14) on a scratch copy, all style and analyzer rules on | 693 results, including style preferences and vendored code (section 12) |
+| `dotnet list package --vulnerable --include-transitive` | No known vulnerable packages |
 
 IDE0005 (unused `using`) is not reliably checked during a build unless XML documentation generation is on, so the strict build does not prove it. The format check reported no IDE0005 findings.
 
-An export of the merge commit limited to SDK 10.0.402 gives the same build and test results. CI has not run on the merge commit.
+These results are from SDK 11 with the marker comments in place. CI was not run as part of this review.
 
-Order of work: project files and vendored code (section 2), behaviour (section 3), enforcement (section 4), layout (section 5), code (section 6).
+Order of work: **encryption and trust findings first (section 11)**, then IPv6 (section 10), behaviour (section 3), enforcement (section 4), layout (section 5) and code (sections 6 and 12).
 
 ## 2. Target framework and vendored code
 
 All 17 projects target `net10.0`, as ADR 0011 requires.
 
-### Vendored Noise source: restored
+### Vendored Noise source: restored, then modernized
 
-The commit `a297dab` had rewritten the vendored Noise source, renamed public types, changed native interop and left the change notices false. Commit `7483578` restores `src/dotnet/vendor/` as it was at `70cb2c5`. The earlier `Rekey()` fix is still in place, and the `15.0` language settings that broke the SDK 10 build are gone.
-
-The restore also removed the `libsodium` error checks that `a297dab` had added. Commit `48caf04` adds them back as a separate, small change (FR-001-13, task T001-028): each changed line is marked, low-order keys are tested on both sides of the boundary, and an ignored result (CA1806) is now a build error. The records are in ADR 0015, the compliance register, the security notice and `vendor/README.md`. Rejecting low-order keys is an open question in spec 001 until confirmed. The matching Node test is task T001-029.
+The commit `a297dab` had rewritten the vendored source and left the change notices false. Commit `7483578` restored it, and `48caf04` added the `libsodium` return checks back as a marked change (FR-001-13). Phase 1 of spec 011 then modernized it again, this time with a [record](../../src/dotnet/vendor/MODERNIZATION.md) of why, where, how and the original code, which Constitution 2.7.0 and [ADR 0019](../adr/0019-modernization-is-allowed-when-traceable.md) allow.
 
 ### Project files
 
+Commit `19c1d1d` reverted the redundant project edits, so the earlier findings F-1 to F-3 are resolved: no project outside the vendored folder repeats the target framework, and `McpBridge.Application` references the `Abstractions` package again.
+
 | Id | Finding |
 |---|---|
-| F-1 | Commit `a066217` repeats `<TargetFramework>net10.0</TargetFramework>`, already set in `Directory.Build.props`, in the project files outside the vendored folder. |
-| F-2 | It also makes `McpBridge.Application` reference the full `Microsoft.Extensions.DependencyInjection` package, although it only needs `IServiceCollection`. The Application layer gains the container implementation (Constitution XI). |
-| F-3 | It adds byte order marks to 12 project and property files, while `.editorconfig` sets `charset = utf-8`. |
-| F-4 | `LangVersion` is `latest` in `Directory.Build.props`. The compiler used then depends on the installed SDK, and the C# language versioning guidance advises against it. |
+| F-4 | `LangVersion` is `latest` in `Directory.Build.props`. The compiler used then depends on the installed SDK, and the C# language versioning guidance advises against it. Remove it, so that `net10.0` selects C# 14. |
 | F-5 | `session-state/` and `.github/upgrades/` are tracked upgrade-tool output that still describes `net11.0` targets the projects no longer have. Remove both before the repository goes public. |
-
-**Fix F-1 to F-3 by reverting `a066217`.** It holds only those edits. On a throwaway clone of the merged branch, the revert applied cleanly to 16 files. That result, limited to SDK 10.0.402, built with no errors and the same 9 warnings, and all tests passed.
-
-```sh
-git revert a066217
-```
-
-For F-4, remove the `<LangVersion>` element, so that the target framework selects C# 14. This was tried with an earlier state of the first-party projects, not with the current one.
 
 ## 3. Behaviour defects
 
-These are not style issues. Fix them before moving files, each with tests on both sides of the boundary (Constitution VII). B-1, B-2 and B-6 were checked with throwaway programs; B-3 to B-5 come from reading the code.
+These are not style issues. Fix them before moving files, each with tests on both sides of the boundary (Constitution VII). B-1 and B-2 were checked with throwaway programs; B-3 to B-5 come from reading the code. The socket change that was listed as B-6 is now IP6-03 (section 10).
 
 | Id | Where | Problem | Proposed fix |
 |---|---|---|---|
@@ -63,9 +54,10 @@ These are not style issues. Fix them before moving files, each with tests on bot
 | B-3 | `ApprovePrefixHandler`, `InMemoryIpApprovalRepository` | The approval is saved before the audit entry is written, so an audit failure leaves a decision with no entry (Constitution IV). `SaveAsync` clears domain events that nothing dispatched, and the context map says audit facts travel as events. | Make the save and the audit write one unit, and dispatch events before clearing them. Spec this with 006 and 007. |
 | B-4 | `SqliteMigrator` | It runs every script each time, ignores `schema_version` and uses no transaction. Script 0001 can safely run again, but a later `ALTER TABLE` would fail on the second start. Nothing calls or tests it. | Skip applied versions, apply each script in a transaction, and test a second run. |
 | B-5 | Bridge and connector hosts | The `McpBridge` section of `appsettings.json` is never bound. Editing limits there has no effect, and the bridge hard-codes its frame size and stream count. | Bind validated options (`ValidateOnStart`) using `TransportLimits.Validate`, or remove the unused keys. Keep the connector's loopback binding fixed in code. |
-| B-6 | `GuardedEngineHttpHandler.Create`, changed in `22e3049` | The socket is now created as explicit `InterNetworkV6` with `DualMode`. Where .NET supports IPv6, the earlier two-argument constructor already created exactly that. With `DOTNET_SYSTEM_NET_DISABLEIPV6=1`, the earlier constructor created an IPv4 socket, but the new one still uses IPv6, so the fallback and that setting are lost. On an operating system without IPv6, every engine connection, including IPv4 ones, is expected to fail. This last point is inferred: no such system was tested. The address checks of ADR 0017 run before the socket is created and did not change, and the merged handler connected to both IPv4 and IPv6 loopback. | Go back to `new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true }`. If the change answered a tool or review finding, record why before reverting it. |
 
 ## 4. Enforcement
+
+Markers: `E-1` (build settings) and `E-2` (architecture tests).
 
 The rules exist but the build does not enforce them: `EnforceCodeStyleInBuild` and `TreatWarningsAsErrors` are both `false`, although `src/dotnet/CLAUDE.md` says warnings are errors. The runs in section 1 show no default build warnings outside vendored code and no `IDE` warnings with style enforcement on, so this is cheap to turn on now.
 
@@ -163,6 +155,8 @@ Keep `latest-recommended`. Do **not** switch to `latest-all`: many of its 76 war
 | L-10 | `LocalClient.LlmEngine/Program.cs` | The host holds startup logic and has no `Features/` folder. | Move it to `Features/EngineAdapter/`. Keep `Program.cs` for composition. Do the same for the argument handling in `Client.Host`, under `Features/StdioBinding/`. |
 | L-11 | `LocalUiEndpoints.cs` | HTML is inside a C# string, although `layering.md` expects static files. The status reply is an untyped object. | Move the page to `wwwroot/`, add a response record and use `TypedResults`. Keep the end-to-end connector tests passing. |
 | L-12 | `OperatorId` in the `Operations` context | `Trust` passes operator ids as `string`, because it must not use another context's types. | Move `OperatorId` to `SharedKernel/Identity/`. |
+| L-13 | Files with several types | See "One type per file" below. | Split them (decision D-2). |
+| L-14 | Test files | See "Tests that do not mirror the source" below. | Move or rename them. |
 
 ### One type per file
 
@@ -246,13 +240,15 @@ One pull request per phase. Do not mix file moves with behaviour changes.
 
 | Phase | Content | Done when |
 |---|---|---|
-| 0 | Section 2 project files | The framework is set in one place, the build passes with only the .NET 10 SDK and CI passes |
+| 0a | SEC-01, SEC-03 and SEC-04, then SEC-02 and SEC-05 once D-6 and D-9 are decided | Each has a failing test first; certificate and rekey rules match the specs |
+| 0b | Section 10, IPv6 | Listeners and engine connections are tested over IPv4 and IPv6 |
+| 0 | Section 2, F-4 and F-5 | The build passes with only the .NET 10 SDK and CI passes |
 | 1 | Section 3 | Each defect has a failing test first, then a fix |
 | 2 | Section 4, build settings and `.editorconfig`, plus the code fixes the new rules require. Turn on CA1819 with C-4 and each new architecture test in the phase that makes it pass. | The build passes with warnings as errors |
 | 3 | Section 5, moves and splits only | Test results are unchanged, the new architecture tests pass and history follows the moved files |
-| 4 | Section 6 | Tests and shared test vectors pass |
+| 4 | Sections 6 and 12 | Tests and shared test vectors pass, and no `TODO(` markers remain |
 
-B-3 needs design work in specs 006 and 007. It should not hold up phases 2 to 4.
+B-3 and SEC-08 need design work in specs 006 and 007. They should not hold up phases 2 to 4. SEC-06 and VSEC-05 must be done with the handshake wrapper (T001-006). Settle D-7 before any interop claim.
 
 Every phase also:
 
@@ -280,5 +276,208 @@ Every phase also:
 | D-1 | Keep rejecting low-order X25519 keys, which Noise rev 34 section 12.1 allows but discourages (spec 001, FR-001-13)? | Yes; the Node stack already rejects them |
 | D-2 | Require one top-level type per file? | Yes, with the exception in section 5 |
 | D-3 | Replace `IClock` with `TimeProvider`? | Yes |
-| D-4 | Allow one composition file at each layer root (L-2)? | Yes, through `/speckit.constitution` |
+| D-4 | Allow one composition file at each layer root (L-2)? | Allowed by Constitution 2.7.0; renaming the files is still open |
 | D-5 | Put the command and query interfaces in `SharedKernel/Cqrs/` (L-1)? **[ASSUMPTION]** that this meets Constitution V's "earns a `SharedKernel` type" | Yes |
+| D-6 | Should a pinned or short-lived certificate be held for expiring within 14 days (SEC-02)? | Let a pin match win, and warn on expiry relative to the certificate's own lifetime **[ASSUMPTION]** |
+| D-7 | Replace the hand-written HKDF with the .NET one, or amend the protocol to allow the vendored code (VSEC-01, VSEC-02)? | Replace HKDF as a small marked change; decide BLAKE2 separately |
+| D-8 | May the local UI also listen on IPv6 loopback (IP6-02)? | Yes, loopback only |
+| D-9 | Rekey with Noise `Rekey()`, as FR-004-07 says, or by renegotiation, as ADR 0015 says? | Follow the protocol, and correct ADR 0015 |
+| D-10 | **Settled 2026-11-30:** modernizing, copied code included, is allowed when each change records why, where, how and the original (Constitution 2.7.0, ADR 0019). | Done for the Noise library (spec 011, phase 1) |
+
+## 10. IPv6
+
+IPv6 support is an expected outcome. This was checked with throwaway programs on Windows, using the same web server as the hosts and the current engine code.
+
+### What already works
+
+| Area | Result |
+|---|---|
+| Engine address rules | `::1`, `fc00::/7` and IPv4-mapped private addresses are allowed. `fe80::/10`, zone-scoped and public IPv6 need the connection's opt-in. The IPv6 cloud metadata address stays refused. This matches ADR 0017. |
+| Engine connection | The guarded handler connected to an `http://[::1]` engine URL with the real resolver. |
+| IP approval prefixes | `/64` is the IPv6 default, covered by existing tests. |
+
+### What the listeners accept
+
+| Listen address | IPv4 loopback | IPv6 loopback |
+|---|---|---|
+| `0.0.0.0` | Yes | **No** |
+| `127.0.0.1` | Yes | **No** |
+| `[::1]` | No | Yes |
+| `localhost` | Yes | Yes |
+| `[::]` | Yes | Yes |
+
+### Pending
+
+| Id | Where | Problem | Proposed change |
+|---|---|---|---|
+| IP6-01 | Bridge `appsettings.json` | `https://0.0.0.0:7443` serves IPv4 only, although the protocol covers clients on IPv4 or IPv6 addresses. This is the main gap. | `https://[::]:7443`, which served both in the probe. Check on each hosting target, and confirm IP approval sees IPv4 clients as IPv4 (FR-002-02 normalizes mapped addresses). |
+| IP6-02 | Connector local UI | `http://127.0.0.1:8765` is IPv4 only. | `http://localhost:8765` serves both loopbacks and stays local. FR-006-01, FR-006-10 and the Admin listener comment in the `.proto` file name `127.0.0.1`, so change the spec first. The Node connector uses the same address. |
+| IP6-03 | `GuardedEngineHttpHandler` (`22e3049`) | The socket is created as explicit `InterNetworkV6` with `DualMode`. IPv6 works, but the IPv4 fallback is gone: with `DOTNET_SYSTEM_NET_DISABLEIPV6=1` this code still uses IPv6. On an operating system without IPv6, every engine connection is expected to fail (inferred, not tested). | **Keep IPv6.** `new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true }` creates the same dual-mode IPv6 socket where supported and falls back to IPv4. An earlier version of this guide said to go back to that line without saying that it supports IPv6. |
+| IP6-04 | Tests | No test connects through the handler over IPv6, or checks what the listeners accept. | Add both, and the Node equivalents. |
+
+## 11. Encryption review
+
+A review of the code and of its stated rules, with probes where noted. **It is not an external audit**, which the protocol requires before 1.0. Much of the encryption design is not built yet: no first-party code runs the handshake, signs or verifies identities, seals frames, checks revocation or chains audit entries, so none of that could be reviewed.
+
+Severity is this review's judgement.
+
+### What holds up
+
+- Authenticated encryption and X25519 come from `libsodium` 1.0.22. A failed decryption does not advance the nonce, and the nonce limit is enforced.
+- Message length limits are checked at the handshake and transport boundaries, with tests on both sides.
+- All native return codes are checked, and low-order peer keys are rejected.
+- `CertificatePin` compares in constant time. No code overrides TLS certificate validation.
+- The .NET handshake passes the upstream cross-implementation vectors.
+
+### First-party findings (marked in code)
+
+| Id | Severity | Finding | Evidence and proposed change |
+|---|---|---|---|
+| SEC-01 | **High** | `TrustPolicy.Evaluate` never reads `NotBefore`. | A certificate not valid for another 30 days rated `PrivateCa` and was accepted. Reject beyond the 5-minute skew that spec 001 assumes, and test both sides. |
+| SEC-02 | Medium | A certificate with 14 days or less left rates `Warn`, **even when pinned**. FR-001-12 recommends certificates of 7 days or less. | A fresh 7-day certificate was held, pinned or not. The protocol's table lists both "PINNED: accept" and "expires within 14 days: WARN", without saying which wins. Settle in spec 001 (decision D-6). |
+| SEC-03 | Medium | A match on the next pin skips the weak key and expiry warnings. | Rotation to an RSA 1024 key rated `Pinned` and was accepted. Apply the key policy before the pin result. |
+| SEC-04 | Low | `ApiKey.IsUsableAt` accepts the scope `None`. | The probe returned `True`. Reject `None` and undefined bits. |
+| SEC-05 | Medium | Rekey counters add sent and received traffic. FR-004-07 and the data model set limits per direction. | With a limit of 10, 5 sent plus 5 received asked for a rekey. Count each direction. Also settle the conflict below (D-9). |
+| SEC-06 | Design | `INoiseHandshake` has no disposal, transport keys or error state. | The vendored library accepts any Noise pattern and suite, and a handshake can still be called after an error. The wrapper must pin `Noise_XX_25519_ChaChaPoly_SHA256`, wipe keys and discard failed handshakes. |
+| SEC-07 | Low | The bridge does not set the TLS version. | The protocol names TLS 1.3. Set it in Kestrel, or record why the platform default is enough. TLS is not the identity layer. |
+| SEC-08 | Design | `IAuditLog` carries no signature or chain value. | Constitution IV requires signed audit entries. Resolve with B-3. |
+
+### Vendored C# findings (not marked in files, to keep the vendored diff small)
+
+| Id | Severity | Finding | Evidence and proposed change |
+|---|---|---|---|
+| VSEC-01 | Medium (conformance) | `Noise/Hkdf.cs` implements HMAC and HKDF by hand (line 79 onwards). The protocol says HKDF MUST come from maintained libraries and never be hand-written. | `System.Security.Cryptography.HKDF` produced identical output in 4,000 random cases (two and three blocks). Replacing it changes vendored code, so Constitution XIII applies; the alternative is a protocol amendment (D-7). |
+| VSEC-02 | Low | `Noise/Blake2s.cs` is a hash implemented in managed code, about 1,300 lines. | Not in the project's cipher suite, but shipped and selectable by protocol name. Settle with D-7. |
+| VSEC-03 | Low (latent) | `Noise/Blake2b.cs` (lines 27 to 30) allocates for a 361-byte state. `libsodium` 1.0.22 reports 384 bytes. | **No overwrite today:** a marker-pattern test showed 361 bytes written. In about one allocation in four, only 376 bytes remain after alignment, so a library that used the full size would write past the end. Size it with `crypto_generichash_blake2b_statebytes()`. Not in the project's suite. |
+| VSEC-04 | Low | Intermediate secrets on the stack are not wiped: `Hkdf.cs` (`tempKey`, `ipad`), `SymmetricState.cs` (lines 62, 92, 142), `HandshakeState.cs` (line 480), `CipherState.cs` (line 112). | Wipe with `CryptographicOperations.ZeroMemory`, which `Utilities.ZeroMemory` now calls. |
+| VSEC-05 | Low | `HandshakeState` removes the message pattern before processing it (lines 274 and 364) and keeps no failed state. | Covered by SEC-06 if the wrapper enforces it. |
+| VSEC-06 | Test gap | The `Rekey()` test cannot tell the fixed key bytes from the upstream bug, as its own comment says. | Add a known-answer test through the internal `CipherState`, comparing with an independent ChaCha20-Poly1305. |
+| VSEC-07 | Low | `AssemblyInfo.cs` also grants internal access to `NoiseSocket.Tests`, which does not exist here. The assemblies are not signed. | Remove that grant. |
+| VSEC-08 | Low | The `libsodium` imports set no library search path (CA5392, 17 results). | Restrict it with `DefaultDllImportSearchPaths`, after testing that native loading still works on each platform. |
+
+### Node Noise code
+
+It uses `@noble` libraries for the primitives, including HKDF. Compared with the C# code, from reading only:
+
+- The handshake `writeMessage` and `readMessage` have no length checks; only the transport enforces the 65,535-byte limit.
+- The public `HandshakeState` constructor accepts a fixed ephemeral private key, meant for test vectors. Reusing one in production would break the handshake's security. Move it behind a test-only entry point.
+- Like the C# code, it keeps no failed state, and it does not wipe keys.
+- The test that it rejects low-order keys is still open (T001-029).
+
+### Documents that disagree with the code or each other
+
+| Id | Document | Problem |
+|---|---|---|
+| DOC-1 | `docs/security/noise-dotnet.md` | It said the project never hand-writes cryptographic primitives, which VSEC-01 and VSEC-02 contradict. Corrected with this review, and the open findings added to the compliance register. |
+| DOC-2 | ADR 0015 | It says rekeying is done by session renegotiation. FR-004-07 and the protocol require Noise `Rekey()` (D-9). Nothing calls either yet. |
+| DOC-3 | Protocol trust table | See SEC-02. |
+
+## 12. Additional modernization points
+
+The audit ran SDK 10.0.402 on a copy without `LangVersion`, so C# 14 applied, with every style and analyzer rule on. Points that need judgement, which no rule reports, were added by reading the code.
+
+| Id | Change | Note |
+|---|---|---|
+| C-13 | Base the JSON reader options on `JsonSerializerOptions.Strict` (.NET 10). | Its unmapped member, duplicate property, nullable, constructor parameter and case settings match the current options. Keep the camel case policy. |
+| C-14 | Use `System.Net.IPNetwork` for address ranges in `EngineAddressPolicy` and `IpPrefix`. | Security-relevant. `IPNetwork` also matched a mapped IPv4 address against an IPv4 range, so run the shared vectors, and check mapped, zone and host-bit cases. |
+| C-15 | Use the `Convert.FromHexString` overload that returns `OperationStatus`. | Replaces exception handling in `CertificatePin`. |
+| C-16 | Replace the backing field in `Result<T>` (IDE0032). | Auto-property or the C# 14 `field` keyword. |
+| C-17 | Convert `JsonElement` to `JsonNode` without parsing raw text again. | Engine plugin code. |
+| C-18 | Use `ILogger` with `[LoggerMessage]` in the two console hosts. | Keep to metadata only (Constitution VIII). |
+| C-19 | Use `System.CommandLine` and asynchronous writes in the CLI. | Add the package under Constitution XIII. |
+| C-20 | Use the options pattern with validation at start. | Includes the approval lifetime and the environment variables. |
+| C-21 | Use `TypedResults` with response records. | Hosts. |
+| C-22 | Use the asynchronous ADO.NET methods in the migrator. | With B-4. |
+| C-23 | Fix the XML comment errors (CS1570, CS1573). | Needed before documentation generation is on (section 4). |
+| C-24 | Plan the move from xunit 2.9.3 to xunit v3. | **[ASSUMPTION]** that it is wanted; plan it separately. |
+| C-26 | Remove task ids, names and milestones from comments and messages. | The table in section 6. |
+| C-27 | Split the long methods. | The table in section 6. |
+
+`C-12` was resolved by `5eb12a7`, and `C-25` is not used.
+
+**Not marked, on purpose:**
+
+- Style preferences, not modernization: expression bodies (IDE0021 to IDE0023), unused expression values (IDE0058), turning `if` into a conditional (IDE0046), extra parentheses (IDE0048) and filling every `switch` case (IDE0072).
+- `CA` rules that conflict with project rules (section 4).
+- Vendored code is not marked inline: its modernization is recorded in `src/dotnet/vendor/MODERNIZATION.md`, with the points considered and not applied. `DllImport` stays on purpose: with `LibraryImport`, removing a `libsodium` return check no longer stopped the build.
+- The Node stack: outside the .NET and C# goal. Its pending points are in sections 10 and 11.
+
+### Vendored Noise: interfaces and types
+
+Raised by the owner. An earlier version of this guide said that changing the names was blocked by the vendoring rule. **That was a wrong reading**: the copied library is already an exception under Constitution XIII, which asks for changes to be recorded. Constitution 2.7.0 now says so.
+
+| Id | Breach | Status |
+|---|---|---|
+| VN-1 | All 5 interfaces lacked the `I` prefix | **Done** (NM-04). IDE1006 and CA1715 report nothing |
+| VN-2 | Handshake results were unnamed three-part tuples | **Done** for the public methods (NM-07). The internal key split stays a tuple |
+| VN-3 | Type parameters lacked the `T` prefix | **Done** (NM-05) |
+| VN-4 | Interfaces shared files with their implementations | **Done** (NM-06). Private nested types stay |
+| VN-5 | `ProtocolConfig` could change after construction | **Done** with `init` properties (NM-08) |
+
+Still open in the vendored code, outside modernization: VSEC-01 to VSEC-08, nullable reference types, and primary constructors (see the record).
+
+## 13. Marker index
+
+143 markers. Find them with `git grep -n "TODO("`, or in the Task List of the IDE. A row listed above with no marker is a vendored, Node or document finding. Line numbers are as of this review.
+
+| Id | Places |
+|---|---|
+| SEC-01 | [TrustPolicy.cs:12](../../src/dotnet/McpBridge.Domain/Trust/Certificates/TrustPolicy.cs#L12), [TrustPolicyTests.cs:5](../../tests/dotnet/McpBridge.Domain.Tests/Trust/Certificates/TrustPolicyTests.cs#L5) |
+| SEC-02 | [TrustPolicy.cs:57](../../src/dotnet/McpBridge.Domain/Trust/Certificates/TrustPolicy.cs#L57) |
+| SEC-03 | [TrustPolicy.cs:75](../../src/dotnet/McpBridge.Domain/Trust/Certificates/TrustPolicy.cs#L75), [TrustPolicyTests.cs:6](../../tests/dotnet/McpBridge.Domain.Tests/Trust/Certificates/TrustPolicyTests.cs#L6) |
+| SEC-04 | [ApiKey.cs:76](../../src/dotnet/McpBridge.Domain/Trust/ApiKeys/ApiKey.cs#L76) |
+| SEC-05 | [BridgedSession.cs:69](../../src/dotnet/McpBridge.Domain/Channel/Sessions/BridgedSession.cs#L69) |
+| SEC-06 | [INoiseHandshake.cs:4](../../src/dotnet/McpBridge.Infrastructure/Crypto/Noise/INoiseHandshake.cs#L4) |
+| SEC-07 | [Program.cs:10](../../src/dotnet/McpBridge.Bridge.Host/Program.cs#L10) |
+| SEC-08 | [IAuditLog.cs:3](../../src/dotnet/McpBridge.Application/Operations/Ports/IAuditLog.cs#L3) |
+| IP6-01 | [Program.cs:9](../../src/dotnet/McpBridge.Bridge.Host/Program.cs#L9) |
+| IP6-02 | [Program.cs:9](../../src/dotnet/McpBridge.Connector.Host/Program.cs#L9) |
+| IP6-03 | [GuardedEngineHttpHandler.cs:32](../../src/dotnet/McpBridge.Infrastructure/Endpoints/EngineConnections/GuardedEngineHttpHandler.cs#L32) |
+| IP6-04 | [EngineAddressTests.cs:72](../../tests/dotnet/McpBridge.Infrastructure.Tests/Endpoints/EngineConnections/EngineAddressTests.cs#L72) |
+| B-1 | [McpMessageClassifier.cs:15](../../src/dotnet/McpBridge.Application/Messaging/Lem/MapMcpMessage/McpMessageClassifier.cs#L15) |
+| B-2 | [DependencyInjection.cs:12](../../src/dotnet/McpBridge.Application/DependencyInjection.cs#L12) |
+| B-3 | [ApprovePrefixHandler.cs:42](../../src/dotnet/McpBridge.Application/Trust/IpApprovals/ApprovePrefix/ApprovePrefixHandler.cs#L42), [InMemoryIpApprovalRepository.cs:31](../../src/dotnet/McpBridge.Infrastructure/Trust/IpApprovals/InMemoryIpApprovalRepository.cs#L31) |
+| B-4 | [SqliteMigrator.cs:8](../../src/dotnet/McpBridge.Infrastructure/Persistence/Sqlite/SqliteMigrator.cs#L8) |
+| B-5 | [Program.cs:19](../../src/dotnet/McpBridge.Bridge.Host/Program.cs#L19), [Program.cs:13](../../src/dotnet/McpBridge.Connector.Host/Program.cs#L13) |
+| F-4 | [Directory.Build.props:5](../../Directory.Build.props#L5) |
+| E-1 | [Directory.Build.props:10](../../Directory.Build.props#L10) |
+| E-2 | [LayerRulesTests.cs:5](../../tests/dotnet/McpBridge.Architecture.Tests/LayerRulesTests.cs#L5) |
+| L-1 | [ICommand.cs:3](../../src/dotnet/McpBridge.Application/Abstractions/ICommand.cs#L3), [IQueryHandler.cs:1](../../src/dotnet/McpBridge.Application/Abstractions/IQueryHandler.cs#L1), [Unit.cs:1](../../src/dotnet/McpBridge.Application/Abstractions/Unit.cs#L1) |
+| L-2 | [DependencyInjection.cs:6](../../src/dotnet/McpBridge.Application/DependencyInjection.cs#L6), [DependencyInjection.cs:8](../../src/dotnet/McpBridge.Infrastructure/DependencyInjection.cs#L8) |
+| L-3 | [EngineStreamFraming.cs:3](../../src/dotnet/McpBridge.Application/Endpoints/EnginePlugins/Ports/EngineStreamFraming.cs#L3), [IEnginePlugin.cs:6](../../src/dotnet/McpBridge.Application/Endpoints/EnginePlugins/Ports/IEnginePlugin.cs#L6) |
+| L-4 | [EngineStreamFraming.cs:4](../../src/dotnet/McpBridge.Application/Endpoints/EnginePlugins/Ports/EngineStreamFraming.cs#L4) |
+| L-5 | [ListPendingQuery.cs:4](../../src/dotnet/McpBridge.Application/Trust/IpApprovals/ListPending/ListPendingQuery.cs#L4) |
+| L-6 | [IIdGenerator.cs:3](../../src/dotnet/McpBridge.Application/Trust/IpApprovals/ListPending/IIdGenerator.cs#L3) |
+| L-7 | [INoiseHandshake.cs:3](../../src/dotnet/McpBridge.Infrastructure/Crypto/Noise/INoiseHandshake.cs#L3) |
+| L-8 | [Base32.cs:1](../../src/dotnet/McpBridge.SharedKernel/Encoding/Base32.cs#L1) |
+| L-9 | [EngineJsonReader.cs:9](../../src/dotnet/McpBridge.Infrastructure/Endpoints/EnginePlugins/EngineJsonReader.cs#L9) |
+| L-10 | [Program.cs:3](../../src/dotnet/McpBridge.Client.Host/Program.cs#L3), [Program.cs:6](../../src/dotnet/McpBridge.LocalClient.LlmEngine/Program.cs#L6) |
+| L-11 | [LocalUiEndpoints.cs:5](../../src/dotnet/McpBridge.Connector.Host/Features/LocalUi/LocalUiEndpoints.cs#L5) |
+| L-12 | [ApprovePrefixCommand.cs:6](../../src/dotnet/McpBridge.Application/Trust/IpApprovals/ApprovePrefix/ApprovePrefixCommand.cs#L6), [IpApproval.cs:52](../../src/dotnet/McpBridge.Domain/Trust/IpApprovals/IpApproval.cs#L52) |
+| L-13 | [ICommand.cs:4](../../src/dotnet/McpBridge.Application/Abstractions/ICommand.cs#L4), [IQueryHandler.cs:2](../../src/dotnet/McpBridge.Application/Abstractions/IQueryHandler.cs#L2), [EngineStreamFraming.cs:5](../../src/dotnet/McpBridge.Application/Endpoints/EnginePlugins/Ports/EngineStreamFraming.cs#L5), [IEnginePlugin.cs:7](../../src/dotnet/McpBridge.Application/Endpoints/EnginePlugins/Ports/IEnginePlugin.cs#L7), [McpMessageClassifier.cs:4](../../src/dotnet/McpBridge.Application/Messaging/Lem/MapMcpMessage/McpMessageClassifier.cs#L4), [ListPendingQuery.cs:5](../../src/dotnet/McpBridge.Application/Trust/IpApprovals/ListPending/ListPendingQuery.cs#L5), [BridgedSession.cs:6](../../src/dotnet/McpBridge.Domain/Channel/Sessions/BridgedSession.cs#L6), [DispatchPolicy.cs:1](../../src/dotnet/McpBridge.Domain/Endpoints/Availability/DispatchPolicy.cs#L1), [EngineConnection.cs:1](../../src/dotnet/McpBridge.Domain/Endpoints/EngineConnections/EngineConnection.cs#L1), [EnginePluginSpec.cs:5](../../src/dotnet/McpBridge.Domain/Endpoints/EnginePlugins/EnginePluginSpec.cs#L5), [Endpoint.cs:3](../../src/dotnet/McpBridge.Domain/Endpoints/Registry/Endpoint.cs#L3), [ChunkPlan.cs:1](../../src/dotnet/McpBridge.Domain/Messaging/Chunking/ChunkPlan.cs#L1), [LemKind.cs:1](../../src/dotnet/McpBridge.Domain/Messaging/Lem/LemKind.cs#L1), [AdminOperator.cs:3](../../src/dotnet/McpBridge.Domain/Operations/Operators/AdminOperator.cs#L3), [ApiKey.cs:5](../../src/dotnet/McpBridge.Domain/Trust/ApiKeys/ApiKey.cs#L5), [CertificateFacts.cs:1](../../src/dotnet/McpBridge.Domain/Trust/Certificates/CertificateFacts.cs#L1), [TrustLevel.cs:1](../../src/dotnet/McpBridge.Domain/Trust/Certificates/TrustLevel.cs#L1), [IpApproval.cs:5](../../src/dotnet/McpBridge.Domain/Trust/IpApprovals/IpApproval.cs#L5), [IpApprovalEvents.cs:4](../../src/dotnet/McpBridge.Domain/Trust/IpApprovals/IpApprovalEvents.cs#L4), [IpPrefix.cs:5](../../src/dotnet/McpBridge.Domain/Trust/IpApprovals/IpPrefix.cs#L5), [PendingGate.cs:1](../../src/dotnet/McpBridge.Domain/Trust/IpApprovals/PendingGate.cs#L1), [ErrorActions.cs:1](../../src/dotnet/McpBridge.SharedKernel/Errors/ErrorActions.cs#L1), [NodeId.cs:1](../../src/dotnet/McpBridge.SharedKernel/Identity/NodeId.cs#L1), [IClock.cs:2](../../src/dotnet/McpBridge.SharedKernel/Time/IClock.cs#L2) |
+| L-14 | [McpMessageClassifierTests.cs:7](../../tests/dotnet/McpBridge.Application.Tests/Messaging/Lem/McpMessageClassifierTests.cs#L7), [ApprovePrefixHandlerTests.cs:11](../../tests/dotnet/McpBridge.Application.Tests/Trust/IpApprovals/ApprovePrefixHandlerTests.cs#L11), [ChunkingTests.cs:6](../../tests/dotnet/McpBridge.Domain.Tests/Messaging/Chunking/ChunkingTests.cs#L6), [OperatorTests.cs:5](../../tests/dotnet/McpBridge.Domain.Tests/Operations/Operators/OperatorTests.cs#L5), [IpApprovalTests.cs:53](../../tests/dotnet/McpBridge.Domain.Tests/Trust/IpApprovals/IpApprovalTests.cs#L53), [EnginePluginSpecTests.cs:7](../../tests/dotnet/McpBridge.Infrastructure.Tests/Endpoints/EnginePlugins/EnginePluginSpecTests.cs#L7) |
+| C-1 | [Crc32C.cs:3](../../src/dotnet/McpBridge.Infrastructure/Integrity/Crc32C.cs#L3) |
+| C-2 | [ApprovePrefixHandler.cs:10](../../src/dotnet/McpBridge.Application/Trust/IpApprovals/ApprovePrefix/ApprovePrefixHandler.cs#L10), [DependencyInjection.cs:13](../../src/dotnet/McpBridge.Infrastructure/DependencyInjection.cs#L13), [IClock.cs:1](../../src/dotnet/McpBridge.SharedKernel/Time/IClock.cs#L1) |
+| C-3 | [CliRouter.cs:4](../../src/dotnet/McpBridge.Cli/Features/CliRouter.cs#L4), [EngineConnection.cs:9](../../src/dotnet/McpBridge.Domain/Endpoints/EngineConnections/EngineConnection.cs#L9), [EnginePluginSpec.cs:41](../../src/dotnet/McpBridge.Domain/Endpoints/EnginePlugins/EnginePluginSpec.cs#L41), [EnginePluginFactory.cs:14](../../src/dotnet/McpBridge.Infrastructure/Endpoints/EnginePlugins/EnginePluginFactory.cs#L14), [JsonHttpEnginePlugin.cs:16](../../src/dotnet/McpBridge.Infrastructure/Endpoints/EnginePlugins/JsonHttpEnginePlugin.cs#L16), [ErrorActions.cs:11](../../src/dotnet/McpBridge.SharedKernel/Errors/ErrorActions.cs#L11) |
+| C-4 | [AuditEntry.cs:3](../../src/dotnet/McpBridge.Domain/Operations/Audit/AuditEntry.cs#L3), [AdminOperator.cs:32](../../src/dotnet/McpBridge.Domain/Operations/Operators/AdminOperator.cs#L32), [ApiKey.cs:37](../../src/dotnet/McpBridge.Domain/Trust/ApiKeys/ApiKey.cs#L37) |
+| C-5 | [TrustPolicy.cs:3](../../src/dotnet/McpBridge.Domain/Trust/Certificates/TrustPolicy.cs#L3) |
+| C-6 | [EnginePluginSpec.cs:174](../../src/dotnet/McpBridge.Domain/Endpoints/EnginePlugins/EnginePluginSpec.cs#L174), [JsonHttpEnginePlugin.cs:88](../../src/dotnet/McpBridge.Infrastructure/Endpoints/EnginePlugins/JsonHttpEnginePlugin.cs#L88) |
+| C-7 | [DispatchPolicy.cs:24](../../src/dotnet/McpBridge.Domain/Endpoints/Availability/DispatchPolicy.cs#L24), [PendingGate.cs:6](../../src/dotnet/McpBridge.Domain/Trust/IpApprovals/PendingGate.cs#L6) |
+| C-8 | [IpPrefix.cs:48](../../src/dotnet/McpBridge.Domain/Trust/IpApprovals/IpPrefix.cs#L48) |
+| C-9 | [LemKind.cs:7](../../src/dotnet/McpBridge.Domain/Messaging/Lem/LemKind.cs#L7), [LogEventName.cs:3](../../src/dotnet/McpBridge.Domain/Operations/Logging/LogEventName.cs#L3), [TrustLevel.cs:31](../../src/dotnet/McpBridge.Domain/Trust/Certificates/TrustLevel.cs#L31), [ErrorActions.cs:12](../../src/dotnet/McpBridge.SharedKernel/Errors/ErrorActions.cs#L12), [NodeId.cs:10](../../src/dotnet/McpBridge.SharedKernel/Identity/NodeId.cs#L10) |
+| C-10 | [McpMessageClassifier.cs:21](../../src/dotnet/McpBridge.Application/Messaging/Lem/MapMcpMessage/McpMessageClassifier.cs#L21), [ListPendingQuery.cs:17](../../src/dotnet/McpBridge.Application/Trust/IpApprovals/ListPending/ListPendingQuery.cs#L17), [BridgedSession.cs:24](../../src/dotnet/McpBridge.Domain/Channel/Sessions/BridgedSession.cs#L24), [Endpoint.cs:24](../../src/dotnet/McpBridge.Domain/Endpoints/Registry/Endpoint.cs#L24), [Endpoint.cs:31](../../src/dotnet/McpBridge.Domain/Endpoints/Registry/Endpoint.cs#L31), [TrustPolicy.cs:71](../../src/dotnet/McpBridge.Domain/Trust/Certificates/TrustPolicy.cs#L71), [JsonHttpEnginePlugin.cs:139](../../src/dotnet/McpBridge.Infrastructure/Endpoints/EnginePlugins/JsonHttpEnginePlugin.cs#L139), [InMemoryIpApprovalRepository.cs:22](../../src/dotnet/McpBridge.Infrastructure/Trust/IpApprovals/InMemoryIpApprovalRepository.cs#L22), [AggregateRoot.cs:8](../../src/dotnet/McpBridge.SharedKernel/Primitives/AggregateRoot.cs#L8), [Entity.cs:6](../../src/dotnet/McpBridge.SharedKernel/Primitives/Entity.cs#L6), [LayerRulesTests.cs:6](../../tests/dotnet/McpBridge.Architecture.Tests/LayerRulesTests.cs#L6) |
+| C-11 | [ApprovePrefixHandlerTests.cs:12](../../tests/dotnet/McpBridge.Application.Tests/Trust/IpApprovals/ApprovePrefixHandlerTests.cs#L12) |
+| C-13 | [EngineJsonReader.cs:13](../../src/dotnet/McpBridge.Infrastructure/Endpoints/EnginePlugins/EngineJsonReader.cs#L13) |
+| C-14 | [EngineAddressPolicy.cs:14](../../src/dotnet/McpBridge.Domain/Endpoints/EngineConnections/EngineAddressPolicy.cs#L14), [IpPrefix.cs:126](../../src/dotnet/McpBridge.Domain/Trust/IpApprovals/IpPrefix.cs#L126) |
+| C-15 | [CertificatePin.cs:15](../../src/dotnet/McpBridge.Domain/Trust/Certificates/CertificatePin.cs#L15) |
+| C-16 | [Result.cs:25](../../src/dotnet/McpBridge.SharedKernel/Results/Result.cs#L25) |
+| C-17 | [JsonHttpEnginePlugin.cs:97](../../src/dotnet/McpBridge.Infrastructure/Endpoints/EnginePlugins/JsonHttpEnginePlugin.cs#L97) |
+| C-18 | [Program.cs:4](../../src/dotnet/McpBridge.Client.Host/Program.cs#L4), [Program.cs:7](../../src/dotnet/McpBridge.LocalClient.LlmEngine/Program.cs#L7) |
+| C-19 | [CliRouter.cs:3](../../src/dotnet/McpBridge.Cli/Features/CliRouter.cs#L3) |
+| C-20 | [ApprovePrefixHandler.cs:11](../../src/dotnet/McpBridge.Application/Trust/IpApprovals/ApprovePrefix/ApprovePrefixHandler.cs#L11), [Program.cs:20](../../src/dotnet/McpBridge.Bridge.Host/Program.cs#L20), [Program.cs:8](../../src/dotnet/McpBridge.LocalClient.LlmEngine/Program.cs#L8) |
+| C-21 | [Program.cs:31](../../src/dotnet/McpBridge.Bridge.Host/Program.cs#L31), [LocalUiEndpoints.cs:6](../../src/dotnet/McpBridge.Connector.Host/Features/LocalUi/LocalUiEndpoints.cs#L6) |
+| C-22 | [SqliteMigrator.cs:9](../../src/dotnet/McpBridge.Infrastructure/Persistence/Sqlite/SqliteMigrator.cs#L9) |
+| C-23 | [ApprovePrefixCommand.cs:5](../../src/dotnet/McpBridge.Application/Trust/IpApprovals/ApprovePrefix/ApprovePrefixCommand.cs#L5), [EngineJsonReader.cs:91](../../src/dotnet/McpBridge.Infrastructure/Endpoints/EnginePlugins/EngineJsonReader.cs#L91), [VectorsPresentTests.cs:3](../../tests/dotnet/McpBridge.Interop.Tests/VectorsPresentTests.cs#L3) |
+| C-24 | [Directory.Packages.props:34](../../Directory.Packages.props#L34) |
+| C-26 | [IEnginePlugin.cs:24](../../src/dotnet/McpBridge.Application/Endpoints/EnginePlugins/Ports/IEnginePlugin.cs#L24), [BridgeChannelGrpcService.cs:6](../../src/dotnet/McpBridge.Bridge.Host/Features/Channel/BridgeChannelGrpcService.cs#L6), [Program.cs:5](../../src/dotnet/McpBridge.Client.Host/Program.cs#L5), [LocalUiEndpoints.cs:7](../../src/dotnet/McpBridge.Connector.Host/Features/LocalUi/LocalUiEndpoints.cs#L7), [Program.cs:10](../../src/dotnet/McpBridge.Connector.Host/Program.cs#L10), [DispatchPolicy.cs:10](../../src/dotnet/McpBridge.Domain/Endpoints/Availability/DispatchPolicy.cs#L10), [INoiseHandshake.cs:5](../../src/dotnet/McpBridge.Infrastructure/Crypto/Noise/INoiseHandshake.cs#L5), [DependencyInjection.cs:14](../../src/dotnet/McpBridge.Infrastructure/DependencyInjection.cs#L14), [InMemoryIpApprovalRepository.cs:9](../../src/dotnet/McpBridge.Infrastructure/Trust/IpApprovals/InMemoryIpApprovalRepository.cs#L9), [Program.cs:9](../../src/dotnet/McpBridge.LocalClient.LlmEngine/Program.cs#L9) |
+| C-27 | [EnginePluginSpec.cs:66](../../src/dotnet/McpBridge.Domain/Endpoints/EnginePlugins/EnginePluginSpec.cs#L66), [EnginePluginSpec.cs:151](../../src/dotnet/McpBridge.Domain/Endpoints/EnginePlugins/EnginePluginSpec.cs#L151), [TrustPolicy.cs:13](../../src/dotnet/McpBridge.Domain/Trust/Certificates/TrustPolicy.cs#L13), [EngineJsonReader.cs:43](../../src/dotnet/McpBridge.Infrastructure/Endpoints/EnginePlugins/EngineJsonReader.cs#L43), [JsonHttpEnginePlugin.cs:25](../../src/dotnet/McpBridge.Infrastructure/Endpoints/EnginePlugins/JsonHttpEnginePlugin.cs#L25), [JsonHttpEnginePlugin.cs:116](../../src/dotnet/McpBridge.Infrastructure/Endpoints/EnginePlugins/JsonHttpEnginePlugin.cs#L116) |

@@ -1,3 +1,5 @@
+// TODO(L-1): generic folder; move to SharedKernel/Cqrs/.
+// TODO(L-13): one top-level type per file (decision D-2).
 namespace McpBridge.Application.Abstractions;
 
 

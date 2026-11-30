@@ -4,6 +4,7 @@ using McpBridge.Infrastructure.Endpoints.EnginePlugins;
 
 namespace McpBridge.Infrastructure.Tests.Endpoints.EnginePlugins;
 
+// TODO(L-14): move tests that use only Domain types to Domain.Tests.
 /// <summary>ADR 0018: a spec is data, validated fail-closed, and the factory resolves only built-in drivers.</summary>
 public class EnginePluginSpecTests
 {

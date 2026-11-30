@@ -3,6 +3,7 @@ using McpBridge.SharedKernel.Errors;
 
 namespace McpBridge.Domain.Tests.Messaging.Chunking;
 
+// TODO(L-14): split into ChunkPlanTests and LemReassemblyTests.
 public class ChunkingTests
 {
     [Fact]

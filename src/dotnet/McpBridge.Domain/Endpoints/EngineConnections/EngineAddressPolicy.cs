@@ -11,6 +11,7 @@ namespace McpBridge.Domain.Endpoints.EngineConnections;
 public static class EngineAddressPolicy
 {
     // Single metadata addresses. fd00:ec2::/32 is matched as a range below.
+    // TODO(C-14): express the address ranges with System.Net.IPNetwork; keep the shared address vectors passing.
     private static readonly IPAddress[] MetadataAddresses =
     [
         IPAddress.Parse("169.254.169.254"), IPAddress.Parse("169.254.170.2"), IPAddress.Parse("169.254.170.23"),
