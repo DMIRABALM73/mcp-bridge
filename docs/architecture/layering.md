@@ -60,7 +60,9 @@ Infrastructure has two kinds of top-level folder:
 - `<Context>/<Feature>/` for adapters that belong to one context (for example `Trust/IpApprovals/InMemoryIpApprovalRepository.cs`).
 - Technical folders for adapters shared by several contexts: `Crypto/`, `Transport/`, `Integrity/`, `Compression/`, `Persistence/Sqlite/`, `Logging/`, `Secrets/`, `Lcp/`, `Admin/`, `Protocol/Mapping/`. Inside them, a context subfolder is used when the code is context-specific (`Persistence/Sqlite/Trust/`).
 
-Hosts use `Features/<Feature>/` (for example `McpBridge.Cli/Features/Approvals/`, `McpBridge.Connector.Host/Features/LocalUi/`).
+Hosts use `Features/<Feature>/` (for example `McpBridge.Cli/Features/Approvals/`, `McpBridge.Connector.Host/Features/LocalUi/`). A host's static web files go in its `wwwroot/`.
+
+A layer project MAY keep one file at its root that only registers its services (Constitution V).
 
 ## Naming
 

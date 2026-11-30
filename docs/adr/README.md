@@ -20,3 +20,4 @@
 | [0016](0016-vendor-noise-xx-for-node-over-noble.md) | Vendor a Noise_XX_25519_ChaChaPoly_SHA256 state machine for Node, over @noble | David, 2026-11-26 |
 | [0017](0017-engine-addresses-loopback-or-private-network.md) | Engine addresses are loopback or private network by default, checked at connect time; per-connection opt-in | David, 2026-11-26 |
 | [0018](0018-engine-plugins-json-specs-and-factory.md) | Engine compatibility is a plugin: built-in drivers, JSON plugin specs, factory resolution | David, 2026-11-26 |
+| [0019](0019-modernization-is-allowed-when-traceable.md) | Modernizing code, copied code included, is allowed when each change is traceable | David, 2026-11-30 |
