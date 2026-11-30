@@ -5,8 +5,8 @@
 using System;
 using System.Diagnostics;
 
-namespace Noise;
-
+namespace Noise
+{
 	/// <summary>
 	/// HMAC-based Extract-and-Expand Key Derivation Function, defined in
 	/// <see href="https://tools.ietf.org/html/rfc5869">RFC 5869</see>.
@@ -17,8 +17,8 @@ namespace Noise;
 		private static readonly byte[] two = new byte[] { 2 };
 		private static readonly byte[] three = new byte[] { 3 };
 
-		private readonly HashType inner = new();
-		private readonly HashType outer = new();
+		private readonly HashType inner = new HashType();
+		private readonly HashType outer = new HashType();
 		private bool disposed;
 
 		/// <summary>
@@ -40,7 +40,7 @@ namespace Noise;
 			Span<byte> tempKey = stackalloc byte[hashLen];
 			HmacHash(chainingKey, tempKey, inputKeyMaterial);
 
-			var output1 = output[..hashLen];
+			var output1 = output.Slice(0, hashLen);
 			HmacHash(tempKey, output1, one);
 
 			var output2 = output.Slice(hashLen, hashLen);
@@ -66,7 +66,7 @@ namespace Noise;
 			Span<byte> tempKey = stackalloc byte[hashLen];
 			HmacHash(chainingKey, tempKey, inputKeyMaterial);
 
-			var output1 = output[..hashLen];
+			var output1 = output.Slice(0, hashLen);
 			HmacHash(tempKey, output1, one);
 
 			var output2 = output.Slice(hashLen, hashLen);
@@ -119,3 +119,4 @@ namespace Noise;
 			}
 		}
 	}
+}

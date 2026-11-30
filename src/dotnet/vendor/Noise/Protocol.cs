@@ -2,12 +2,15 @@
 // Changes: none apart from this header.
 // Copied into this repository because the upstream library is outdated (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
 
+using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Reflection;
 using System.Text;
 
-namespace Noise;
-
+namespace Noise
+{
 	/// <summary>
 	/// A concrete Noise protocol (e.g. Noise_XX_25519_AESGCM_SHA256 or Noise_IK_25519_ChaChaPoly_BLAKE2b).
 	/// </summary>
@@ -110,7 +113,7 @@ namespace Noise;
 		internal byte[] Name { get; }
 
 		/// <summary>
-		/// Creates an initial <see cref="IHandshakeState"/>.
+		/// Creates an initial <see cref="HandshakeState"/>.
 		/// </summary>
 		/// <param name="initiator">A boolean indicating the initiator or responder role.</param>
 		/// <param name="prologue">
@@ -125,15 +128,15 @@ namespace Noise;
 		/// Thrown if any of the following conditions is satisfied:
 		/// <para>- <paramref name="s"/> is not a valid DH private key.</para>
 		/// <para>- <paramref name="rs"/> is not a valid DH public key.</para>
-		/// <para>- <see cref="HandshakePattern"/> requires the <see cref="IHandshakeState"/> 
+		/// <para>- <see cref="HandshakePattern"/> requires the <see cref="HandshakeState"/>
 		/// to be initialized with local and/or remote static key,
 		/// but <paramref name="s"/> and/or <paramref name="rs"/> is null.</para>
 		/// <para>- One or more pre-shared keys are not 32 bytes in length.</para>
 		/// <para>- Number of pre-shared keys does not match the number of PSK modifiers.</para>
 		/// <para>- Fallback modifier is present (fallback can only be applied by calling
-		/// the <see cref="IHandshakeState.Fallback"/> method on existing handshake state).</para>
+		/// the <see cref="HandshakeState.Fallback"/> method on existing handshake state).</para>
 		/// </exception>
-		public IHandshakeState Create(
+		public HandshakeState Create(
 			bool initiator,
 			ReadOnlySpan<byte> prologue = default,
 			byte[] s = default,
@@ -184,11 +187,11 @@ namespace Noise;
 		}
 
 		/// <summary>
-		/// Creates an initial <see cref="IHandshakeState"/>.
+		/// Creates an initial <see cref="HandshakeState"/>.
 		/// </summary>
 		/// <param name="config">
 		/// A set of parameters used to instantiate an
-		/// initial <see cref="IHandshakeState"/>.
+		/// initial <see cref="HandshakeState"/>.
 		/// </param>
 		/// <returns>The initial handshake state.</returns>
 		/// <exception cref="ArgumentNullException">
@@ -198,14 +201,14 @@ namespace Noise;
 		/// Thrown if any of the following conditions is satisfied:
 		/// <para>- <paramref name="config"/> does not contain a valid DH private key.</para>
 		/// <para>- <paramref name="config"/> does not contain a valid DH public key.</para>
-		/// <para>- <see cref="HandshakePattern"/> requires the <see cref="IHandshakeState"/> 
+		/// <para>- <see cref="HandshakePattern"/> requires the <see cref="HandshakeState"/>
 		/// to be initialized with local and/or remote static key,
 		/// but <see cref="ProtocolConfig.LocalStatic"/> and/or
 		/// <see cref="ProtocolConfig.RemoteStatic"/> is null.</para>
 		/// <para>- One or more pre-shared keys are not 32 bytes in length.</para>
 		/// <para>- Number of pre-shared keys does not match the number of PSK modifiers.</para>
 		/// </exception>
-		public IHandshakeState Create(ProtocolConfig config)
+		public HandshakeState Create(ProtocolConfig config)
 		{
 			Exceptions.ThrowIfNull(config, nameof(config));
 
@@ -239,10 +242,10 @@ namespace Noise;
 			}
 
 			var next = splitter.Next();
-			var pattern = next.Length > 1 && Char.IsUpper(next[1]) ? next[..2] : next[..1];
+			var pattern = next.Length > 1 && Char.IsUpper(next[1]) ? next.Slice(0, 2) : next.Slice(0, 1);
 
 			var handshakePattern = ParseHandshakePattern(pattern);
-			var modifiers = ParseModifiers(next[pattern.Length..]);
+			var modifiers = ParseModifiers(next.Slice(pattern.Length));
 
 			var dh = DhFunction.Parse(splitter.Next());
 			Debug.Assert(dh == DhFunction.Curve25519);
@@ -327,7 +330,7 @@ namespace Noise;
 			{
 				var separator = String.Empty;
 
-				foreach (PatternModifiers modifier in Enum.GetValues<PatternModifiers>())
+				foreach (PatternModifiers modifier in Enum.GetValues(typeof(PatternModifiers)))
 				{
 					if ((Modifiers & modifier) != PatternModifiers.None)
 					{
@@ -352,4 +355,36 @@ namespace Noise;
 			return Encoding.ASCII.GetBytes(protocolName.ToString());
 		}
 
+		private ref struct StringSplitter
+		{
+			private ReadOnlySpan<char> s;
+			private char separator;
+
+			public StringSplitter(ReadOnlySpan<char> s, char separator)
+			{
+				this.s = s;
+				this.separator = separator;
+			}
+
+			public ReadOnlySpan<char> Next()
+			{
+				int index = s.IndexOf(separator);
+
+				if (index > 0)
+				{
+					var next = s.Slice(0, index);
+					s = s.Slice(index + 1);
+
+					return next;
+				}
+				else
+				{
+					var next = s;
+					s = ReadOnlySpan<char>.Empty;
+
+					return next;
+				}
+			}
 		}
+	}
+}

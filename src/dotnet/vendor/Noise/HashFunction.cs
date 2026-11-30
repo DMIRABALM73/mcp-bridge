@@ -2,8 +2,10 @@
 // Changes: none apart from this header.
 // Copied into this repository because the upstream library is outdated (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
 
-namespace Noise;
+using System;
 
+namespace Noise
+{
 	/// <summary>
 	/// Constants representing the available hash functions.
 	/// </summary>
@@ -12,22 +14,22 @@ namespace Noise;
 		/// <summary>
 		/// SHA-256 from <see href="https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf">FIPS 180-4</see>.
 		/// </summary>
-		public static readonly HashFunction Sha256 = new("SHA256");
+		public static readonly HashFunction Sha256 = new HashFunction("SHA256");
 
 		/// <summary>
 		/// SHA-512 from <see href="https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf">FIPS 180-4</see>.
 		/// </summary>
-		public static readonly HashFunction Sha512 = new("SHA512");
+		public static readonly HashFunction Sha512 = new HashFunction("SHA512");
 
 		/// <summary>
 		/// BLAKE2s from <see href="https://tools.ietf.org/html/rfc7693">RFC 7693</see>.
 		/// </summary>
-		public static readonly HashFunction Blake2s = new("BLAKE2s");
+		public static readonly HashFunction Blake2s = new HashFunction("BLAKE2s");
 
 		/// <summary>
 		/// BLAKE2b from <see href="https://tools.ietf.org/html/rfc7693">RFC 7693</see>.
 		/// </summary>
-		public static readonly HashFunction Blake2b = new("BLAKE2b");
+		public static readonly HashFunction Blake2b = new HashFunction("BLAKE2b");
 
 		private readonly string name;
 
@@ -51,3 +53,4 @@ namespace Noise;
 			}
 		}
 	}
+}

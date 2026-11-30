@@ -1,14 +1,14 @@
-// Origin: https://github.com/Metalnem/noise, commit ec4a88d. MIT, Copyright (c) 2018 Nemanja Mijailovic (see ../LICENSE).
+﻿// Origin: https://github.com/Metalnem/noise, commit ec4a88d. MIT, Copyright (c) 2018 Nemanja Mijailovic (see ../LICENSE).
 // Changes: none apart from this header.
 // Copied into this repository because the upstream library is outdated (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
 
-using System.Runtime.CompilerServices;
+using System;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 
-namespace Noise;
-
-	internal static partial class Libsodium
+namespace Noise
+{
+	internal static class Libsodium
 	{
 		private const string Name = "libsodium";
 
@@ -27,17 +27,14 @@ namespace Noise;
 			IsAes256GcmAvailable = crypto_aead_aes256gcm_is_available() == 1;
 		}
 
-		[LibraryImport(Name)]
-		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		private static partial int sodium_init();
+		[DllImport(Name, CallingConvention = CallingConvention.Cdecl)]
+		private static extern int sodium_init();
 
-		[LibraryImport(Name)]
-		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		private static partial int crypto_aead_aes256gcm_is_available();
+		[DllImport(Name, CallingConvention = CallingConvention.Cdecl)]
+		private static extern int crypto_aead_aes256gcm_is_available();
 
-		[LibraryImport(Name)]
-		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		public static partial int crypto_aead_aes256gcm_encrypt(
+		[DllImport(Name, CallingConvention = CallingConvention.Cdecl)]
+		public static extern int crypto_aead_aes256gcm_encrypt(
 			ref byte c,
 			out long clen_p,
 			ref byte m,
@@ -49,9 +46,8 @@ namespace Noise;
 			ref byte k
 		);
 
-		[LibraryImport(Name)]
-		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		public static partial int crypto_aead_aes256gcm_decrypt(
+		[DllImport(Name, CallingConvention = CallingConvention.Cdecl)]
+		public static extern int crypto_aead_aes256gcm_decrypt(
 			ref byte m,
 			out long mlen_p,
 			IntPtr nsec,
@@ -63,9 +59,8 @@ namespace Noise;
 			ref byte k
 		);
 
-		[LibraryImport(Name)]
-		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		public static partial int crypto_aead_chacha20poly1305_ietf_encrypt(
+		[DllImport(Name, CallingConvention = CallingConvention.Cdecl)]
+		public static extern int crypto_aead_chacha20poly1305_ietf_encrypt(
 			ref byte c,
 			out long clen_p,
 			ref byte m,
@@ -77,9 +72,8 @@ namespace Noise;
 			ref byte k
 		);
 
-		[LibraryImport(Name)]
-		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		public static partial int crypto_aead_chacha20poly1305_ietf_decrypt(
+		[DllImport(Name, CallingConvention = CallingConvention.Cdecl)]
+		public static extern int crypto_aead_chacha20poly1305_ietf_decrypt(
 			ref byte m,
 			out long mlen_p,
 			IntPtr nsec,
@@ -91,85 +85,75 @@ namespace Noise;
 			ref byte k
 		);
 
-		[LibraryImport(Name)]
-		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		public static partial int crypto_scalarmult_curve25519_base(
-			[Out] byte[] q,
-			[In] byte[] n
+		[DllImport(Name, CallingConvention = CallingConvention.Cdecl)]
+		public static extern int crypto_scalarmult_curve25519_base(
+			byte[] q,
+			byte[] n
 		);
 
-		[LibraryImport(Name)]
-		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		public static partial int crypto_scalarmult_curve25519(
+		[DllImport(Name, CallingConvention = CallingConvention.Cdecl)]
+		public static extern int crypto_scalarmult_curve25519(
 			ref byte q,
 			ref byte n,
 			ref byte p
 		);
 
-		[LibraryImport(Name)]
-		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		public static partial int crypto_hash_sha256_init(
+		[DllImport(Name, CallingConvention = CallingConvention.Cdecl)]
+		public static extern int crypto_hash_sha256_init(
 			IntPtr state
 		);
 
-		[LibraryImport(Name)]
-		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		public static partial int crypto_hash_sha256_update(
+		[DllImport(Name, CallingConvention = CallingConvention.Cdecl)]
+		public static extern int crypto_hash_sha256_update(
 			IntPtr state,
 			ref byte @in,
 			ulong inlen
 		);
 
-		[LibraryImport(Name)]
-		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		public static partial int crypto_hash_sha256_final(
+		[DllImport(Name, CallingConvention = CallingConvention.Cdecl)]
+		public static extern int crypto_hash_sha256_final(
 			IntPtr state,
 			ref byte @out
 		);
 
-		[LibraryImport(Name)]
-		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		public static partial int crypto_hash_sha512_init(
+		[DllImport(Name, CallingConvention = CallingConvention.Cdecl)]
+		public static extern int crypto_hash_sha512_init(
 			IntPtr state
 		);
 
-		[LibraryImport(Name)]
-		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		public static partial int crypto_hash_sha512_update(
+		[DllImport(Name, CallingConvention = CallingConvention.Cdecl)]
+		public static extern int crypto_hash_sha512_update(
 			IntPtr state,
 			ref byte @in,
 			ulong inlen
 		);
 
-		[LibraryImport(Name)]
-		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		public static partial int crypto_hash_sha512_final(
+		[DllImport(Name, CallingConvention = CallingConvention.Cdecl)]
+		public static extern int crypto_hash_sha512_final(
 			IntPtr state,
 			ref byte @out
 		);
 
-		[LibraryImport(Name)]
-		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		public static partial int crypto_generichash_blake2b_init(
+		[DllImport(Name, CallingConvention = CallingConvention.Cdecl)]
+		public static extern int crypto_generichash_blake2b_init(
 			IntPtr state,
-			[In] byte[] key,
+			byte[] key,
 			UIntPtr keylen,
 			UIntPtr outlen
 		);
 
-		[LibraryImport(Name)]
-		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		public static partial int crypto_generichash_blake2b_update(
+		[DllImport(Name, CallingConvention = CallingConvention.Cdecl)]
+		public static extern int crypto_generichash_blake2b_update(
 			IntPtr state,
 			ref byte @in,
 			ulong inlen
 		);
 
-		[LibraryImport(Name)]
-		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		public static partial int crypto_generichash_blake2b_final(
+		[DllImport(Name, CallingConvention = CallingConvention.Cdecl)]
+		public static extern int crypto_generichash_blake2b_final(
 			IntPtr state,
 			ref byte @out,
 			UIntPtr outlen
 		);
 	}
+}

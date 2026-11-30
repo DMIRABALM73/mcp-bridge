@@ -2,11 +2,12 @@
 // Changes: none apart from this header.
 // Copied into this repository because the upstream library is outdated (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
 
+using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace Noise;
-
+namespace Noise
+{
 	/// <summary>
 	/// SHA-512 from <see href="https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.180-4.pdf">FIPS 180-4</see>.
 	/// </summary>
@@ -30,11 +31,11 @@ namespace Noise;
 		{
 			if (!data.IsEmpty)
 			{
-				Exceptions.ThrowIfFailure(Libsodium.crypto_hash_sha512_update(
+				Libsodium.crypto_hash_sha512_update(
 					state,
 					ref MemoryMarshal.GetReference(data),
 					(ulong)data.Length
-				), "SHA-512 update");
+				);
 			}
 		}
 
@@ -42,17 +43,17 @@ namespace Noise;
 		{
 			Debug.Assert(hash.Length == HashLen);
 
-			Exceptions.ThrowIfFailure(Libsodium.crypto_hash_sha512_final(
+			Libsodium.crypto_hash_sha512_final(
 				state,
 				ref MemoryMarshal.GetReference(hash)
-			), "SHA-512 finalization");
+			);
 
 			Reset();
 		}
 
 		private void Reset()
 		{
-			Exceptions.ThrowIfFailure(Libsodium.crypto_hash_sha512_init(state), "SHA-512 initialization");
+			Libsodium.crypto_hash_sha512_init(state);
 		}
 
 		public void Dispose()
@@ -64,3 +65,4 @@ namespace Noise;
 			}
 		}
 	}
+}

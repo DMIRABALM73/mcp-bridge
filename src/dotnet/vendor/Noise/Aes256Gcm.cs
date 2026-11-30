@@ -1,4 +1,4 @@
-// Origin: https://github.com/Metalnem/noise, commit ec4a88d. MIT, Copyright (c) 2018 Nemanja Mijailovic (see ../LICENSE).
+﻿// Origin: https://github.com/Metalnem/noise, commit ec4a88d. MIT, Copyright (c) 2018 Nemanja Mijailovic (see ../LICENSE).
 // Changes: none apart from this header.
 // Copied into this repository because the upstream library is outdated (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
 
@@ -8,8 +8,8 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 
-namespace Noise;
-
+namespace Noise
+{
 	/// <summary>
 	/// AES256 with GCM from NIST Special Publication
 	/// <see href="https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-38d.pdf">800-38D</see>
@@ -17,7 +17,7 @@ namespace Noise;
 	/// The 96-bit nonce is formed by encoding 32 bits
 	/// of zeros followed by big-endian encoding of n.
 	/// </summary>
-	internal sealed class Aes256Gcm : ICipher
+	internal sealed class Aes256Gcm : Cipher
 	{
 		public Aes256Gcm()
 		{
@@ -33,7 +33,7 @@ namespace Noise;
 			Debug.Assert(ciphertext.Length >= plaintext.Length + Aead.TagSize);
 
 			Span<byte> nonce = stackalloc byte[Aead.NonceSize];
-			BinaryPrimitives.WriteUInt64BigEndian(nonce[4..], n);
+			BinaryPrimitives.WriteUInt64BigEndian(nonce.Slice(4), n);
 
 			int result = Libsodium.crypto_aead_aes256gcm_encrypt(
 				ref MemoryMarshal.GetReference(ciphertext),
@@ -63,7 +63,7 @@ namespace Noise;
 			Debug.Assert(plaintext.Length >= ciphertext.Length - Aead.TagSize);
 
 			Span<byte> nonce = stackalloc byte[Aead.NonceSize];
-			BinaryPrimitives.WriteUInt64BigEndian(nonce[4..], n);
+			BinaryPrimitives.WriteUInt64BigEndian(nonce.Slice(4), n);
 
 			int result = Libsodium.crypto_aead_aes256gcm_decrypt(
 				ref MemoryMarshal.GetReference(plaintext),
@@ -86,3 +86,4 @@ namespace Noise;
 			return (int)length;
 		}
 	}
+}

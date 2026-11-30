@@ -2,8 +2,8 @@
 // Changes: none apart from this header.
 // Copied into this repository because the upstream library is outdated (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
 
-namespace Noise;
-
+namespace Noise
+{
 	/// <summary>
 	/// AEAD constants.
 	/// </summary>
@@ -24,3 +24,4 @@ namespace Noise;
 		/// </summary>
 		public const int TagSize = 16;
 	}
+}

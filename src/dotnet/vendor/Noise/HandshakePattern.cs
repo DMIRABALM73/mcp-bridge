@@ -7,8 +7,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 
-namespace Noise;
-
+namespace Noise
+{
 	/// <summary>
 	/// A <see href="https://noiseprotocol.org/noise.html#handshake-patterns">handshake pattern</see>
 	/// consists of a pre-message pattern for the initiator, a pre-message pattern for the responder,
@@ -22,7 +22,7 @@ namespace Noise;
 		/// <para>- ...</para>
 		/// <para>- → e, es</para>
 		/// </summary>
-		public static readonly HandshakePattern N = new(
+		public static readonly HandshakePattern N = new HandshakePattern(
 			nameof(N),
 			PreMessagePattern.Empty,
 			PreMessagePattern.S,
@@ -36,7 +36,7 @@ namespace Noise;
 		/// <para>- ...</para>
 		/// <para>- → e, es, ss</para>
 		/// </summary>
-		public static readonly HandshakePattern K = new(
+		public static readonly HandshakePattern K = new HandshakePattern(
 			nameof(K),
 			PreMessagePattern.S,
 			PreMessagePattern.S,
@@ -49,7 +49,7 @@ namespace Noise;
 		/// <para>- ...</para>
 		/// <para>- → e, es, s, ss</para>
 		/// </summary>
-		public static readonly HandshakePattern X = new(
+		public static readonly HandshakePattern X = new HandshakePattern(
 			nameof(X),
 			PreMessagePattern.Empty,
 			PreMessagePattern.S,
@@ -61,7 +61,7 @@ namespace Noise;
 		/// <para>- → e</para>
 		/// <para>- ← e, ee</para>
 		/// </summary>
-		public static readonly HandshakePattern NN = new(
+		public static readonly HandshakePattern NN = new HandshakePattern(
 			nameof(NN),
 			PreMessagePattern.Empty,
 			PreMessagePattern.Empty,
@@ -76,7 +76,7 @@ namespace Noise;
 		/// <para>- → e, es</para>
 		/// <para>- ← e, ee</para>
 		/// </summary>
-		public static readonly HandshakePattern NK = new(
+		public static readonly HandshakePattern NK = new HandshakePattern(
 			nameof(NK),
 			PreMessagePattern.Empty,
 			PreMessagePattern.S,
@@ -89,7 +89,7 @@ namespace Noise;
 		/// <para>- → e</para>
 		/// <para>- ← e, ee, s, es</para>
 		/// </summary>
-		public static readonly HandshakePattern NX = new(
+		public static readonly HandshakePattern NX = new HandshakePattern(
 			nameof(NX),
 			PreMessagePattern.Empty,
 			PreMessagePattern.Empty,
@@ -103,7 +103,7 @@ namespace Noise;
 		/// <para>- ← e, ee</para>
 		/// <para>- → s, se</para>
 		/// </summary>
-		public static readonly HandshakePattern XN = new(
+		public static readonly HandshakePattern XN = new HandshakePattern(
 			nameof(XN),
 			PreMessagePattern.Empty,
 			PreMessagePattern.Empty,
@@ -120,7 +120,7 @@ namespace Noise;
 		/// <para>- ← e, ee</para>
 		/// <para>- → s, se</para>
 		/// </summary>
-		public static readonly HandshakePattern XK = new(
+		public static readonly HandshakePattern XK = new HandshakePattern(
 			nameof(XK),
 			PreMessagePattern.Empty,
 			PreMessagePattern.S,
@@ -135,7 +135,7 @@ namespace Noise;
 		/// <para>- ← e, ee, s, es</para>
 		/// <para>- → s, se</para>
 		/// </summary>
-		public static readonly HandshakePattern XX = new(
+		public static readonly HandshakePattern XX = new HandshakePattern(
 			nameof(XX),
 			PreMessagePattern.Empty,
 			PreMessagePattern.Empty,
@@ -151,7 +151,7 @@ namespace Noise;
 		/// <para>- → e</para>
 		/// <para>- ← e, ee, se</para>
 		/// </summary>
-		public static readonly HandshakePattern KN = new(
+		public static readonly HandshakePattern KN = new HandshakePattern(
 			nameof(KN),
 			PreMessagePattern.S,
 			PreMessagePattern.Empty,
@@ -167,7 +167,7 @@ namespace Noise;
 		/// <para>- → e, es, ss</para>
 		/// <para>- ← e, ee, se</para>
 		/// </summary>
-		public static readonly HandshakePattern KK = new(
+		public static readonly HandshakePattern KK = new HandshakePattern(
 			nameof(KK),
 			PreMessagePattern.S,
 			PreMessagePattern.S,
@@ -182,7 +182,7 @@ namespace Noise;
 		/// <para>- → e</para>
 		/// <para>- ← e, ee, se, s, es</para>
 		/// </summary>
-		public static readonly HandshakePattern KX = new(
+		public static readonly HandshakePattern KX = new HandshakePattern(
 			nameof(KX),
 			PreMessagePattern.S,
 			PreMessagePattern.Empty,
@@ -195,7 +195,7 @@ namespace Noise;
 		/// <para>- → e, s</para>
 		/// <para>- ← e, ee, se</para>
 		/// </summary>
-		public static readonly HandshakePattern IN = new(
+		public static readonly HandshakePattern IN = new HandshakePattern(
 			nameof(IN),
 			PreMessagePattern.Empty,
 			PreMessagePattern.Empty,
@@ -210,7 +210,7 @@ namespace Noise;
 		/// <para>- → e, es, s, ss</para>
 		/// <para>- ← e, ee, se</para>
 		/// </summary>
-		public static readonly HandshakePattern IK = new(
+		public static readonly HandshakePattern IK = new HandshakePattern(
 			nameof(IK),
 			PreMessagePattern.Empty,
 			PreMessagePattern.S,
@@ -223,7 +223,7 @@ namespace Noise;
 		/// <para>- → e, s</para>
 		/// <para>- ← e, ee, se, s, es</para>
 		/// </summary>
-		public static readonly HandshakePattern IX = new(
+		public static readonly HandshakePattern IX = new HandshakePattern(
 			nameof(IX),
 			PreMessagePattern.Empty,
 			PreMessagePattern.Empty,
@@ -295,3 +295,4 @@ namespace Noise;
 			return preMessage.Tokens.Contains(Token.S);
 		}
 	}
+}

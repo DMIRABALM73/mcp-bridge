@@ -2,13 +2,13 @@
 // Changes: none apart from this header.
 // Copied into this repository because the upstream library is outdated (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
 
-using System.Security.Cryptography;
+using System;
 
-namespace Noise.Tests;
-
-	internal sealed class FixedKeyDh : Dh
+namespace Noise.Tests
+{
+	internal class FixedKeyDh : Dh
 	{
-		private static readonly Curve25519 dh = new();
+		private static readonly Curve25519 dh = new Curve25519();
 		private readonly byte[] privateKey;
 
 		public FixedKeyDh()
@@ -25,10 +25,7 @@ namespace Noise.Tests;
 		public KeyPair GenerateKeyPair()
 		{
 			var publicKey = new byte[DhLen];
-			if (Libsodium.crypto_scalarmult_curve25519_base(publicKey, privateKey) != 0)
-			{
-				throw new CryptographicException("Curve25519 public key generation failed.");
-			}
+			Libsodium.crypto_scalarmult_curve25519_base(publicKey, privateKey);
 
 			return new KeyPair(privateKey, publicKey);
 		}
@@ -43,4 +40,4 @@ namespace Noise.Tests;
 			dh.Dh(keyPair, publicKey, sharedKey);
 		}
 	}
-
+}

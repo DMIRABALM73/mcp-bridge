@@ -2,10 +2,12 @@
 // Changes: none apart from this header.
 // Copied into this repository because the upstream library is outdated (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
 
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 
-namespace Noise;
-
+namespace Noise
+{
 	/// <summary>
 	/// A message pattern is some sequence of tokens from
 	/// the set ("e", "s", "ee", "es", "se", "ss", "psk").
@@ -97,3 +99,4 @@ namespace Noise;
 			yield return element;
 		}
 	}
+}

@@ -2,10 +2,13 @@
 // Changes: none apart from this header.
 // Copied into this repository because the upstream library is outdated (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
 
+using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 
-namespace Noise;
-
+namespace Noise
+{
 	/// <summary>
 	/// A <see href="https://noiseprotocol.org/noise.html#the-handshakestate-object">HandshakeState</see>
 	/// object contains a <see href="https://noiseprotocol.org/noise.html#the-symmetricstate-object">SymmetricState</see>
@@ -13,8 +16,109 @@ namespace Noise;
 	/// a boolean indicating the initiator or responder role, and
 	/// the remaining portion of the handshake pattern.
 	/// </summary>
-	internal sealed class HandshakeState<CipherType, DhType, HashType> : IHandshakeState
-		where CipherType : ICipher, new()
+	public interface HandshakeState : IDisposable
+	{
+		/// <summary>
+		/// The remote party's static public key.
+		/// </summary>
+		/// <exception cref="ObjectDisposedException">
+		/// Thrown if the current instance has already been disposed.
+		/// </exception>
+		ReadOnlySpan<byte> RemoteStaticPublicKey { get; }
+
+		/// <summary>
+		/// Converts an Alice-initiated pattern to a Bob-initiated pattern.
+		/// The only fallback pattern currently supported is XXfallback.
+		/// PSK modifiers are currently not supported with fallback protocols.
+		/// </summary>
+		/// <param name="protocol">A concrete Noise protocol (e.g. Noise_XXfallback_25519_AESGCM_BLAKE2b).</param>
+		/// <param name="config">A set of parameters used to instantiate a <see cref="HandshakeState"/>.</param>
+		/// <exception cref="ObjectDisposedException">
+		/// Thrown if the current instance has already been disposed.
+		/// </exception>
+		/// <exception cref="ArgumentNullException">
+		/// Thrown if either <paramref name="protocol"/> or <paramref name="config"/> is null.
+		/// </exception>
+		/// <exception cref="ArgumentException">
+		/// Thrown if <paramref name="protocol"/> is not XXfallback,
+		/// or if the provided local static private key is empty.
+		/// </exception>
+		/// <exception cref="InvalidOperationException">
+		/// Throw if the initial handshake pattern is Bob-initiated, or if this
+		/// method was not called immediately after the first handshake message.
+		/// </exception>
+		void Fallback(Protocol protocol, ProtocolConfig config);
+
+		/// <summary>
+		/// Performs the next step of the handshake,
+		/// encrypts the <paramref name="payload"/>,
+		/// and writes the result into <paramref name="messageBuffer"/>.
+		/// The result is undefined if the <paramref name="payload"/>
+		/// and <paramref name="messageBuffer"/> overlap.
+		/// </summary>
+		/// <param name="payload">The payload to encrypt.</param>
+		/// <param name="messageBuffer">The buffer for the encrypted message.</param>
+		/// <returns>
+		/// The tuple containing the ciphertext size in bytes,
+		/// the handshake hash, and the <see cref="Transport"/>
+		/// object for encrypting transport messages. If the
+		/// handshake is still in progress, the handshake hash
+		/// and the transport will both be null.
+		/// </returns>
+		/// <exception cref="ObjectDisposedException">
+		/// Thrown if the current instance has already been disposed.
+		/// </exception>
+		/// <exception cref="InvalidOperationException">
+		/// Thrown if the call to <see cref="ReadMessage"/> was expected
+		/// or the handshake has already been completed.
+		/// </exception>
+		/// <exception cref="ArgumentException">
+		/// Thrown if the output was greater than <see cref="Protocol.MaxMessageLength"/>
+		/// bytes in length, or if the output buffer did not have enough space to hold the ciphertext.
+		/// </exception>
+		(int BytesWritten, byte[] HandshakeHash, Transport Transport) WriteMessage(
+			ReadOnlySpan<byte> payload,
+			Span<byte> messageBuffer
+		);
+
+		/// <summary>
+		/// Performs the next step of the handshake,
+		/// decrypts the <paramref name="message"/>,
+		/// and writes the result into <paramref name="payloadBuffer"/>.
+		/// The result is undefined if the <paramref name="message"/>
+		/// and <paramref name="payloadBuffer"/> overlap.
+		/// </summary>
+		/// <param name="message">The message to decrypt.</param>
+		/// <param name="payloadBuffer">The buffer for the decrypted payload.</param>
+		/// <returns>
+		/// The tuple containing the plaintext size in bytes,
+		/// the handshake hash, and the <see cref="Transport"/>
+		/// object for encrypting transport messages. If the
+		/// handshake is still in progress, the handshake hash
+		/// and the transport will both be null.
+		/// </returns>
+		/// <exception cref="ObjectDisposedException">
+		/// Thrown if the current instance has already been disposed.
+		/// </exception>
+		/// <exception cref="InvalidOperationException">
+		/// Thrown if the call to <see cref="WriteMessage"/> was expected
+		/// or the handshake has already been completed.
+		/// </exception>
+		/// <exception cref="ArgumentException">
+		/// Thrown if the message was greater than <see cref="Protocol.MaxMessageLength"/>
+		/// bytes in length, or if the output buffer did not have enough space to hold the plaintext.
+		/// </exception>
+		/// <exception cref="System.Security.Cryptography.CryptographicException">
+		/// Thrown if the decryption of the message has failed.
+		/// </exception>
+		(int BytesRead, byte[] HandshakeHash, Transport Transport) ReadMessage(
+			ReadOnlySpan<byte> message,
+			Span<byte> payloadBuffer
+		);
+	}
+
+	internal sealed class HandshakeState<CipherType, DhType, HashType> : HandshakeState
+		where CipherType : Cipher, new()
 		where DhType : Dh, new()
 		where HashType : Hash, new()
 	{
@@ -30,8 +134,8 @@ namespace Noise;
 		private byte[] rs;
 		private bool isPsk;
 		private bool isOneWay;
-		private readonly Queue<MessagePattern> messagePatterns = new();
-		private readonly Queue<byte[]> psks = new();
+		private readonly Queue<MessagePattern> messagePatterns = new Queue<MessagePattern>();
+		private readonly Queue<byte[]> psks = new Queue<byte[]>();
 		private bool disposed;
 
 		public HandshakeState(
@@ -252,7 +356,7 @@ namespace Noise;
 			}
 		}
 
-		public (int, byte[], ITransport) WriteMessage(ReadOnlySpan<byte> payload, Span<byte> messageBuffer)
+		public (int, byte[], Transport) WriteMessage(ReadOnlySpan<byte> payload, Span<byte> messageBuffer)
 		{
 			ThrowIfDisposed();
 
@@ -302,7 +406,7 @@ namespace Noise;
 			Debug.Assert(ciphertextSize == size);
 
 			byte[] handshakeHash = null;
-			ITransport transport = null;
+			Transport transport = null;
 
 			if (messagePatterns.Count == 0)
 			{
@@ -326,7 +430,7 @@ namespace Noise;
 				state.MixKey(e.PublicKey);
 			}
 
-			return buffer[e.PublicKey.Length..];
+			return buffer.Slice(e.PublicKey.Length);
 		}
 
 		private Span<byte> WriteS(Span<byte> buffer)
@@ -334,10 +438,10 @@ namespace Noise;
 			Debug.Assert(s != null);
 
 			var bytesWritten = state.EncryptAndHash(s.PublicKey, buffer);
-			return buffer[bytesWritten..];
+			return buffer.Slice(bytesWritten);
 		}
 
-		public (int, byte[], ITransport) ReadMessage(ReadOnlySpan<byte> message, Span<byte> payloadBuffer)
+		public (int, byte[], Transport) ReadMessage(ReadOnlySpan<byte> message, Span<byte> payloadBuffer)
 		{
 			ThrowIfDisposed();
 
@@ -370,6 +474,7 @@ namespace Noise;
 			}
 
 			var next = messagePatterns.Dequeue();
+			var messageLength = message.Length;
 
 			foreach (var token in next.Tokens)
 			{
@@ -389,7 +494,7 @@ namespace Noise;
 			Debug.Assert(bytesRead == plaintextSize);
 
 			byte[] handshakeHash = null;
-			ITransport transport = null;
+			Transport transport = null;
 
 			if (messagePatterns.Count == 0)
 			{
@@ -404,7 +509,7 @@ namespace Noise;
 		{
 			Debug.Assert(re == null);
 
-			re = buffer[..dh.DhLen].ToArray();
+			re = buffer.Slice(0, dh.DhLen).ToArray();
 			state.MixHash(re);
 
 			if (isPsk)
@@ -412,7 +517,7 @@ namespace Noise;
 				state.MixKey(re);
 			}
 
-			return buffer[re.Length..];
+			return buffer.Slice(re.Length);
 		}
 
 		private ReadOnlySpan<byte> ReadS(ReadOnlySpan<byte> message)
@@ -420,12 +525,12 @@ namespace Noise;
 			Debug.Assert(rs == null);
 
 			var length = state.HasKey() ? dh.DhLen + Aead.TagSize : dh.DhLen;
-			var temp = message[..length];
+			var temp = message.Slice(0, length);
 
 			rs = new byte[dh.DhLen];
 			state.DecryptAndHash(temp, rs);
 
-			return message[length..];
+			return message.Slice(length);
 		}
 
 		private void ProcessES()
@@ -459,7 +564,7 @@ namespace Noise;
 			Utilities.ZeroMemory(psk);
 		}
 
-		private (byte[], ITransport) Split()
+		private (byte[], Transport) Split()
 		{
 			var (c1, c2) = state.Split();
 
@@ -503,8 +608,7 @@ namespace Noise;
 
 		private void ThrowIfDisposed()
 		{
-			Exceptions.ThrowIfDisposed(disposed,
-                              nameof(HandshakeState<CipherType, DhType, HashType>));
+			Exceptions.ThrowIfDisposed(disposed, nameof(HandshakeState<CipherType, DhType, HashType>));
 		}
 
 		public void Dispose()
@@ -515,4 +619,11 @@ namespace Noise;
 				disposed = true;
 			}
 		}
+
+		private enum Role
+		{
+			Alice,
+			Bob
+		}
 	}
+}

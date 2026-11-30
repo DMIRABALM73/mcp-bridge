@@ -2,13 +2,15 @@
 // Changes: none apart from this header.
 // Copied into this repository because the upstream library is outdated (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
 
-namespace Noise.Tests;
+using System;
 
+namespace Noise.Tests
+{
 	internal static class Hex
 	{
 		public static string Encode(byte[] raw)
 		{
-			return Convert.ToHexStringLower(raw);
+			return BitConverter.ToString(raw).Replace("-", String.Empty).ToLowerInvariant();
 		}
 
 		public static byte[] Decode(string hex)
@@ -23,3 +25,4 @@ namespace Noise.Tests;
 			return raw;
 		}
 	}
+}

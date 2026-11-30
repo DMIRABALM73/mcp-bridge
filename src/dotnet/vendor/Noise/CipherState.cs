@@ -2,22 +2,23 @@
 // Changes: Rekey() only, marked below. It copied the wrong bytes into the new key, and it only asserted that a key was set.
 // Copied into this repository because the upstream library is outdated (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
 
+using System;
 using System.Diagnostics;
 
-namespace Noise;
-
+namespace Noise
+{
 	/// <summary>
 	/// A CipherState can encrypt and decrypt data based on its variables k
 	/// (a cipher key of 32 bytes) and n (an 8-byte unsigned integer nonce).
 	/// </summary>
-	internal sealed class CipherState<CipherType> : IDisposable where CipherType : ICipher, new()
+	internal sealed class CipherState<CipherType> : IDisposable where CipherType : Cipher, new()
 	{
 		private const ulong MaxNonce = UInt64.MaxValue;
 
-		private static readonly byte[] zeroLen = Array.Empty<byte>();
+		private static readonly byte[] zeroLen = new byte[0];
 		private static readonly byte[] zeros = new byte[32];
 
-		private readonly CipherType cipher = new();
+		private readonly CipherType cipher = new CipherType();
 		private byte[] k;
 		private ulong n;
 		private bool disposed;
@@ -29,7 +30,7 @@ namespace Noise;
 		{
 			Debug.Assert(key.Length == Aead.KeySize);
 
-			k ??= new byte[Aead.KeySize];
+			k = k ?? new byte[Aead.KeySize];
 			key.CopyTo(k);
 
 			n = 0;
@@ -111,10 +112,10 @@ namespace Noise;
 			Span<byte> key = stackalloc byte[Aead.KeySize + Aead.TagSize];
 			cipher.Encrypt(k, MaxNonce, zeroLen, zeros, key);
 
-			k ??= new byte[Aead.KeySize];
+			k = k ?? new byte[Aead.KeySize];
 			// Changed from upstream: the new key is the first KeySize bytes (Noise spec, REKEY). Upstream's Slice(Aead.KeySize)
 			// copied the 16-byte tag instead, which left half of the old key in place.
-			key[..Aead.KeySize].CopyTo(k);
+			key.Slice(0, Aead.KeySize).CopyTo(k);
 		}
 
 		public void Dispose()
@@ -126,3 +127,4 @@ namespace Noise;
 			}
 		}
 	}
+}
