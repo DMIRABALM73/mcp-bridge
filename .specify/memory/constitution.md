@@ -8,7 +8,9 @@ Every feature starts as `specs/NNN-name/spec.md` and gets a `plan.md` and `tasks
 
 ## II. Trust is cryptographic, never positional
 
-A peer is accepted only when all three factors pass: certificate under the trust policy, proof of its asymmetric API key, and operator approval of its current IP prefix. Identity is proven inside `Noise_XX_25519_ChaChaPoly_SHA256` with the identity payload; TLS and IP addresses are never identity. API keys MUST NOT be bearer or shared-secret keys (ADR 0003).
+A peer is accepted only when all three factors pass: certificate under the trust policy, proof of its asymmetric API key, and operator approval of its current IP prefix. Between nodes, identity is proven on the `Noise_XX_25519_ChaChaPoly_SHA256` session: after the handshake has ended, each side sends its identity payload encrypted, with signatures over the final handshake hash that name the signer's role and the factor, and until both identities pass the session carries nothing but what authentication needs. TLS and IP addresses are never identity. API keys MUST NOT be bearer or shared-secret keys (ADR 0003).
+
+User validation MUST NOT be part of node authentication: a user token is none of the three factors, MUST NOT travel in an identity payload, and MUST NOT replace, complete or rescue a node check.
 
 Every incoming connection MUST be managed and is denied by default: it is served only for what an operator has allowed, and only after its proof has passed. An open connection, an address, a network or an origin is never a reason to trust it. Nodes and local clients MUST authenticate their channel inside Noise; bearer and shared-secret credentials MUST NOT authenticate a node, a local client or a connector channel. A bearer token MAY identify a user: inside an authenticated channel, or, on the MCP side where standard clients cannot run Noise, as the proof on each request, when it comes from an authorization server in the operator's configuration, is issued for that endpoint, is short-lived and names a user an operator allowed. Without a credential, a listener MUST answer only what performs nothing and is needed in order to authenticate.
 
@@ -71,4 +73,4 @@ The protocol and its apps depend on capabilities, standards and technology stack
 The project is **before MVP**. It stays so until the owner records here that the MVP is reached. The MVP is the milestone M1 core path working end to end [ASSUMPTION]. Before MVP, any change, a breaking one included, MAY be made when it is properly supported and justified: the reason is written down, the spec changes first (I), tests prove it (VII), and a settled decision is reopened only by a new ADR. Earlier behaviour of this project need not be kept working. After MVP, every change MUST start from a bug report or a feature improvement request that states its reason, and the change MUST name it. This principle relaxes no other principle and no security rule.
 
 ---
-Version 2.11.0 · Ratified 2026-11-25 · Last amended 2026-12-01
+Version 2.12.0 · Ratified 2026-11-25 · Last amended 2026-12-01

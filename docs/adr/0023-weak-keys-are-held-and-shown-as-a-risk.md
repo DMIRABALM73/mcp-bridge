@@ -2,6 +2,10 @@
 
 Status: Accepted · Date: 2026-11-30 · Source: David, 2026-11-30 (completed the same day, before first commit, with the length of an acceptance, the alert wording, separate session approval and the fingerprint in every profile)
 
+> [ADR 0031](0031-a-weak-key-is-held-only-if-its-proof-is-defined.md) (accepted 2026-12-01) narrows this record: a weak key is held only if its proof of possession is defined.
+
+> [ADR 0032](0032-rsa-keys-have-size-and-exponent-limits.md) (accepted 2026-12-01) rejects RSA keys below 2 048 bits.
+
 ## Context
 
 The protocol's trust table said both that a certificate matching a stored pin is accepted and that a key below policy is WARN, without saying which wins. The owner decided to hold it, to warn about the weak certificate as an obvious risk, and not to encourage users into bad practice.

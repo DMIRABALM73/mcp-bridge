@@ -6,7 +6,8 @@ The design was checked against the OWASP API Security Top 10 (2023), the OWASP T
 
 | Case | Risk to this protocol | Mitigation in the spec |
 |---|---|---|
-| API2 Broken Authentication | Stolen or replayed API key | Asymmetric API key signs the Noise handshake hash; no shared secrets stored; no bearer keys |
+| API2 Broken Authentication | Stolen or replayed API key | Asymmetric API key signs the final Noise handshake hash; no shared secrets stored; no bearer keys |
+| API2 Broken Authentication, identity proofs | A proof reflected to its sender, one key passing two factors, or a signature accepted without a private key | The signed input names the leg, the signer's role and the factor; the two keys differ; strict Ed25519 verification and no low-order keys ([ADR 0030](../adr/0030-node-identity-after-the-noise-handshake.md)); RSA keys held to a size and exponent range before any signature is verified ([ADR 0032](../adr/0032-rsa-keys-have-size-and-exponent-limits.md)). Designed, not built |
 | API1 / API5 Broken object or function authorization | An EMCPC opens a session to an endpoint it should not reach | `allowed_clients` per endpoint, checked by the bridge *and* again by the LMCPC |
 | API4 Unrestricted resource consumption; LLM10 Unbounded consumption | Floods of sessions, huge messages, long model runs | Configurable limits, per-node rate limit, decompressed-size and ratio caps, per-stream credit |
 | API7 SSRF | An LC adapter is tricked into calling internal URLs | LC calls only the engine URLs in its own config; no URL comes from the payload; loopback or private-network addresses unless a connection opts in, never cloud metadata, no plain HTTP beyond the local network outside development, checked at connect time, with no redirects (ADR 0017) |
@@ -20,7 +21,7 @@ The design was checked against the OWASP API Security Top 10 (2023), the OWASP T
 | Protobuf parser DoS (for example CVE-2022-3171 in protobuf-java) | Crafted nested messages exhaust CPU or memory | `max_frame_bytes` checked before parsing, recursion limit, current Google.Protobuf and protobuf-es versions |
 | LLM01 Prompt injection; LLM06 Excessive agency | Tool output or remote text steers a local model into calling tools | Out of the bridge's reach by design; the LMCPC enforces a per-endpoint tool allowlist and can require user confirmation for marked tools |
 | LLM02 Sensitive information disclosure | Prompts or outputs leak through the relay | E2E encryption; the bridge logs metadata only, never payloads |
-| Downgrade | Forcing a weaker cipher or version | One fixed Noise protocol name; features are inside the signed handshake |
+| Downgrade | Forcing a weaker cipher or version | One fixed Noise protocol name. Features travel encrypted and authenticated by Noise, on a stream whose identity the signatures bind to that handshake; the signatures do not cover them |
 
 
 ## Re-check each release

@@ -1,6 +1,8 @@
 # Analysis: can identity signatures be built as specified?
 
-**Date:** 2026-11-30 · **Status:** open, needs the owner's decisions ([list](#decisions-needed)) · This repeats and corrects an earlier analysis of the same day.
+**Date:** 2026-11-30 · **Status:** decided by the owner on 2026-12-01 ([list](#decisions-needed)); the records, [ADR 0030](../adr/0030-node-identity-after-the-noise-handshake.md) and [ADR 0031](../adr/0031-a-weak-key-is-held-only-if-its-proof-is-defined.md), are accepted · This repeats and corrects an earlier analysis of the same day.
+
+The text below describes the documents **as they were before the decisions**.
 
 ## Answer
 
@@ -192,7 +194,7 @@ The signatures cover a label and the hash. They do not cover the other payload f
 | Protocol, certificates and API keys | The signature proves possession | Not true for a Node verifier with default settings and a low-order key | Holds with strict verification and the enrolment check |
 | Protocol, held check limits; FR-001-21 | Counted only after proof of possession | Contract order does not ensure it; some keys cannot prove it | Holds with F-1 and F-6 |
 | Protocol, Session handshake, steps 2 to 4 | Identity in messages 2 and 3; `SessionAccepted` is the first sealed message | Cannot be built | Identity messages come first |
-| Protocol and `.proto` comments on `IdentityPayload` | Sent inside messages 2 and 3; `sig(label ‖ handshake_hash)` | Cannot be built | Comments and labels change; field numbers need not |
+| Protocol and `.proto` comments on `IdentityPayload` | Sent inside messages 2 and 3; `sig(label ‖ handshake_hash)` | Cannot be built | Comments and labels change; its field numbers need not. **Correction (2026-12-01):** carrying it takes two new fields, `HopMessage.identity` and `E2eMessage.identity` |
 | Protocol API2 row; [threat model](threat-model.md) line 9 | The API key signs the handshake hash | Design statement, not built | Holds with F-2 and F-4 |
 | Protocol Downgrade row; threat model line 23 | Features are inside the signed handshake | Not accurate | Reworded (F-8) |
 | [ADR 0002](../adr/0002-noise-xx-for-hop-and-end-to-end-identity.md) | Messages 2 and 3 carry signatures over the handshake hash | Cannot be built | A new ADR supersedes it; Noise XX stays |
@@ -205,10 +207,12 @@ The signatures cover a label and the hash. They do not cover the other payload f
 
 ## Decisions needed
 
-1. **A or B?** Recommended: B, with a new ADR that supersedes ADR 0002, and an amendment to Constitution II.
-2. **The signed input and separate keys** (F-2, F-3): role and factor in the label, and refuse equal keys. Recommended: yes.
-3. **The signature scheme** in F-5, with strict Ed25519 and the enrolment check (F-4). Recommended: yes.
-4. **Weak and not-allowed keys** (F-6). Recommended: choice 1.
+All four were decided on 2026-12-01.
+
+1. **A or B?** **Decided (2026-12-01): B.** The owner's words: "B, don't mix user Id verification with traffic authentication". Asked how far the second part goes, the owner chose the new node design only: ADR 0027 and ADR 0028 stay as accepted. ADR 0030 and Constitution 2.12.0 record both.
+2. **The signed input and separate keys** (F-2, F-3): role and factor in the label, and refuse equal keys. Recommended: yes. **Decided: yes.** F-3 also proposed refusing a peer that presents the verifier's own certificate or API key; that was not asked and stays open.
+3. **The signature scheme** in F-5, with strict Ed25519 and the enrolment check (F-4). Recommended: yes. **Decided: yes.**
+4. **Weak and not-allowed keys** (F-6). Recommended: choice 1. **Decided: choice 1** (ADR 0031). The list of weak curves is still open, so each is rejected for now.
 
 F-1, F-7 and F-8 are corrections that follow from the protocol's own rules; they can go in the same change.
 

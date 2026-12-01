@@ -21,7 +21,7 @@ Events: `PeerPinned`, `TrustWarningAccepted`, `TrustWarningRejected`, `PeerRejec
 
 ## TrustDecision (value object)
 
-`Level` + `Reasons[]` (SelfSigned, UnknownCa, ExpiresSoon, WeakKey, PinRotated). Produced by the domain service `TrustPolicy.Evaluate(CertificateFacts, PeerNode?, now)`; `CertificateFacts` is a plain record filled by Infrastructure (chain ok, root kind, not-before, not-after, key algorithm and size, revoked).
+`Level` + `Reasons[]` (SelfSigned, UnknownCa, ExpiresSoon, WeakKey, PinRotated). Produced by the domain service `TrustPolicy.Evaluate(CertificateFacts, PeerNode?, now)`; `CertificateFacts` is a plain record filled by Infrastructure (chain ok, root kind, not-before, not-after, key algorithm and size, the RSA public exponent, the other chain certificates' keys, revoked).
 
 ## TrustHolds (aggregate root, Trust; in memory) [ASSUMPTION] on the names
 
@@ -57,6 +57,6 @@ Events: `TrustCheckHeld`, `TrustCheckRefusedForLimit`, `TrustCheckEnded`.
 | ValidFrom / ValidUntil | instants | `ValidUntil` > `ValidFrom` |
 | RevokedAt | instant? | Once set, never cleared |
 
-Invariants: at most two keys per owner are valid at any instant. `IsUsableAt(now, scope)` is true only if not revoked, inside validity and the scope is present.
+Invariants: the public key is not of low order and differs from the owner's certificate key (FR-001-23, FR-001-25). At most two keys per owner are valid at any instant. `IsUsableAt(now, scope)` is true only if not revoked, inside validity and the scope is present.
 
 Events: `ApiKeyIssued`, `ApiKeyRevoked`.

@@ -4,7 +4,7 @@ Feature: [001](../spec.md) · Requirements: FR-001-17 to FR-001-22 · Used by ev
 
 ## Order of the alert
 
-The first two lines give the severity and the **main reason, naming the type of weakness**. A weak key is always the main reason, whatever else is wrong with the certificate. A certificate that meets a REJECT condition is closed, and shows no warning.
+The first two lines give the severity and the **main reason, naming the type of weakness**. A weak key is always the main reason, whatever else is wrong with the certificate. A certificate that meets a REJECT condition is closed, and shows no warning. That includes every key with no signature scheme (FR-001-26).
 
 ```text
 SECURITY RISK: {headline}
@@ -12,7 +12,7 @@ Main reason: {weakness type}
 
   Applies to:   {what is on hold}
   Found:        {key found}
-  Required:     RSA 3072 bits or more; ECDSA P-256, P-384 or P-521; or Ed25519
+  Required:     RSA 3072 to 8192 bits; ECDSA P-256, P-384 or P-521; or Ed25519
 
   Node:         {node id}
   Fingerprint:  {fingerprint presented by this peer}
@@ -37,16 +37,15 @@ The session alias identifies the session: the `EMCH-` channel name comes from th
 
 | Type | When | `{headline}` | `{weakness type}` | `{key found}` | `{risk}` |
 |---|---|---|---|---|---|
-| `rsa-too-short` | RSA below 3072 bits | WEAK CERTIFICATE KEY | RSA key too short | RSA, {bits} bits | A key this short is easier to break than the policy allows. Whoever breaks it can pass this node's certificate check. |
-| `curve-too-weak` | An elliptic curve weaker than P-256 | WEAK CERTIFICATE KEY | Elliptic curve too weak | ECDSA, {curve name} | A curve this small is easier to break than the policy allows. Whoever breaks it can pass this node's certificate check. |
-| `type-not-allowed` | Any other key type that is not on the required list | CERTIFICATE KEY NOT ALLOWED | Key type not allowed by the policy | {algorithm name}, {size or curve name} | The policy does not accept this key type, so its protection has not been approved for this use. |
+| `rsa-too-short` | RSA from 2048 to 3071 bits. A shorter key is rejected and has no warning (FR-001-29) | WEAK CERTIFICATE KEY | RSA key too short | RSA, {bits} bits | A key this short is easier to break than the policy allows. Whoever breaks it can pass this node's certificate check. |
+| `curve-too-weak` | An elliptic curve weaker than P-256 that is listed as holdable. None is listed yet (ADR 0031) | WEAK CERTIFICATE KEY | Elliptic curve too weak | ECDSA, {curve name} | A curve this small is easier to break than the policy allows. Whoever breaks it can pass this node's certificate check. |
 
-The third type does not call the key weak, because its strength may be unknown. The certificate check is one of three checks on a node (Constitution II); the text claims no more than that.
+A key of a type that the policy does not list is rejected, so it has no warning. The certificate check is one of three checks on a node (Constitution II); the text claims no more than that.
 
 ## Decision
 
 - **Reject comes first and is the safe choice.** No option is preselected, and Enter alone accepts nothing.
-- **In every profile, Development included,** accepting needs the fingerprint typed or scanned from the certificate's owner, for all three weakness types. No click accepts it. Beside the shown fingerprint, the alert says:
+- **In every profile, Development included,** accepting needs the fingerprint typed or scanned from the certificate's owner, for each weakness type. No click accepts it. Beside the shown fingerprint, the alert says:
   `Do not copy this value. Type the fingerprint you got from the certificate's owner.`
 - Nothing offers to remember the decision or to hide the warning.
 - Each held check is decided on its own. No "accept all" action exists.
@@ -61,7 +60,7 @@ Main reason: RSA key too short
 
   Applies to:   session s-7f2a to endpoint Home LLM engine, end-to-end check
   Found:        RSA, 2048 bits
-  Required:     RSA 3072 bits or more; ECDSA P-256, P-384 or P-521; or Ed25519
+  Required:     RSA 3072 to 8192 bits; ECDSA P-256, P-384 or P-521; or Ed25519
 
   Node:         mcpbridge://site-example/node/home
   Fingerprint:  3F2A 91C4 …  (example, shortened)

@@ -6,7 +6,7 @@ Spec: [spec.md](spec.md) · Milestone: M1 (C#), M2 (Node) · Stacks: C# (.NET 10
 
 Implements FR-004-01 to FR-004-10 in the Channel and Messaging contexts. Domain rules are written once per stack with identical tests; wire behaviour is pinned by `testvectors/`.
 
-The task list ported only the Node session domain, although this plan maps Node application and infrastructure code too. [Node parity](#node-parity) closes that gap. Only sealing can be built now. The sealed header check, opening and accepting sessions, rekeying and resume are **blocked** by open design questions.
+The task list ported only the Node session domain, although this plan maps Node application and infrastructure code too. [Node parity](#node-parity) closes that gap. Only sealing can be built now. The sealed header check, rekeying and resume are **blocked** by open design questions. Opening and accepting sessions are blocked until T001-050 is done.
 
 ## Constitution check
 
@@ -15,7 +15,7 @@ The task list ported only the Node session domain, although this plan maps Node 
 | Principle | Complies | Notes |
 |---|---|---|
 | I. Spec first | yes | New tasks cite existing requirements |
-| II. Trust is cryptographic | **gated** | The end-to-end handshake needs the identity proof that cannot be built as written ([analysis](../../docs/security/identity-signature-analysis.md); spec 001). Opening and accepting a session stay blocked in both stacks |
+| II. Trust is cryptographic | **gated** | The end-to-end identity proof follows [ADR 0030](../../docs/adr/0030-node-identity-after-the-noise-handshake.md), accepted on 2026-12-01. Opening and accepting a session stay blocked in both stacks until T001-050 is done |
 | III. The bridge cannot read | yes | Sealing happens only in endpoint code. The blindness test proves it (T004-007, T004-019) |
 | IV. Humans decide | yes | Session trust checks use the held checks of spec 001 |
 | V. Domain-driven, layered and traceable structure | yes | See mapping below. Channel reaches Trust and Endpoints through their application interfaces only |

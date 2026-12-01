@@ -3,7 +3,7 @@
 | ADR | Decision | Source |
 |---|---|---|
 | [0001](0001-bridge-is-a-role-deployable-in-three-modes.md) | Bridge is a role, deployable in three modes | David, 2026-11-25 |
-| [0002](0002-noise-xx-for-hop-and-end-to-end-identity.md) | Noise XX for hop and end-to-end identity | Three-role review, applied in v0.3 |
+| [0002](0002-noise-xx-for-hop-and-end-to-end-identity.md) | Noise XX for hop and end-to-end identity (superseded by 0030) | Three-role review, applied in v0.3 |
 | [0003](0003-asymmetric-api-keys-no-bearer-keys.md) | Asymmetric API keys, no bearer keys | David, 2026-11-25 |
 | [0004](0004-ca-agnostic-certificates-with-trust-warnings.md) | CA-agnostic certificates with trust warnings | David, 2026-11-25 |
 | [0005](0005-operator-approval-of-first-seen-ip-prefixes.md) | Operator approval of first-seen IP prefixes | David, 2026-11-25 |
@@ -31,3 +31,6 @@
 | [0027](0027-local-client-channel-authentication-and-user-validation.md) | Local clients authenticate the channel with Noise; OpenID Connect validates users | David, 2026-12-01 |
 | [0028](0028-mcp-side-uses-standard-mcp-authorization.md) | The MCP side uses standard MCP authorization, so that any MCP client can connect | David, 2026-12-01 |
 | [0029](0029-mcp-binding-follows-revision-2026-07-28.md) | The MCP binding follows MCP revision 2026-07-28, at the minimum its schema allows | David, 2026-12-01 |
+| [0030](0030-node-identity-after-the-noise-handshake.md) | Nodes prove identity after the Noise handshake | David, 2026-12-01 |
+| [0031](0031-a-weak-key-is-held-only-if-its-proof-is-defined.md) | A weak key is held only if its proof of possession is defined | David, 2026-12-01 |
+| [0032](0032-rsa-keys-have-size-and-exponent-limits.md) | RSA certificate keys have size and exponent limits | David, 2026-12-01 |

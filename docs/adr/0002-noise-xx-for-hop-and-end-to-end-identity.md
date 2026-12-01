@@ -1,6 +1,8 @@
 # ADR 0002: Noise XX for hop and end-to-end identity
 
-Status: Accepted · Date: 2026-11-25 · Source: Three-role review, applied in v0.3
+Status: Superseded by [ADR 0030](0030-node-identity-after-the-noise-handshake.md) · Date: 2026-11-25 · Source: Three-role review, applied in v0.3
+
+> The superseding record keeps Noise XX and moves identity out of messages 2 and 3, which could not be built as described.
 
 ## Decision
 

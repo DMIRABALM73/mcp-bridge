@@ -22,7 +22,7 @@ Each session's channel also gets a dynamic name, `EMCH-` plus 8 RFC 4648 Base32 
 | LC | Local Client | The local MCP server, LLM engine adapter, or local app that consumes and produces events | Private network |
 | LCP | Local Client Event Poll | The interface where LC long-polls or streams LEM from LMCPC | Loopback or LAN, between LC and LMCPC |
 | LEM | Local Event Message | The unit of work: a wrapped MCP JSON-RPC message or event, with ids, CRC, and chunk info | Carried end to end |
-| CERT | Certificate | X.509 identity per node from any CA; proven inside the Noise handshake and pinned by fingerprint | Every EMCPC, EMCPB, LMCPC |
+| CERT | Certificate | X.509 identity per node from any CA; proven on the Noise session and pinned by fingerprint | Every EMCPC, EMCPB, LMCPC |
 
 ## Architecture and topology
 
@@ -83,40 +83,96 @@ If any check fails, that host uses mode A instead. Keys on a shared host are an 
 
 ## Trust model
 
-Identity, key proof and encryption all live in one standard Noise handshake that runs inside the stream, so they work through any TLS-terminating proxy and in both C# and Node. A peer is accepted only when three factors pass: its certificate passes the trust policy, it proves its API key, and an operator has approved its current IP prefix. TLS 1.3 stays underneath, but only as transport plumbing.
+Identity, key proof and encryption all rest on one standard Noise handshake that runs inside the stream, with identity sent encrypted right after it, so they work through any TLS-terminating proxy and in both C# and Node. A peer is accepted only when three factors pass: its certificate passes the trust policy, it proves its API key, and an operator has approved its current IP prefix. TLS 1.3 stays underneath, but only as transport plumbing.
 
 Every incoming connection is managed and denied by default: it is served only for what an operator has allowed, and only after its proof has passed. An open connection, an address, a network or an origin is never a reason to trust it. Without a credential, a listener MUST answer only what performs nothing and is needed in order to authenticate.
 
 A transport with no listener, which only the process that starts it can use, MAY serve a caller that proves nothing, only for an endpoint that an operator has approved for this by a signed decision. The user MUST be warned about this condition.
 
-### Handshake: Noise XX with identity payloads
+### Handshake: Noise XX, then identity messages
 
 Every hop (node ↔ bridge) and every bridged session (EMCPC ↔ LMCPC) MUST start with `Noise_XX_25519_ChaChaPoly_SHA256`, exactly as defined in the Noise Protocol Framework, revision 34. XX is used rather than IK, because a first contact does not know the responder's static key; IK can be added later as a feature.
 
 - Each node has a long-term X25519 Noise static key.
-- Noise messages 2 (responder) and 3 (initiator) carry an encrypted `IdentityPayload`: the certificate chain, the API key id, and two Ed25519 or ECDSA signatures over the Noise handshake hash, one by the certificate key and one by the API key. Each signature is prefixed with a context label (`mcpbridge/v1/hop` or `mcpbridge/v1/e2e`) so keys are never reused across purposes.
-- Because identity travels inside messages 2 and 3, a proxy or passive observer never sees certificates or key ids, and the bridge never sees the end-to-end identities.
+- The payloads of Noise messages 1, 2 and 3 MUST be empty.
+- When the handshake has ended, each side sends an `IdentityPayload` as an encrypted Noise transport message: the certificate chain, the API key id, two signatures (one by the certificate key, one by the API key), and its features and limits ([ADR 0030](../adr/0030-node-identity-after-the-noise-handshake.md)).
+- Because identity travels encrypted, a proxy or passive observer never sees certificates or key ids, and the bridge never sees the end-to-end identities.
 - After the handshake, every frame body on that stream is encrypted with the Noise transport keys. TLS underneath can be terminated by anything without exposing or altering frames.
-- The Noise handshake hash is the channel binding: proofs are tied to this exact handshake, so they cannot be replayed or spliced onto another connection. No TLS exporter is needed.
+- The final handshake hash is the channel binding: each identity signature is made over it, so a proof fits one handshake only and cannot be replayed or spliced onto another connection. The hash is not a secret, and knowing it proves nothing. No TLS exporter is needed.
+
+#### Identity messages
+
+| Step | From | Noise transport message |
+|---|---|---|
+| 1 | Responder | `IdentityPayload` |
+| 2 | Initiator | `IdentityPayload`. It MUST NOT be sent before step 1 has passed every check |
+| 3 | Responder | `HandshakeResult` on a hop, `SessionAccepted` end to end. It MUST NOT be sent before step 2 has passed every check |
+
+- On a hop the identity is `HopMessage.identity`; end to end it is `E2eMessage.identity`.
+- Until both identities have passed, the stream is encrypted but not authenticated. Each side MUST accept only the message that comes next, and MUST close the stream on anything else. A side MUST NOT send application data.
+- An identity message MUST fit in one Noise transport message (at most 65 535 bytes), and its size MUST be checked before it is parsed.
+- Each wait MUST be limited. The initiator waits at most 10 s for the responder's identity, counted from sending message 3. The limit on the responder's wait for the initiator's identity, and on the initiator's wait for step 3, is 70 s, each counted from sending its own identity, so that the other side can hold a check for 60 s.
+
+#### Signed input and checks
+
+- Each signature MUST be over an ASCII label, with no terminator, followed by the 32 bytes of the final handshake hash. The label is `mcpbridge/v1/<hop|e2e>/<initiator|responder>/<cert|apikey>`: the leg, the signer's role and the factor.
+- The verifier MUST build the label from what it expects, never from anything the peer sends.
+- The API key and the certificate key MUST be different keys. An API public key equal to the certificate's public key MUST be refused, at enrolment and at verification.
+
+A verifier MUST check an identity in this order:
+
+1. Message size, decoding and protocol version.
+2. Every RSA key in the certificates that the peer sent is within the limits (RSA key limits), and the leaf certificate's key has a signature scheme. If not, the certificate is rejected.
+3. The certificate signature verifies. Until it does, the verifier MUST NOT hold, count, alert on, accept or pin anything for that certificate.
+4. The certificate is rated, revocation included.
+5. The API key is found, differs from the certificate key, its signature verifies, and it is valid and has the scope.
+
+#### Signature schemes
+
+The verifier MUST take the scheme from the public key that it has parsed. No field names an algorithm.
+
+| Key | Signature |
+|---|---|
+| Ed25519 | MUST be verified strictly. A low-order public key MUST be refused, at enrolment and at verification |
+| ECDSA P-256, P-384, P-521 | With SHA-256, SHA-384 and SHA-512. IEEE P1363 encoding, exactly 64, 96 or 132 bytes. Both high and low S MUST be accepted |
+| RSA 3072 to 8192 bits | RSASSA-PSS with SHA-256, MGF1 with SHA-256 and a 32-byte salt, set when signing and when verifying. PKCS#1 v1.5 MUST NOT be accepted |
+| RSA 2048 to 3071 bits | The same RSA scheme, only so that a weak key can be held ([ADR 0031](../adr/0031-a-weak-key-is-held-only-if-its-proof-is-defined.md)) |
+
+No other key has a scheme. No elliptic curve below P-256 is listed yet. Signature bytes MUST NOT be used as an identifier or to detect a replay.
+
+#### RSA key limits
+
+An RSA certificate key is within the limits only if its modulus is 2048 to 8192 bits long and its public exponent is odd, from 65537 up to 2^64 − 1 ([ADR 0032](../adr/0032-rsa-keys-have-size-and-exponent-limits.md)).
+
+- A certificate with a key outside the limits MUST be rejected with `CERT_INVALID` and MUST NOT be held.
+- The limits, the smallest size included, apply to the leaf key and to the key of every other certificate in its chain.
+- A verifier MUST check them in its own code and MUST NOT rely on a library's limits.
+- For the certificates that the peer sent, the check MUST come before any signature is verified with any of their keys. A certificate that the platform adds while building the chain MUST be checked once the chain is built and before the result is used.
+- The limits are on keys. They do not change how a certificate authority signs a certificate.
+
+#### Users are not part of node authentication
+
+An identity message MUST NOT carry a user token or a user claim. A user token is none of the three factors: it MUST NOT replace, complete or rescue a node check. A node's rating and acceptance MUST NOT depend on a user. User validation belongs to the two edges described under Local client authentication and External side.
 
 ### Factor 1: certificates, CA-agnostic, with trust warnings
 
-Any certificate source is allowed: a private CA, an open-source or ACME CA, or a commercial CA. The certificate binds the node id (SAN URI `mcpbridge://<deployment_id>/node/<node_id>`) to the signing key; the signature over the handshake hash proves possession.
+Any certificate source is allowed: a private CA, an open-source or ACME CA, or a commercial CA. The certificate binds the node id (SAN URI `mcpbridge://<deployment_id>/node/<node_id>`) to the signing key; the signature over the final handshake hash proves possession.
 
 | Trust level | When | Result |
 |---|---|---|
 | PINNED | Certificate key fingerprint matches a stored pin, and the key meets the minimum key policy | Accept |
 | CA_TRUSTED | Chain ends at a root in the OS or configured store, name matches | Accept, then pin |
 | PRIVATE_CA | Chain ends at a configured deployment CA | Accept, then pin |
-| WARN | Self-signed, unknown CA, nearing expiry (defined below), or key below policy | Hold; operator decides (see Operator plane) |
-| REJECT | Expired, revoked, deployment or node id mismatch, or pin changed without a signed rotation notice | Close with `CERT_INVALID` |
+| WARN | Self-signed, unknown CA, nearing expiry (defined below), or a key below policy that can prove possession | Hold; operator decides (see Operator plane) |
+| REJECT | Expired, revoked, deployment or node id mismatch, pin changed without a signed rotation notice, or a key with no signature scheme | Close with `CERT_INVALID` |
 
-- Minimum key policy: Ed25519, ECDSA on the NIST curve P-256, P-384 or P-521, or RSA 3072. An elliptic curve smaller than P-256 is weak. Any other key type is not allowed.
+- Minimum key policy: Ed25519, ECDSA on the NIST curve P-256, P-384 or P-521, or RSA 3072 to 8192 (within RSA key limits). An elliptic curve smaller than P-256 is weak. Any other key type is not allowed.
+- A key below policy is held only if Signature schemes defines its proof: today that is RSA from 2048 to 3071 bits. Every other key without a scheme, weak curves included, is rejected. The log of the rejection names the key's algorithm and size or curve, and does not call an unlisted type weak.
 - Short-lived certificates (7 days or less, via ACME or step-ca) are RECOMMENDED, and REQUIRED for nodes on shared hosts.
 - **Nearing expiry:** by default, a certificate is nearing expiry when the time left until it expires is less than the smaller of 7 days and half of its lifetime (from not-before to not-after).
 - An operator MAY set a fixed warning period instead. A fixed period is NOT RECOMMENDED, because one as long as a certificate's lifetime or longer warns as soon as the certificate is issued. It applies only when the operator sets it.
 - A certificate that matches a stored pin MUST NOT be held for nearing expiry. The REJECT conditions still apply to it.
-- **Key below policy:** the certificate is WARN even when it matches a stored pin or the announced next pin. A pin does not make a key stronger.
+- **Key below policy:** a key that can prove possession rates WARN even when it matches a stored pin or the announced next pin. A pin does not make a key stronger.
 - Every surface that shows this warning MUST lead with the main reason, naming the type of weakness. It MUST say plainly that this is a security risk, name the key's algorithm and size or curve and the minimum key policy, and recommend replacing the certificate. It MUST NOT make acceptance the default, preselected or recommended choice.
 - Accepting a key below policy covers only the connection that is on hold. The next trust check holds the certificate again, and a decision given after the held connection has closed accepts nothing.
 - Each trust check is approved on its own. An accepted node connection does not cover the sessions opened over it, and accepting one held check, of a connection or of a session, covers no other. Every surface MUST show what the held check applies to.
@@ -127,13 +183,13 @@ Any certificate source is allowed: a private CA, an open-source or ACME CA, or a
 ### Factor 2: API keys, asymmetric
 
 - An API key is a separately issued Ed25519 key pair with a key id, scopes (connect, publish, subscribe, admin) and validity dates. It can be revoked without reissuing the certificate.
-- The node proves it by signing the handshake hash (above). Verifiers store only the public key, so a stolen database leaks no usable secret.
+- The node proves it by signing the final handshake hash (Signed input and checks). An API public key of low order MUST be refused at enrolment. Verifiers store only the public key, so a stolen database leaks no usable secret.
 - Bearer and shared-secret API keys MUST NOT be implemented; the signature proof covers every case. No bearer or shared-secret credential authenticates a node, a local client or a connector channel. When a bearer token may identify a user is said under Local client authentication and External side.
 - Two API keys MAY be valid for a node at once, for rotation.
 
 ### Factor 3: IP whitelist with operator approval
 
-- After the handshake, the peer sends `WhitelistRequest`. The listener records the address it observes on the socket (or the proxy's verified forwarded address, when configured).
+- After both identities have passed, the peer sends `WhitelistRequest`. The listener records the address it observes on the socket (or the proxy's verified forwarded address, when configured).
 - A first-seen (node id, prefix) pair enters PENDING_APPROVAL. The connection MAY wait up to 60 s for a decision, then MUST close; the request itself is kept for the operator and the peer retries.
 - Limits: at most 4 pending connections per prefix and 256 in total.
 - In mode A the approver is the owner of the relay host, and a local side (LMCPC) is untrusted until approved: its endpoint registrations are held and no session can reach it.
@@ -274,7 +330,7 @@ For HTTP/1.1-only hosts, one WebSocket connection carries the control stream and
 ### Compression
 
 - Off by default for every sealed payload. An endpoint MAY enable it per endpoint id (for example bulk model output), and then MUST pad sealed chunks to 256-byte buckets.
-- Algorithms: `ZSTD` (preferred), `GZIP`, `LZ4`, negotiated in the E2E handshake payload.
+- Algorithms: `ZSTD` (preferred), `GZIP`, `LZ4`, negotiated in the E2E identity messages.
 - Receivers MUST enforce `max_message_bytes` on the decompressed size and `max_decompress_ratio` while decompressing.
 
 ### Multipart chunks
@@ -295,9 +351,10 @@ On every session call, EMCPC and LMCPC run their own Noise XX handshake through 
 ### Session handshake
 
 1. EMCPC sends Noise message 1 on its session call; the bridge forwards it to the paired LMCPC call.
-2. LMCPC answers with message 2, carrying its encrypted `IdentityPayload` (certificate, API key id, signatures with the `mcpbridge/v1/e2e` label) and its offered features: compression, max sizes, allowed kinds of input request.
-3. EMCPC checks LMCPC's identity against its own trust policy (the bridge's word is never enough) and sends message 3 with its own identity payload and chosen features.
-4. LMCPC checks EMCPC's certificate, API key scope and the endpoint's `allowed_clients`, then sends `SessionAccepted` as the first sealed message.
+2. LMCPC and EMCPC complete the handshake with messages 2 and 3, which have empty payloads.
+3. LMCPC sends its sealed identity message, with the `e2e` labels and its offered features: compression, max sizes, allowed kinds of input request.
+4. EMCPC checks LMCPC's identity against its own trust policy (the bridge's word is never enough), and only then sends its own sealed identity message with the chosen features.
+5. LMCPC checks EMCPC's identity, API key scope and the endpoint's `allowed_clients`, then sends `SessionAccepted`.
 
 The per-session channel name is `EMCH-` plus 8 RFC 4648 Base32 characters (upper-case, unpadded) of the handshake hash.
 
@@ -309,7 +366,7 @@ The per-session channel name is `EMCH-` plus 8 RFC 4648 Base32 characters (upper
 
 ### Libraries
 
-Noise primitives (X25519, ChaCha20-Poly1305, SHA-256, HKDF) MUST come from maintained libraries, never hand-written; the handshake state machine that orchestrates them MAY be the project's own only while no suitable maintained library exists for that stack, and MUST be replaced once one does (suitable: runs the exact suite, exposes the handshake payloads and handshake hash, has a permissive license and passes the vectors below). In all cases, both stacks pass the shared Noise test vectors (the cacophony vectors plus our own identity-payload vectors) before interop testing. C#: `Noise.NET`, vendored at `src/dotnet/vendor/Noise/` and retargeted to `net10.0` (ADR 0015), over `libsodium`. Node: `@mcpbridge/vendor-noise`, an `XX`-only state machine at `src/node/vendor/noise/` over `@noble/curves`, `@noble/ciphers` and `@noble/hashes` (ADR 0016). The Node library MUST be proven against the C# library on the shared vectors before any interop claim. An external cryptographic review is REQUIRED before 1.0.
+Noise primitives (X25519, ChaCha20-Poly1305, SHA-256, HKDF) MUST come from maintained libraries, never hand-written; the handshake state machine that orchestrates them MAY be the project's own only while no suitable maintained library exists for that stack, and MUST be replaced once one does (suitable: runs the exact suite, exposes the handshake payloads and handshake hash, has a permissive license and passes the vectors below). In all cases, both stacks pass the shared Noise test vectors (the cacophony vectors plus our own identity vectors: the signed input bytes, and accept and reject signatures for each scheme, each stack verifying what the other signs) before interop testing. C#: `Noise.NET`, vendored at `src/dotnet/vendor/Noise/` and retargeted to `net10.0` (ADR 0015), over `libsodium`. Node: `@mcpbridge/vendor-noise`, an `XX`-only state machine at `src/node/vendor/noise/` over `@noble/curves`, `@noble/ciphers` and `@noble/hashes` (ADR 0016). The Node library MUST be proven against the C# library on the shared vectors before any interop claim. An external cryptographic review is REQUIRED before 1.0.
 
 ### What the bridge can and cannot see
 
@@ -407,7 +464,7 @@ A session needs three phases: the LMCPC registers its endpoints, the EMCPC authe
 
 The bridge never learns the end-to-end identities: steps 12–15 run inside the session calls and the bridge only forwards their bytes. Each endpoint checks the other's certificate, API key and revocation itself in steps 13–14.
 
-Two checks can pause this sequence: a WARN certificate holds the connection after step 3 or 8 until an operator decides, and a first-seen prefix holds it at step 6 or 9 in PENDING_APPROVAL. Step 11 also goes to the EMCPC, which then opens its own session call.
+Two checks can pause this sequence: a WARN certificate holds the connection at the identity exchange (steps 2 to 3, or within step 8) until an operator decides, and a first-seen prefix holds it at step 6 or 9 in PENDING_APPROVAL. Step 11 also goes to the EMCPC, which then opens its own session call.
 
 ### Concept flow mapped to steps
 
@@ -524,7 +581,7 @@ The wire format is language-neutral, so an LMCPC or LC written in TypeScript on 
 - Target Node 22 LTS or later, ESM, per ADR-0013.
 - Codegen: `@bufbuild/protobuf` with `protoc-gen-es`; gRPC with `@grpc/grpc-js`.
 - TLS: server certificate only; node identity comes from the Noise handshake, so a shared host's reverse proxy can terminate TLS without breaking anything.
-- Noise: `@mcpbridge/vendor-noise` (vendored, ADR 0016) over `@noble/*`; Ed25519 via `@noble/curves`. Proven against the C# side on the shared test vectors before any interop claim.
+- Noise: `@mcpbridge/vendor-noise` (vendored, ADR 0016) over `@noble/*`; Ed25519 via `@noble/curves`, verified strictly (not its default settings). Proven against the C# side on the shared test vectors before any interop claim.
 - WebSocket fallback for HTTP/1.1-only shared hosts: `ws` over `https`.
 - CRC-32C: `@node-rs/crc32` (`crc32c`), with a pure-JS fallback where native modules are blocked.
 - Compression: `node:zlib` (GZIP, ZSTD where available), `lz4-napi`.
@@ -562,14 +619,18 @@ message Frame {
   reserved 5 to 15;
 }
 
-// Sent encrypted inside Noise handshake messages 2 and 3 (hop and E2E).
+// A node's identity, sent encrypted after the Noise handshake has ended, responder
+// first (ADR 0030): HopMessage.identity on a hop, E2eMessage.identity end to end.
+// It carries no user token and no user claim.
 message IdentityPayload {
   uint32 protocol_version = 1;
   repeated string features = 2;     // e.g. "compress.zstd", "reverse.sampling"
   repeated bytes cert_chain_der = 3;
-  bytes cert_signature = 4;        // sig("mcpbridge/v1/<hop|e2e>" || handshake_hash)
+  // By the certificate key: sig(label || final handshake hash), where label is
+  // "mcpbridge/v1/<hop|e2e>/<initiator|responder>/cert" for the signer's own role.
+  bytes cert_signature = 4;
   string api_key_id = 5;
-  bytes api_key_signature = 6;     // same message, by the API key
+  bytes api_key_signature = 6;     // by the API key; the label ends in "/apikey"
   TransportLimits limits = 7;
   reserved 8 to 15;
 }
@@ -592,8 +653,9 @@ message HopMessage {
     Ping ping = 12;
     Pong pong = 13;
     Error error = 14;
+    IdentityPayload identity = 15; // before any other kind on a hop
   }
-  reserved 15 to 31;
+  reserved 16 to 31;
 }
 
 enum TrustLevel {
@@ -614,7 +676,7 @@ enum TrustReason {
   TRUST_REASON_PIN_ROTATED = 5;
 }
 
-message HandshakeResult {          // bridge -> node, first sealed message
+message HandshakeResult {          // bridge -> node, only after both identities pass
   TrustLevel peer_trust = 1;        // how the bridge rated this node
   repeated TrustReason reasons = 2;
   repeated string scopes = 3;
@@ -712,8 +774,9 @@ message E2eMessage {
     LemChunk lem = 3;
     Rekey rekey = 4;
     Ack ack = 5;
+    IdentityPayload identity = 6;  // before any other kind end to end
   }
-  reserved 6 to 15;
+  reserved 7 to 15;
 }
 
 message SessionAccepted {
@@ -1022,7 +1085,8 @@ The design was checked against the OWASP API Security Top 10 (2023), the OWASP T
 
 | Case | Risk to this protocol | Mitigation in the spec |
 |---|---|---|
-| API2 Broken Authentication | Stolen or replayed API key | Asymmetric API key signs the Noise handshake hash; no shared secrets stored; no bearer keys |
+| API2 Broken Authentication | Stolen or replayed API key | Asymmetric API key signs the final Noise handshake hash; no shared secrets stored; no bearer keys |
+| API2 Broken Authentication, identity proofs | A proof reflected to its sender, one key passing two factors, or a signature accepted without a private key | The signed input names the leg, the signer's role and the factor; the two keys differ; strict Ed25519 verification and no low-order keys (Handshake) |
 | API2 Broken Authentication, local clients | A copied, replayed or relayed local credential | No stored token: Noise XX proves the enrolled static key with fresh keys on every connection, the LC pins the connector's static key, and the connection expires (Local client authentication) |
 | API2 / API8, the MCP side | Any local program or a web page uses the EMCPC's HTTP listener to reach a remote endpoint | MCP authorization on every request, audience-checked tokens, `Origin` validation, loopback by default (External side). A stolen token works until it expires |
 | API1 / API5 Broken object or function authorization | An EMCPC opens a session to an endpoint it should not reach | `allowed_clients` per endpoint, checked by the bridge *and* again by the LMCPC |
@@ -1038,7 +1102,7 @@ The design was checked against the OWASP API Security Top 10 (2023), the OWASP T
 | Protobuf parser DoS (for example CVE-2022-3171 in protobuf-java) | Crafted nested messages exhaust CPU or memory | `max_frame_bytes` checked before parsing, recursion limit, current Google.Protobuf and protobuf-es versions |
 | LLM01 Prompt injection; LLM06 Excessive agency | Tool output or remote text steers a local model into calling tools | Out of the bridge's reach by design; the LMCPC enforces a per-endpoint tool allowlist and can require user confirmation for marked tools |
 | LLM02 Sensitive information disclosure | Prompts or outputs leak through the relay | E2E encryption; the bridge logs metadata only, never payloads |
-| Downgrade | Forcing a weaker cipher or version | One fixed Noise protocol name; features are inside the signed handshake |
+| Downgrade | Forcing a weaker cipher or version | One fixed Noise protocol name. Features travel encrypted and authenticated by Noise, on a stream whose identity the signatures bind to that handshake; the signatures do not cover them |
 
 ## Conformance and milestones
 

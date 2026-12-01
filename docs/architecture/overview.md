@@ -54,20 +54,20 @@ sequenceDiagram
   participant EMCPC
   participant EC
   Note over LMCPC,EMCPB: Phase 1: register
-  LMCPC->>EMCPB: Control: Noise XX msg 1
-  EMCPB-->>LMCPC: msg 2 + IdentityPayload (hop)
-  LMCPC->>EMCPB: msg 3 + IdentityPayload (hop)
+  LMCPC->>EMCPB: Control: Noise XX msg 1 to 3, both directions (empty payloads)
+  EMCPB-->>LMCPC: sealed IdentityPayload (hop, responder first)
+  LMCPC->>EMCPB: sealed IdentityPayload (hop)
   EMCPB-->>LMCPC: HandshakeResult
   LMCPC->>EMCPB: WhitelistRequest
   EMCPB-->>LMCPC: WhitelistResult (ACTIVE or PENDING_APPROVAL)
   LMCPC->>EMCPB: Register(endpoints)
   Note over EMCPC,EMCPB: Phase 2: authenticate and open
-  EMCPC->>EMCPB: Control: Noise XX + IdentityPayload
+  EMCPC->>EMCPB: Control: Noise XX, then both IdentityPayloads
   EMCPC->>EMCPB: WhitelistRequest
   EMCPC->>EMCPB: ListEndpoints / OpenSession(alias)
   EMCPB-->>EMCPC: SessionReady(session_alias)
   EMCPB-->>LMCPC: SessionReady(session_alias)
-  EMCPC->>LMCPC: Session call: E2E Noise XX (forwarded by EMCPB)
+  EMCPC->>LMCPC: Session call: E2E Noise XX, then both IdentityPayloads (forwarded by EMCPB)
   LMCPC-->>EMCPC: SessionAccepted (sealed)
   Note over LC,EC: Phase 3: LEMs
   LC->>LMCPC: LCP Subscribe(LcpHello)

@@ -1,7 +1,7 @@
 // Contract [ASSUMPTION]: Node trust ports and commands that do not depend on how identity is proven.
 // Covers FR-001-03..11 and FR-001-19..22. Signatures only.
-// Left out on purpose, because they are blocked: the handshake, identity signatures, identity payload
-// mapping and peer evaluation (see ../plan.md, "Node parity").
+// Left out: the handshake, identity signatures, identity payload mapping and peer evaluation. Their
+// design is ADR 0030, and this contract does not cover it yet (see ../plan.md, "Node parity").
 //
 // Domain types named here without a definition (CertificatePin, TrustLevel, TrustReason, ApiKey,
 // PeerNode, Result, Clock) are those of ../data-model.md and of @mcpbridge/core.
@@ -13,7 +13,7 @@ export type TrustProfile = "production" | "development";
 export type CertificateKey =
   | { readonly type: "ed25519" }
   | { readonly type: "ecdsa"; readonly curve: string }
-  | { readonly type: "rsa"; readonly bits: number }
+  | { readonly type: "rsa"; readonly bits: number; readonly publicExponent: bigint }
   | { readonly type: "other"; readonly name: string };
 
 export interface CertificateFacts {
@@ -25,6 +25,8 @@ export interface CertificateFacts {
   readonly notBefore: Date;
   readonly notAfter: Date;
   readonly key: CertificateKey;
+  /** The keys of the other certificates in the chain, for the RSA key limits (FR-001-29). */
+  readonly chainKeys: readonly CertificateKey[];
 }
 
 export interface CertificateInspector {

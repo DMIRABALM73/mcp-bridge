@@ -4,9 +4,9 @@ Spec: [spec.md](spec.md) · Milestone: M1 (C#), M2 (Node) · Stacks: C# (.NET 10
 
 ## Summary
 
-Implements FR-001-01 to FR-001-22 in the Trust and Channel contexts. Domain rules are written once per stack with identical tests; wire behaviour is pinned by `testvectors/`.
+Implements FR-001-01 to FR-001-29 in the Trust and Channel contexts. Domain rules are written once per stack with identical tests; wire behaviour is pinned by `testvectors/`.
 
-The task list ported only the Node domain and the handshake vectors, although this plan maps Node application and infrastructure code too. [Node parity](#node-parity) closes that gap. Part of it can be built now. The part that depends on how identity is proven is **blocked**: the identity signatures cannot be built as written ([analysis](../../docs/security/identity-signature-analysis.md)).
+The task list ported only the Node domain and the handshake vectors, although this plan maps Node application and infrastructure code too. [Node parity](#node-parity) closes that gap. Part of it can be built now. The part that depends on how identity is proven follows [ADR 0030](../../docs/adr/0030-node-identity-after-the-noise-handshake.md), accepted on 2026-12-01. RSA keys follow the limits of [ADR 0032](../../docs/adr/0032-rsa-keys-have-size-and-exponent-limits.md), accepted the same day. The earlier design could not be built ([analysis](../../docs/security/identity-signature-analysis.md)).
 
 ## Constitution check
 
@@ -15,7 +15,7 @@ The task list ported only the Node domain and the handshake vectors, although th
 | Principle | Complies | Notes |
 |---|---|---|
 | I. Spec first | yes | New tasks cite existing requirements |
-| II. Trust is cryptographic | **gated** | The way identity is proven cannot be built as written, so compliance cannot be shown for the handshake wrapper, identity signatures, payload mapping or peer evaluation, in either stack. This plan designs none of them. The options may need a new ADR in place of ADR 0002 and a constitution amendment |
+| II. Trust is cryptographic | yes | The identity design follows Constitution 2.12.0 and ADR 0030. Nothing is built yet |
 | III. The bridge cannot read | yes | No payload access in bridge paths |
 | IV. Humans decide | **gated** | Every decision must be signed. The audit port has no signature (change guide SEC-08, B-3). Warning decisions and API key issue and revoke must not ship until it has one. Multi-factor sign-in belongs to spec 006 |
 | V. Domain-driven, layered and traceable structure | yes | See mapping below. The Node architecture test does not yet stop domain or application code from importing the protocol or cryptography packages; T001-039 adds that |
@@ -25,7 +25,7 @@ The task list ported only the Node domain and the handshake vectors, although th
 | IX. Honest about guesses | yes | Guesses are marked **[ASSUMPTION]** here and in the spec |
 | X. Comments and documentation earn their place | yes | |
 | XI. Clean by default, never clever | yes | No port is defined ahead of a blocked design |
-| XII. Formal, named standards; never a guessed one | yes | Signature schemes stay open until decided (spec, Open questions) |
+| XII. Formal, named standards; never a guessed one | yes | Signature schemes are fixed (FR-001-25). The list of holdable weak curves is open and empty |
 | XIII. Vendoring is a last resort, and it's never silent | yes | `src/dotnet/vendor/Noise/` (ADR 0015) and `src/node/vendor/noise/` (ADR 0016), tracked in the compliance register with their security notices. A new Node certificate or signature library needs a register entry and a licence check before use |
 | XIV. Agnostic by design: products are references, never targets | yes | |
 
@@ -47,6 +47,12 @@ TypeScript paths are under `src/node/packages/core/src/`. C# paths are under `sr
 | FR-001-09..11 | Trust | Domain + Application | `McpBridge.Domain/Trust/ApiKeys/`, `McpBridge.Application/Trust/ApiKeys/` | `domain/trust/api-keys/`, `application/trust/api-keys/` |
 | FR-001-09 | Trust | Infrastructure | `McpBridge.Infrastructure/Persistence/Sqlite/Trust/` | `infrastructure/persistence/sqlite/trust/` |
 | FR-001-14 | Channel | Copied library | `vendor/Noise/` | Not applicable: the Node cipher state has no operation that sets the nonce |
+| FR-001-23, 25 | Trust | Infrastructure | `McpBridge.Infrastructure/Crypto/Signatures/` | `infrastructure/crypto/signatures/` |
+| FR-001-23, 25 | Trust | Domain + Application (enrolment) | `McpBridge.Domain/Trust/ApiKeys/`, `McpBridge.Application/Trust/ApiKeys/` | `domain/trust/api-keys/`, `application/trust/api-keys/` |
+| FR-001-24, 27 | Trust | Application | `McpBridge.Application/Trust/Certificates/EvaluatePeer/` | `application/trust/certificates/evaluate-peer/` |
+| FR-001-26 | Trust | Domain | `McpBridge.Domain/Trust/Certificates/` | `domain/trust/certificates/` |
+| FR-001-29 | Trust | Domain (the limits), Application and Infrastructure (when they are checked) | `McpBridge.Domain/Trust/Certificates/`, `McpBridge.Application/Trust/Certificates/EvaluatePeer/`, `McpBridge.Infrastructure/Crypto/Certificates/` | `domain/trust/certificates/`, `application/trust/certificates/evaluate-peer/`, `infrastructure/crypto/certificates/` |
+| FR-001-28 | Channel | Application | `McpBridge.Application/Channel/Connections/ExchangeIdentity/` | `application/channel/connections/exchange-identity/` |
 
 `src/node/CLAUDE.md` describes `core` as domain and application. `core` already holds shared infrastructure too, and this plan keeps shared adapters there. **[ASSUMPTION]**
 
@@ -62,14 +68,15 @@ TypeScript paths are under `src/node/packages/core/src/`. C# paths are under `sr
 | API key issue, revoke and storage | FR-001-09..11 | T001-043, T001-044 | Can be built; release waits for signed audit |
 | Held checks and their limits | FR-001-20..22 | T001-045 | Can be built |
 | Warning decisions | FR-001-06, 07, 18, 19 | T001-046 | Can be built; release waits for signed audit |
-| Handshake wrapper | FR-001-01, 13 | T001-047 | **Blocked** |
-| Identity signatures | FR-001-02 | T001-048 | **Blocked** |
-| Payload mapping | FR-001-02 | T001-049 | **Blocked** |
-| Peer evaluation | FR-001-02, 03 | T001-050 | **Blocked** |
+| Handshake wrapper | FR-001-01, 02, 13 | T001-047 | Can be built |
+| Identity signatures | FR-001-23, 25 | T001-048 | After T001-005 |
+| Payload mapping | FR-001-02, 27 | T001-049 | Can be built |
+| Peer evaluation | FR-001-03, 24, 27 | T001-050 | After T001-041, T001-042 and T001-047 to T001-049 |
+| Identity exchange | FR-001-28 | T001-055 | After T001-047 and T001-050 |
 
-The blocked tasks wait for the owner's four decisions in the [analysis](../../docs/security/identity-signature-analysis.md#decisions-needed). After them, the ADR, constitution, protocol, specs and contract change first, and this plan is revised before any of those tasks starts. The C# tasks T001-005 to T001-011 wait for the same decisions.
+ADR 0030 and ADR 0032 are accepted, so no identity task waits for a decision. Each waits only for the earlier tasks it names.
 
-Held checks are counted only after the peer has proven it holds the certificate key (FR-001-21). T001-045 takes that proof as a precondition from its caller. Producing it is blocked work, so held checks are not wired to a connection before T001-050.
+Held checks are counted only after the peer has proven it holds the certificate key (FR-001-21). T001-045 takes that proof as a precondition from its caller. Producing it is the work of T001-050 (FR-001-24), so held checks are not wired to a connection before it.
 
 ## Data model
 
@@ -77,11 +84,11 @@ See [data-model.md](data-model.md). This change adds **TrustHolds** (held trust 
 
 ## Contracts
 
-- [contracts/identity-payload.md](contracts/identity-payload.md): blocked, unchanged by this plan.
+- [contracts/identity-payload.md](contracts/identity-payload.md): the design of ADR 0030.
 - [contracts/weak-key-warning.md](contracts/weak-key-warning.md)
 - [contracts/node-trust-ports.ts](contracts/node-trust-ports.ts): TypeScript signatures for the unblocked Node parts. **[ASSUMPTION]** until built.
 
-No wire change comes from the Node parity tasks. The weak key fields on a pending item are the wire change in T001-034.
+No wire change comes from the Node parity tasks. ADR 0030 adds `HopMessage.identity` and `E2eMessage.identity` to the `.proto` file. The weak key fields on a pending item are the wire change in T001-034.
 
 ## Research and decisions
 
@@ -92,8 +99,8 @@ No wire change comes from the Node parity tasks. The weak key fields on a pendin
 | Noise and Ed25519 (Node) | **Settled** ([ADR 0016](../../docs/adr/0016-vendor-noise-xx-for-node-over-noble.md)): vendor a hand-written `XX`-only state machine at `src/node/vendor/noise/` (`@mcpbridge/vendor-noise`), over `@noble/curves`/`@noble/ciphers`/`@noble/hashes` | Neither npm candidate was usable: `noise-handshake` v4.2.1 hardcodes BLAKE2b, not SHA256 (cannot interop at all). `@chainsafe/libp2p-noise` v17.0.0 has the exact right cipher suite internally but its raw XX primitives aren't in its public `exports`. `node:crypto` has all three primitives but forces X25519 keys through a fixed-offset ASN.1 envelope instead of raw bytes. Verified 2026-11-26: official cacophony vector byte-exact, CVE-pattern regression tests ported from the C# fork, round-trip test — 16 tests passing. The own state machine is a temporary exception until a suitable library exists | `noise-handshake`, `@chainsafe/libp2p-noise` internals via unexported path (unsupported), `node:crypto` (ASN.1 ceremony, not ruled out for other uses), hand-written primitives (forbidden) |
 | Certificate parsing (Node) | `node:crypto` `X509Certificate` | Built in, no native add-on | `@peculiar/x509` |
 | Chain validation, CRL and OCSP (Node) | **Open.** T001-040 decides on Node 22 and records the choice here and in the compliance register | **[ASSUMPTION]** from knowledge, not tested: `node:crypto` checks one issuer link and signature, but offers no full path validation, CRL or OCSP | A maintained library (licence checked first); the operating system's tools. Hand-written ASN.1 or revocation checks are not proposed |
-| Strict Ed25519 verification (Node) | **Open**, part of decision 3 in the analysis | The `@noble/curves` default accepts a signature made with no private key under a low-order key (compliance register). The analysis tried this on Node 26, not Node 22 | `zip215: false`; `node:crypto` |
-| API key pair generation (Node) | The issuer generates the pair and returns the private key once, as in C#. The library follows T001-040 and decision 3 | FR-001-09 | Accepting a public key from the caller, which would need enrolment checks not yet decided |
+| Strict Ed25519 verification (Node) | **Settled** (ADR 0030): strict in both stacks, which for `@noble/curves` means not its default settings. The library choice is still T001-048's | The `@noble/curves` default accepts a signature made with no private key under a low-order key (compliance register). The analysis tried this on Node 26, not Node 22 | `zip215: false`; `node:crypto` |
+| API key pair generation (Node) | The issuer generates the pair and returns the private key once, as in C#. The library follows T001-040 and FR-001-25 | FR-001-09 | Accepting a public key from the caller, which would need enrolment checks not yet decided |
 | Held checks (Node) | One in-memory aggregate whose hold-and-count step is synchronous | A held check lasts at most 60 s and belongs to one open connection. With no `await` between the count and the insert, two checks cannot both take the last place in one thread. A bridge in a worker thread keeps its own instance | A stored table; a lock |
 
 ## Risks

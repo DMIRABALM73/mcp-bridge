@@ -36,7 +36,7 @@ This repository is developed **spec first**. Every change starts from a feature 
 
 ## Security rules that are never relaxed
 
-- Identity comes only from the Noise XX handshake (`Noise_XX_25519_ChaChaPoly_SHA256`) with the identity payload. TLS is plumbing.
+- Identity comes only from the Noise XX session (`Noise_XX_25519_ChaChaPoly_SHA256`). Between nodes, each side sends its identity payload encrypted after the handshake, signed over the final handshake hash. TLS is plumbing. User validation is never part of node authentication.
 - No bearer keys and no shared-secret API keys. Verifiers store public keys only. No bearer or shared-secret credential authenticates a node, a local client or a connector channel. A bearer token only identifies a user, on the conditions of Constitution II.
 - Every incoming connection is managed and denied by default. An open connection, an address, a network or an origin is never a reason to trust it. Without a credential, a listener answers only what performs nothing and is needed to authenticate. One exception: a transport with no listener, which only the process that starts it can use, may serve a caller that proves nothing, only for an endpoint an operator approved by a signed decision, and the user is warned.
 - The bridge never decrypts, logs or rewrites payloads. Endpoints log metadata only.

@@ -2,6 +2,10 @@
 
 Status: Accepted · Date: 2026-11-30 · Source: David, 2026-11-30
 
+> [ADR 0031](0031-a-weak-key-is-held-only-if-its-proof-is-defined.md) (accepted 2026-12-01) changes part of this record: a key type that the policy does not list is rejected instead of warned about. [ADR 0030](0030-node-identity-after-the-noise-handshake.md) fixes the signature schemes.
+
+> [ADR 0032](0032-rsa-keys-have-size-and-exponent-limits.md) (accepted 2026-12-01) limits RSA keys in the policy to 8 192 bits, with an allowed public exponent.
+
 ## Context
 
 The protocol's minimum key policy named Ed25519, ECDSA P-256 and RSA 3072, and spec 001 holds keys weaker than that. P-384 and P-521 are stronger than P-256, but the code knows only P-256 and would treat them as weak.

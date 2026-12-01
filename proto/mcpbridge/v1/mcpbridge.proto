@@ -28,14 +28,18 @@ message Frame {
   reserved 5 to 15;
 }
 
-// Sent encrypted inside Noise handshake messages 2 and 3 (hop and E2E).
+// A node's identity, sent encrypted after the Noise handshake has ended, responder
+// first (ADR 0030): HopMessage.identity on a hop, E2eMessage.identity end to end.
+// It carries no user token and no user claim.
 message IdentityPayload {
   uint32 protocol_version = 1;
   repeated string features = 2;     // e.g. "compress.zstd", "reverse.sampling"
   repeated bytes cert_chain_der = 3;
-  bytes cert_signature = 4;        // sig("mcpbridge/v1/<hop|e2e>" || handshake_hash)
+  // By the certificate key: sig(label || final handshake hash), where label is
+  // "mcpbridge/v1/<hop|e2e>/<initiator|responder>/cert" for the signer's own role.
+  bytes cert_signature = 4;
   string api_key_id = 5;
-  bytes api_key_signature = 6;     // same message, by the API key
+  bytes api_key_signature = 6;     // by the API key; the label ends in "/apikey"
   TransportLimits limits = 7;
   reserved 8 to 15;
 }
@@ -58,8 +62,9 @@ message HopMessage {
     Ping ping = 12;
     Pong pong = 13;
     Error error = 14;
+    IdentityPayload identity = 15; // before any other kind on a hop
   }
-  reserved 15 to 31;
+  reserved 16 to 31;
 }
 
 enum TrustLevel {
@@ -80,7 +85,7 @@ enum TrustReason {
   TRUST_REASON_PIN_ROTATED = 5;
 }
 
-message HandshakeResult {          // bridge -> node, first sealed message
+message HandshakeResult {          // bridge -> node, only after both identities pass
   TrustLevel peer_trust = 1;        // how the bridge rated this node
   repeated TrustReason reasons = 2;
   repeated string scopes = 3;
@@ -178,8 +183,9 @@ message E2eMessage {
     LemChunk lem = 3;
     Rekey rekey = 4;
     Ack ack = 5;
+    IdentityPayload identity = 6;  // before any other kind end to end
   }
-  reserved 6 to 15;
+  reserved 7 to 15;
 }
 
 message SessionAccepted {
