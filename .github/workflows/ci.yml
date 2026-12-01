@@ -1,3 +1,5 @@
+# Disabled in GitHub since 2026-12-01 by the owner's decision, so GitHub runs none of these checks.
+# Run them locally (CONTRIBUTING.md). To turn them back on: gh workflow enable ci.yml
 name: ci
 on:
   pull_request:
@@ -29,7 +31,7 @@ jobs:
         run: node scripts/check-signoff.mjs "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
       - name: Skip DCO sign-off check (same-repo PR)
         if: github.event.pull_request.head.repo.full_name == github.repository
-        run: echo "Same-repo pull request: DCO sign-off check is only required for fork PRs."
+        run: 'echo "Same-repo pull request: DCO sign-off check is only required for fork PRs."'
 
   proto:
     runs-on: ubuntu-latest

@@ -39,7 +39,7 @@ This repository is developed **spec first**. Every change starts from a feature 
 | Agent instruction mirror | `node scripts/check-agent-mirror.mjs` |
 | Protocol changes | `buf lint` in `proto/`, and regenerate both stacks |
 
-CI runs these on every pull request.
+CI is disabled for now (since 2026-12-01), so nothing runs these for you: run them yourself before opening a pull request, and say in it which you ran. While it is disabled, the sign-off of pull requests from forks is not checked automatically either.
 
 ## Rules that are never relaxed
 
