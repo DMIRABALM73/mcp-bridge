@@ -410,7 +410,7 @@ All messages live in one proto3 package, `mcpbridge.v1`, generated for C# with G
 
 ### C# bindings (EMCPB, EMCPC, and .NET local side)
 
-- Target .NET 10 LTS or later, per ADR-0011.
+- Target .NET 10 LTS or later, per ADR-0026.
 - Codegen: `Grpc.Tools` with `<Protobuf Include="mcpbridge.proto" GrpcServices="Both" />`.
 - gRPC: `Grpc.AspNetCore` on the listener (Kestrel, HTTP/2, TLS 1.3 server certificate only), `Grpc.Net.Client` on the dialer. Node identity is not taken from TLS.
 - Noise: `Noise.NET` (vendored, ADR 0015) for `Noise_XX_25519_ChaChaPoly_SHA256`; Ed25519 signatures via `NSec.Cryptography`.

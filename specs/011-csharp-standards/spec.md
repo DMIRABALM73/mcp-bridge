@@ -67,7 +67,7 @@ An operator runs the bridge and the connector on hosts that use IPv4, IPv6 or bo
 | Id | Measure |
 |---|---|
 | SC-011-01 | The naming analyzers report 0 findings in the copied library. |
-| SC-011-02 | All tests pass with only the .NET 10 SDK, including the two long hash tests when enabled. |
+| SC-011-02 | All `net10.0` tests pass with only the .NET 10 SDK and `McpBridgeLtsOnly=true` (ADR 0026), including the two long hash tests when enabled. |
 | SC-011-03 | 100% of changed copied files point to the change record. |
 
 ## Out of scope

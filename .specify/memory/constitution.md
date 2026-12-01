@@ -24,7 +24,7 @@ Code is split into bounded contexts `Trust`, `Channel`, `Messaging`, `Endpoints`
 
 ## VI. One wire, two stacks
 
-C# on .NET 10 is the main implementation; TypeScript on Node 22 is used for local receivers and Node-only hosts. Both are generated from the same `.proto` and MUST pass the shared `testvectors/` before an interop claim. Feature names and folder names match across stacks.
+C# is the main implementation. Every C# project, copied libraries included, MUST target .NET 10 (LTS) and .NET 11 and MUST use C# 14 for both. A machine with only the .NET 10 SDK MUST be able to build and test the `net10.0` target by setting `McpBridgeLtsOnly=true`, and released apps MUST use `net10.0` (ADR 0026). TypeScript on Node 22 is used for local receivers and Node-only hosts. Both stacks are generated from the same `.proto` and MUST pass the shared `testvectors/` before an interop claim. Feature names and folder names match across stacks.
 
 ## VII. Test first, fuzz the parsers
 
@@ -63,4 +63,4 @@ A dependency is vendored (its source copied into this repo, or written fresh ins
 The protocol and its apps depend on capabilities, standards and technology stacks (for example Node.js, .NET, TypeScript, SQLite, gRPC), never on one vendor's product. Requirements, file and folder names, project and package names, code identifiers, enum values and configuration keys MUST be named for the capability, standard or stack: a shared host, an LLM engine, a desktop MCP client. A hosting provider, LLM engine or client application MAY be named only as a clearly labelled reference example, gathered in the reference deployment's "Reference example" section, or where a fact is about that product itself (a CVE, an ADR's record of what was evaluated, a library this project depends on). The name of a widely implemented API format, such as an OpenAI-compatible API, names the format, not the vendor. An engine plugin spec file and its id MAY be named for the client whose API it describes; connections and test data select it by that id, and no code, protocol text or feature requirement may depend on the name. A requirement that holds for only one product belongs in that product's adapter configuration, not in the protocol or a feature spec.
 
 ---
-Version 2.7.0 · Ratified 2026-11-25 · Last amended 2026-11-30
+Version 2.8.0 · Ratified 2026-11-25 · Last amended 2026-12-01

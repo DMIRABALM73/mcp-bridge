@@ -12,7 +12,7 @@
 | [0008](0008-logging-all-events-daily-5-mb-files-sqlite-long-term.md) | Logging: all events, daily 5 MB files, SQLite long term | David, 2026-11-25 |
 | [0009](0009-management-surfaces-typescript-commands-on-the-site-minimal-local-ui-at-home.md) | Management surfaces: TypeScript commands on the site, minimal local UI at home | David, 2026-11-25 |
 | [0010](0010-reference-deployment-shared-host-site-home-llm-engine.md) | Reference deployment: shared-host site + home LLM engine | David, 2026-11-25 |
-| [0011](0011-target-net-10-lts-and-visual-studio-2026.md) | Target .NET 10 LTS and Visual Studio 2026 | Repository setup, 2026-11-25 |
+| [0011](0011-target-net-10-lts-and-visual-studio-2026.md) | Target .NET 10 LTS and Visual Studio 2026 (superseded by 0026) | Repository setup, 2026-11-25 |
 | [0012](0012-spec-driven-layout-mirrored-for-claude-code-and-github-copilot.md) | Spec-driven layout mirrored for Claude Code and GitHub Copilot | David, 2026-11-25 |
 | [0013](0013-target-node-22-lts.md) | Target Node 22 LTS | Repository setup, 2026-11-25 |
 | [0014](0014-engine-host-defaults-to-loopback-configurable-per-engine.md) | Engine host defaults to loopback, configurable per engine (superseded by 0017) | David, 2026-11-25 |
@@ -27,3 +27,4 @@
 | [0023](0023-weak-keys-are-held-and-shown-as-a-risk.md) | A certificate with a weak key is held, even when saved, and shown as a risk | David, 2026-11-30 |
 | [0024](0024-held-certificate-checks-have-their-own-limits.md) | Held certificate checks have their own limits, set by the verifier alone | David, 2026-11-30 |
 | [0025](0025-p384-and-p521-meet-the-minimum-key-policy.md) | ECDSA P-384 and P-521 meet the minimum key policy | David, 2026-11-30 |
+| [0026](0026-target-net-11-and-keep-net-10-lts-and-csharp-14.md) | Target .NET 11, keep .NET 10 LTS and C# 14 | David, 2026-12-01 |

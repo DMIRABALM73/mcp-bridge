@@ -1,6 +1,6 @@
 # Plan: MCP binding and Local Client Event Poll
 
-Spec: [spec.md](spec.md) · Milestone: M1 (stdio, proxy), M2 (Node in-process) · Stacks: C# (.NET 10), TypeScript (Node 22)
+Spec: [spec.md](spec.md) · Milestone: M1 (stdio, proxy), M2 (Node in-process) · Stacks: C# (.NET 10, .NET 11), TypeScript (Node 22)
 
 ## Summary
 

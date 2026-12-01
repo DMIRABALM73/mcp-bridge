@@ -28,7 +28,7 @@ Order of work: **encryption and trust findings first (section 11)**, then IPv6 (
 
 ## 2. Target framework and vendored code
 
-All 17 projects target `net10.0`, as ADR 0011 requires.
+All 17 projects target `net10.0`, as ADR 0011 required at the time of the review. [ADR 0026](../adr/0026-target-net-11-and-keep-net-10-lts-and-csharp-14.md) has since added `net11.0`.
 
 ### Vendored Noise source: restored, then modernized
 
@@ -40,7 +40,7 @@ Commit `19c1d1d` reverted the redundant project edits, so the earlier findings F
 
 | Id | Finding |
 |---|---|
-| F-4 | `LangVersion` is `latest` in `Directory.Build.props`. The compiler used then depends on the installed SDK, and the C# language versioning guidance advises against it. Remove it, so that `net10.0` selects C# 14. |
+| F-4 | `LangVersion` is `latest` in `Directory.Build.props`. The compiler used then depends on the installed SDK, and the C# language versioning guidance advises against it. Set it to `14.0`, so that both targets use C# 14 ([ADR 0026](../adr/0026-target-net-11-and-keep-net-10-lts-and-csharp-14.md)); removing it would give `net11.0` C# 15. |
 | F-5 | `session-state/` and `.github/upgrades/` are tracked upgrade-tool output that still describes `net11.0` targets the projects no longer have. Remove both before the repository goes public. |
 
 ## 3. Behaviour defects
@@ -242,7 +242,7 @@ One pull request per phase. Do not mix file moves with behaviour changes.
 |---|---|---|
 | 0a | SEC-01, SEC-03 and SEC-04, then SEC-02 and SEC-05 once D-6 and D-9 are decided | Each has a failing test first; certificate and rekey rules match the specs |
 | 0b | Section 10, IPv6 | Listeners and engine connections are tested over IPv4 and IPv6 |
-| 0 | Section 2, F-4 and F-5 | The build passes with only the .NET 10 SDK and CI passes |
+| 0 | Section 2, F-4 and F-5 | The build passes with only the .NET 10 SDK (`McpBridgeLtsOnly=true`) and CI passes |
 | 1 | Section 3 | Each defect has a failing test first, then a fix |
 | 2 | Section 4, build settings and `.editorconfig`, plus the code fixes the new rules require. Turn on CA1819 with C-4 and each new architecture test in the phase that makes it pass. | The build passes with warnings as errors |
 | 3 | Section 5, moves and splits only | Test results are unchanged, the new architecture tests pass and history follows the moved files |

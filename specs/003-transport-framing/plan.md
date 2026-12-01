@@ -1,6 +1,6 @@
 # Plan: Transport and framing: gRPC, WebSocket, CRC, chunks, limits
 
-Spec: [spec.md](spec.md) · Milestone: M1 (gRPC), M3 (WebSocket) · Stacks: C# (.NET 10), TypeScript (Node 22)
+Spec: [spec.md](spec.md) · Milestone: M1 (gRPC), M3 (WebSocket) · Stacks: C# (.NET 10, .NET 11), TypeScript (Node 22)
 
 ## Summary
 

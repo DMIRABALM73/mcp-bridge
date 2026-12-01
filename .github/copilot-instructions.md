@@ -28,7 +28,7 @@ This repository is developed **spec first**. Every change starts from a feature 
 - **Bounded contexts (DDD):** `Trust`, `Channel`, `Messaging`, `Endpoints`, `Operations`, plus a small `SharedKernel`. A context never reaches into another context's internals; it uses the other context's application interface or a domain event.
 - **Layers:** `Domain` <- `Application` <- `Infrastructure` <- `Hosts`. Domain has no dependencies beyond the SharedKernel. Application defines ports; Infrastructure implements them. Hosts only compose.
 - **Layered-feature folders:** inside each layer, folders go `<Context>/<Feature>/`. A feature folder holds everything for that feature in that layer (command, handler, validator, DTOs, tests mirror the same path).
-- **Two stacks, one wire:** C# (.NET 10) is the main implementation. TypeScript on Node 22 is used for the local receivers (LMCPC, LC) and Node-only hosts (EMCPC plus bridge role on managed hosting). Both must pass `testvectors/` before any interop claim.
+- **Two stacks, one wire:** C# (.NET 10 LTS and .NET 11, C# 14; released apps use .NET 10, ADR 0026) is the main implementation. TypeScript on Node 22 is used for the local receivers (LMCPC, LC) and Node-only hosts (EMCPC plus bridge role on managed hosting). Both must pass `testvectors/` before any interop claim.
 
 ## Security rules that are never relaxed
 

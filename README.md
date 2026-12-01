@@ -29,7 +29,7 @@ proto/mcpbridge/v1/      the wire contract (proto3), buf config
 testvectors/             byte-level vectors both stacks must pass
 plugins/engines/         engine plugin specs (JSON), one per compatible client, and their schema (ADR 0018)
 tests/e2e/               Playwright: the local connector's UI, one folder per app (C#, Node)
-src/dotnet/              C# (.NET 10): SharedKernel, Domain, Application, Infrastructure, Protocol, hosts
+src/dotnet/              C# (.NET 10 and .NET 11): SharedKernel, Domain, Application, Infrastructure, Protocol, hosts
 src/dotnet/vendor/       Vendored third-party source (last resort only); see vendor/README.md and Constitution XIII
 tests/dotnet/            Domain, Application, Infrastructure, Architecture, Interop tests
 src/node/                TypeScript (Node 22) pnpm workspace: protocol, core, emcpc, bridge, lmcpc, lc-llm-engine

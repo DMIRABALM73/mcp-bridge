@@ -1,6 +1,6 @@
 # Plan: Trust handshake: Noise XX, certificates and API keys
 
-Spec: [spec.md](spec.md) · Milestone: M1 (C#), M2 (Node) · Stacks: C# (.NET 10), TypeScript (Node 22)
+Spec: [spec.md](spec.md) · Milestone: M1 (C#), M2 (Node) · Stacks: C# (.NET 10, .NET 11), TypeScript (Node 22)
 
 ## Summary
 

@@ -1,6 +1,6 @@
 # Plan: LLM engine adapter, availability and cloud fallback
 
-Spec: [spec.md](spec.md) · Milestone: M1 (C# adapter), M2 (Node adapter, fallback) · Stacks: C# (.NET 10), TypeScript (Node 22)
+Spec: [spec.md](spec.md) · Milestone: M1 (C# adapter), M2 (Node adapter, fallback) · Stacks: C# (.NET 10, .NET 11), TypeScript (Node 22)
 
 ## Summary
 

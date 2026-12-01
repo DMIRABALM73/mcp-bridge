@@ -1,6 +1,6 @@
 # Plan: C# modernization to .NET 10 and C# 14 standards
 
-Spec: [spec.md](spec.md) · Stacks: C# (.NET 10)
+Spec: [spec.md](spec.md) · Stacks: C# (.NET 10, .NET 11)
 
 ## Summary
 
