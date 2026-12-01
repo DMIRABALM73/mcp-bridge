@@ -37,6 +37,7 @@ Implements FR-003-01 to FR-003-12 in the Channel, Messaging context(s). Domain r
 | FR-003-09 | Channel | Application | `src/dotnet/McpBridge.Application/Channel/Connections/Heartbeat/` | `src/node/packages/core/src/application/channel/connections/heartbeat/` |
 | FR-003-10 | Messaging | Domain | `src/dotnet/McpBridge.Domain/Messaging/Limits/TransportLimits.cs` | `src/node/packages/core/src/domain/messaging/limits/transport-limits.ts` |
 | FR-003-12 | SharedKernel | Domain | `src/dotnet/McpBridge.SharedKernel/Errors/` | `packages/core/src/shared-kernel/errors.ts` |
+| FR-003-14, 15 | Channel | Host | `src/dotnet/McpBridge.Bridge.Host/Features/Listener/` | Not planned here: the Node bridge has no listener yet |
 
 ## Data model
 

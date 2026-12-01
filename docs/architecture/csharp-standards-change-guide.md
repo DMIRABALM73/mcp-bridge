@@ -341,7 +341,7 @@ Severity is this review's judgement.
 | SEC-04 | Low | `ApiKey.IsUsableAt` accepts the scope `None`. | The probe returned `True`. Reject `None` and undefined bits. |
 | SEC-05 | Medium | Rekey counters add sent and received traffic. FR-004-07 and the data model set limits per direction. | With a limit of 10, 5 sent plus 5 received asked for a rekey. Count each direction. Also settle the conflict below (D-9). |
 | SEC-06 | Design | `INoiseHandshake` has no disposal, transport keys or error state. | The vendored library accepts any Noise pattern and suite, and a handshake can still be called after an error. The wrapper must pin `Noise_XX_25519_ChaChaPoly_SHA256`, wipe keys and discard failed handshakes. |
-| SEC-07 | Low | The bridge does not set the TLS version. | The protocol names TLS 1.3. Set it in Kestrel, or record why the platform default is enough. TLS is not the identity layer. |
+| SEC-07 | Low | The bridge did not set the TLS version. | **Resolved** (spec 003, FR-003-14): the bridge listener accepts only TLS 1.3, tested on an endpoint set in configuration. This covers the bridge's own listener. A proxy that ends TLS in front of it is configured and checked separately. TLS is not the identity layer. |
 | SEC-08 | Design | `IAuditLog` carries no signature or chain value. | Constitution IV requires signed audit entries. Resolve with B-3. |
 | SEC-09 | Medium | `TrustPolicy.IsWeak` treats every key type except Ed25519, ECDSA P-256 and RSA as weak, so a stronger curve such as P-384 would be reported as weak, although FR-001-05 holds only weaker keys. | From reading the code; no code fills these facts yet. No marker added. **Decided** ([ADR 0025](../adr/0025-p384-and-p521-meet-the-minimum-key-policy.md)): P-384 and P-521 are allowed. Name the curve in the certificate facts (T001-038). |
 | SEC-10 | Medium | The limits on connections waiting for approval are negotiated transport limits: `TransportLimits.Negotiate` takes the smaller of both sides for `MaxPendingPerPrefix` and `MaxPendingTotal`, so a peer could lower them. | From reading the protocol and the code; nothing enforces the limits yet. No marker added. Settle in spec 002. Limits on held certificate checks avoid this (ADR 0024). |
@@ -422,7 +422,7 @@ Still open in the vendored code, outside modernization: VSEC-01 to VSEC-08, null
 
 ## 13. Marker index
 
-143 markers. Find them with `git grep -n "TODO("`, or in the Task List of the IDE. A row listed above with no marker is a vendored, Node or document finding. Line numbers are as of this review.
+142 markers. Find them with `git grep -n "TODO("`, or in the Task List of the IDE. A row listed above with no marker is a vendored, Node or document finding. Line numbers are as of this review.
 
 | Id | Places |
 |---|---|
@@ -432,7 +432,6 @@ Still open in the vendored code, outside modernization: VSEC-01 to VSEC-08, null
 | SEC-04 | [ApiKey.cs:76](../../src/dotnet/McpBridge.Domain/Trust/ApiKeys/ApiKey.cs#L76) |
 | SEC-05 | [BridgedSession.cs:69](../../src/dotnet/McpBridge.Domain/Channel/Sessions/BridgedSession.cs#L69) |
 | SEC-06 | [INoiseHandshake.cs:4](../../src/dotnet/McpBridge.Infrastructure/Crypto/Noise/INoiseHandshake.cs#L4) |
-| SEC-07 | [Program.cs:10](../../src/dotnet/McpBridge.Bridge.Host/Program.cs#L10) |
 | SEC-08 | [IAuditLog.cs:3](../../src/dotnet/McpBridge.Application/Operations/Ports/IAuditLog.cs#L3) |
 | IP6-01 | [Program.cs:9](../../src/dotnet/McpBridge.Bridge.Host/Program.cs#L9) |
 | IP6-02 | [Program.cs:9](../../src/dotnet/McpBridge.Connector.Host/Program.cs#L9) |

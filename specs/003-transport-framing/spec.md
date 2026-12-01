@@ -101,6 +101,8 @@ Each side advertises limits; the effective value is the smaller.
 | FR-003-11 | `max_frame_bytes` MUST be checked before parsing; parsers MUST apply a recursion limit. |
 | FR-003-12 | Each error code MUST trigger the action in the error table. |
 | FR-003-13 | `max_chunk_bytes` and `max_message_bytes` MUST support an operator-set soft limit alongside the host/stack-measured hard limit (T003-022); the effective value MUST be the smaller of the two, and a soft limit configured above the hard limit MUST be clamped to it, never honoured as configured. |
+| FR-003-14 | The bridge's HTTPS listener MUST accept only TLS 1.3, on an endpoint set in configuration too. A client that offers only an earlier version MUST be refused. TLS is not identity (Constitution II). |
+| FR-003-15 | The bridge's listener MUST NOT remove or turn off the server's default limit on the size of a request body. A body over the limit MUST be refused, and one at the limit accepted. |
 
 ## Key entities
 
