@@ -21,7 +21,7 @@ Events: `PeerPinned`, `TrustWarningAccepted`, `TrustWarningRejected`, `PeerRejec
 
 ## TrustDecision (value object)
 
-`Level` + `Reasons[]` (SelfSigned, UnknownCa, ExpiresSoon, WeakKey, PinRotated). Produced by the domain service `TrustPolicy.Evaluate(CertificateFacts, PeerNode?, now)`; `CertificateFacts` is a plain record filled by Infrastructure (chain ok, root kind, not-after, key algorithm and size, revoked).
+`Level` + `Reasons[]` (SelfSigned, UnknownCa, ExpiresSoon, WeakKey, PinRotated). Produced by the domain service `TrustPolicy.Evaluate(CertificateFacts, PeerNode?, now)`; `CertificateFacts` is a plain record filled by Infrastructure (chain ok, root kind, not-before, not-after, key algorithm and size, revoked).
 
 ## ApiKey (aggregate root, Trust)
 

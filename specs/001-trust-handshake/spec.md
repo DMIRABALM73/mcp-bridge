@@ -36,6 +36,21 @@ Noise's spec intentionally leaves three things to the application; checked each 
 - **A04 (Insecure Design) — no state-mutating 0-RTT payload in `IK`/`NK` without anti-replay.** Not applicable by construction: [ADR 0002](../../docs/adr/0002-noise-xx-for-hop-and-end-to-end-identity.md) mandates `XX` for every hop and E2E handshake, never `IK`/`NK`, specifically because first contact doesn't know the responder's static key — so there is no 0-RTT payload carrying a state-mutating request to replay. Where we *do* add a session-shortcut mechanism later (003's session tickets, 005's local-token rotation), both were already specified with exactly this control's shape: one-time/idempotent plus a TTL window, so presenting a captured ticket or token twice is a no-op rather than a replayed accept — the same principle OWASP asks for, applied to our own shortcut rather than to Noise's handshake payload.
 - **A07 (Identification and Authentication Failures) — a handshake proves key possession, not identity; pin/allowlist immediately after.** Already the spec's whole point, not a gap: Constitution Principle II requires all three trust factors (certificate under the trust policy, API key proof, IP approval) before a peer is accepted, and `EvaluatePeerHandler` (FR-001-10) runs immediately once the identity payload arrives in messages 2/3 — an unrecognized or untrusted peer is rejected (`PeerRejected`) before any application data flows, never after.
 
+### Session 2026-11-30
+
+- Q: Keep rejecting low-order X25519 keys, which Noise rev 34 section 12.1 allows but discourages? (change guide D-1) → A: Yes. FR-001-13 is confirmed.
+- Q: Should a trusted certificate be held because it is nearing expiry? (D-6) → A: No. A certificate that matches a stored key is trusted, and expiry warnings are based on the certificate's lifetime. A pin match does not change any REJECT rule, and the answer did not cover weak keys. **Not yet in the requirements:** the protocol's trust table says "expires within 14 days", so the protocol, an ADR and this spec change together once the lifetime threshold is chosen.
+- Q: Replace the hand-written HKDF in the copied library with the .NET one? (D-7) → A: Yes, and keep BLAKE2 for compliance. `System.Security.Cryptography` has no BLAKE2, so the replacement covers the SHA-2 suites only (see Open questions).
+- Q: From what point should an expiry warning start? → A: Sooner; try 3 or 7 days, because exposure must be reduced. **Tried, not yet settled.** A fixed 7 days would warn on every certificate of 7 days or less from the moment it is issued, and a fixed 3 days on every one of 3 days or less. With "at most half of the lifetime" added, neither warns at issue: 7 days then starts at 3.5 days left on a 7-day certificate and at 7 days left on a 90-day one. A warning does not limit how long a stolen key works; the certificate's lifetime and revocation do.
+- Q: Is a fixed warning period acceptable, given that 7 fixed days would warn on every certificate of 7 days or less as soon as it is issued? → A: That concern is right. A fixed length applies only if the user decides it, and it is not recommended. **Settled:** the default follows the certificate's lifetime (FR-001-15); a fixed period is an operator's choice (FR-001-16). "Fixed length" is read as a fixed warning period; no limit on certificate lifetime was added. [ADR 0022](../../docs/adr/0022-expiry-warnings-follow-certificate-lifetime.md).
+- Q: Should a saved certificate with a weak key be held? → A: Yes, hold it. The weak certificate must be warned as an obvious risk, and the user must not be encouraged into bad practice. (This replaces a first reply of "no" that the owner interrupted and rewrote.) **Settled:** FR-001-17, FR-001-18 and [ADR 0023](../../docs/adr/0023-weak-keys-are-held-and-shown-as-a-risk.md).
+- Q: How long should accepting a weak key warning last? → A: Option A, only for the connection being held; hold it again at the next new check. Also: write the alert clearly and precisely, and indicate the main reason, the type of weakness. **Settled:** FR-001-19 and [the warning contract](contracts/weak-key-warning.md).
+- Q: Do app sessions need separate approval, even while the approved node connection stays open? → A: Yes, session control is needed. **Settled:** every held check is approved on its own (FR-001-20). The recommended alternative, one approval covering the sessions of an open connection, was not chosen.
+- Q: A node with a weak key can raise a held check for every session. Should held certificate checks be limited? → A: Option B, separate configurable limits for certificate checks. **Settled:** FR-001-21 and FR-001-22 ([ADR 0024](../../docs/adr/0024-held-certificate-checks-have-their-own-limits.md)). Reusing the limits on connections waiting for approval was recommended and not chosen.
+- Q: Should the Development profile allow one-click acceptance of a weak key? → A: Option A. A weak key always requires the fingerprint, including in Development (FR-001-06). Other warnings keep the Development behaviour.
+- Q: Should stronger elliptic-curve keys be accepted? → A: Option A. P-384 and P-521 meet the minimum (FR-001-05, [ADR 0025](../../docs/adr/0025-p384-and-p521-meet-the-minimum-key-policy.md)). All other certificate checks still apply.
+- Correction to the A02 answer of 2026-11-26: rekeying does not reset the nonce counter, so `rekey_after_messages` does not keep it away from its limit. The limit is out of reach in practice, and the library stops at it ([ADR 0021](../../docs/adr/0021-rekey-with-noise-rekey.md)).
+
 ## User stories
 
 ### US1 - Node proves identity on a hop (P1)
@@ -52,7 +67,7 @@ An LMCPC dials the bridge and both sides exchange identity payloads inside Noise
 
 ### US2 - Operator sees and decides trust warnings (P1)
 
-A certificate from an unknown CA, self-signed, expiring within 14 days or with a weak key is held as WARN until an operator decides.
+A certificate from an unknown CA, self-signed, nearing expiry (FR-001-15) or with a weak key is held as WARN until an operator decides. A certificate that matches a stored pin is not held for nearing expiry, but is still held for a weak key (FR-001-17).
 
 **Independent test:** Present a self-signed certificate and check that the connection waits in TrustPending, then proceeds after acceptance with a typed fingerprint.
 
@@ -81,7 +96,15 @@ API keys are Ed25519 key pairs with scopes and validity dates, revocable without
 - Revocation endpoint (CRL/OCSP) unreachable: [ASSUMPTION] treat as WARN for CA_TRUSTED, REJECT for PRIVATE_CA with a stale CRL older than its next-update.
 - Key below policy (RSA < 3072): WARN.
 - Clock skew makes a 7-day certificate look not-yet-valid: allow 5 minutes skew. [ASSUMPTION]
-- A peer sends an X25519 public key of low order, so the shared secret would be all zeros: the handshake fails with an error (FR-001-13). [ASSUMPTION]
+- A 7-day certificate with exactly 3.5 days left is not yet nearing expiry; with less, it is. A 90-day certificate starts when less than 7 days remain (FR-001-15).
+- An RSA 3072 certificate that matches a stored pin is accepted. A pinned RSA certificate below 3072 bits, and one that matches the announced next pin, is held as WARN (FR-001-17).
+- Two sessions are opened over an accepted connection of a node with a weak key: each session's checks are held, and accepting one leaves the other held (FR-001-20). In one session, the bridge and the other endpoint each check the node and each decides for itself.
+- With the default limits, a fourth held check for one certificate key is held and a fifth is closed. A thirty-second held check in total is held and a thirty-third is closed. When one is decided or ends, the next is held (FR-001-21, FR-001-22).
+- A peer advertises low limits in `Hello`: the verifier's hold limits do not change (FR-001-21).
+- Development profile: a self-signed RSA 3072 certificate can be accepted with a click. A self-signed RSA certificate below 3072 bits cannot: a click or a wrong fingerprint is refused, and the correct fingerprint is accepted (FR-001-06).
+- Certificates with ECDSA P-256, P-384 and P-521 keys do not rate WARN for their key. A P-224 key is weak (curve too weak). A key on another curve, such as secp256k1, is not allowed, and the warning does not call it weak (FR-001-05, FR-001-18).
+- A newly issued certificate of any lifetime is not nearing expiry under the default. Under a fixed period as long as its lifetime or longer, it is (FR-001-16).
+- A peer sends an X25519 public key of low order, so the shared secret would be all zeros: the handshake fails with an error (FR-001-13).
 
 ## Functional requirements
 
@@ -91,16 +114,24 @@ API keys are Ed25519 key pairs with scopes and validity dates, revocable without
 | FR-001-02 | Noise messages 2 and 3 MUST carry an encrypted `IdentityPayload` with the certificate chain, API key id, and two signatures over the handshake hash, each prefixed with the label `mcpbridge/v1/hop` or `mcpbridge/v1/e2e`. |
 | FR-001-03 | The verifier MUST rate each peer certificate as PINNED, CA_TRUSTED, PRIVATE_CA, WARN or REJECT using the table in the protocol. |
 | FR-001-04 | The certificate MUST bind the node id in a SAN URI, and the deployment id MUST match the verifier's deployment. |
-| FR-001-05 | Minimum key policy MUST be Ed25519, ECDSA P-256 or RSA 3072; weaker keys rate WARN. |
-| FR-001-06 | A WARN certificate MUST hold the connection for an operator decision for at most 60 s; under the production profile acceptance MUST require a typed or scanned fingerprint. |
+| FR-001-05 | Minimum key policy MUST be Ed25519, ECDSA on P-256, P-384 or P-521, or RSA 3072; weaker keys and key types that are not on this list rate WARN. |
+| FR-001-06 | A WARN certificate MUST hold the connection for an operator decision for at most 60 s; under the production profile acceptance MUST require a typed or scanned fingerprint. For a key below the minimum policy, every profile MUST require it. |
 | FR-001-07 | Every acceptance MUST store a pin and log at warning level. |
 | FR-001-08 | Revocation MUST be checked by the verifying node itself (CRL or OCSP), never delegated to the bridge. |
 | FR-001-09 | API keys MUST be Ed25519 key pairs with key id, scopes (connect, publish, subscribe, admin) and validity dates; verifiers MUST store only the public key. |
 | FR-001-10 | Up to two API keys MAY be valid for one node at once. |
 | FR-001-11 | Bearer and shared-secret API keys MUST NOT be implemented. |
 | FR-001-12 | Certificates of 7 days or less SHOULD be used, and MUST be used for nodes on shared hosts. |
-| FR-001-13 | A failed native cryptographic call MUST raise an error and MUST NOT be ignored. A handshake MUST fail with an error when an X25519 operation would give an all-zero shared secret, for example for a low-order peer key. [ASSUMPTION] |
+| FR-001-13 | A failed native cryptographic call MUST raise an error and MUST NOT be ignored. A handshake MUST fail with an error when an X25519 operation would give an all-zero shared secret, for example for a low-order peer key. |
 | FR-001-14 | In the current version, the operation that sets a transport nonce counter directly is outdated and MUST NOT be used. It is kept in the copied library, and a build that calls it MUST fail. It MAY be used again only after a spec for session resume requires it. |
+| FR-001-15 | By default, a certificate MUST count as nearing expiry only when the time left until it expires is less than the smaller of 7 days and half of its lifetime. A certificate that matches a stored pin MUST NOT be held for it. The REJECT conditions still apply. |
+| FR-001-16 | An operator MAY replace the default with a fixed warning period. It is NOT RECOMMENDED. It MUST apply only when the operator sets it. |
+| FR-001-17 | A certificate with a key below the minimum policy MUST rate WARN, even when it matches a stored pin or the announced next pin. |
+| FR-001-18 | Every surface that shows a weak key warning MUST lead with the main reason, naming the type of weakness, in the wording of [the warning contract](contracts/weak-key-warning.md). It MUST say plainly that this is a security risk, show the key's algorithm, size or curve and the minimum policy, and recommend replacing the certificate. It MUST NOT call a key weak when only its type is not allowed. It MUST NOT make acceptance the default, preselected or recommended choice. No setting MUST be able to hide or turn off the warning, and the log and audit entry of an acceptance MUST say that a weak key was accepted and which type. The profile rule of FR-001-06 still applies. [ASSUMPTION] |
+| FR-001-19 | Accepting a weak key warning MUST cover only the connection that is on hold. A decision given after that connection has closed MUST accept nothing. Every later trust check MUST hold the certificate again, also after the acceptance has stored a pin. |
+| FR-001-20 | Each held trust check MUST be decided on its own: an accepted node connection MUST NOT cover its sessions, and one acceptance MUST NOT cover another check. Each pending item MUST say what it applies to: the node connection, or a session by its alias and endpoint, and whether the check is the hop or the end-to-end one. No action MUST accept several held weak key checks at once. [ASSUMPTION] on the last sentence. |
+| FR-001-21 | A verifier MUST limit held certificate checks with two settings of its own: for each peer certificate key (default 4) and in total (default 32), each from 1 to 1 024. They MUST NOT be advertised, negotiated or changed by a peer. A check MUST be held and counted only after the peer has proven it holds the certificate key. [ASSUMPTION] on the defaults and ranges. |
+| FR-001-22 | A check over either limit MUST be closed without being accepted, as pending trust, and MUST be logged. It MUST NOT raise an alert of its own. The operator SHOULD be shown how many checks were refused for the limits. [ASSUMPTION] on the last sentence. |
 
 ## Key entities
 
@@ -124,7 +155,16 @@ API keys are Ed25519 key pairs with scopes and validity dates, revocable without
 - [ASSUMPTION] Node ids come from a certificate SAN URI of the form `mcpbridge://<deployment>/<node>` (`data-model.md`).
 - [ASSUMPTION] Each side signs the Noise `h` value current when it writes its payload, so the signatures in messages 2 and 3 differ (`contracts/identity-payload.md`).
 - [ASSUMPTION] Clock skew tolerance of 5 minutes for certificate validity.
-- [ASSUMPTION] FR-001-13 rejects a low-order peer key. Noise rev 34 section 4.1 allows either an error or an output that does not depend on the private key; section 12.1 (25519) allows the error but discourages it. This chooses the error, which the Node stack's `@noble/curves` already raises. David to confirm.
+- [ASSUMPTION] D-6: the default's two numbers, 7 days and half of the lifetime, come from the recommendation made while trying the owner's "3 or 7 days". The owner settled that a fixed period is only an operator's choice, but did not restate the numbers.
+- [ASSUMPTION] D-6: a fixed period is a positive length of time. No upper limit or setting name is set yet (plan).
+- [NEEDS CLARIFICATION] D-6: should the operator still be told when a pinned certificate is nearing expiry, so that a renewal is not missed before it is rejected as expired?
+- [ASSUMPTION] FR-001-18: that no setting can hide the warning, and that the log and audit entry name the weak key, is how "warned as an obvious risk" and "not encouraged into bad practice" are read here.
+- [ASSUMPTION] FR-001-20: that no single action may accept several held weak key checks follows from "separate approval"; the owner did not say it in those words.
+- [ASSUMPTION] FR-001-21: the owner chose separate limits without numbers. The defaults (4 for each key, 32 in total) and the range (1 to 1 024) are proposed. The total is far below the 256 for connections waiting for approval because each held check needs a person within 60 s.
+- [ASSUMPTION] FR-001-21: the first limit counts by certificate key, not address prefix, because the end-to-end verifier does not see the peer's address. Someone with many keys can still fill the total and keep other checks out for up to 60 s at a time.
+- [ASSUMPTION] FR-001-22: a refused check closes as pending trust, so the peer retries later, and the operator sees a count of refusals.
+- [NEEDS CLARIFICATION] Which signature scheme do identity signatures use for each key type? Neither the protocol nor the identity payload contract names the hash or the signature encoding for ECDSA (P-256, P-384, P-521), or the padding and hash for RSA, and the payload carries no field for them. The two stacks cannot interoperate until this is fixed and covered by shared vectors. It is needed before T001-008. (The compliance register already asks for PSS padding with RSA.)
+- [ASSUMPTION] D-7: the protocol's rule that HKDF comes from a maintained library is met by using the .NET HKDF for the project's suite. The hand-written code remains only for BLAKE2 suites, which the handshake wrapper never selects (change guide SEC-06).
 - [ASSUMPTION] SC-001-02's 20 ms LAN budget for handshake plus identity checks; to measure at the M1 gate.
 
 ## Normative source (protocol v0.3, verbatim)
@@ -148,14 +188,23 @@ Any certificate source is allowed: a private CA, an open-source or ACME CA, or a
 
 | Trust level | When | Result |
 |---|---|---|
-| PINNED | Certificate key fingerprint matches a stored pin | Accept |
+| PINNED | Certificate key fingerprint matches a stored pin, and the key meets the minimum key policy | Accept |
 | CA_TRUSTED | Chain ends at a root in the OS or configured store, name matches | Accept, then pin |
 | PRIVATE_CA | Chain ends at a configured deployment CA | Accept, then pin |
-| WARN | Self-signed, unknown CA, expires within 14 days, or key below policy | Hold; operator decides (see Operator plane) |
+| WARN | Self-signed, unknown CA, nearing expiry (defined below), or key below policy | Hold; operator decides (see Operator plane) |
 | REJECT | Expired, revoked, deployment or node id mismatch, or pin changed without a signed rotation notice | Close with `CERT_INVALID` |
 
-- Minimum key policy: Ed25519, ECDSA P-256, or RSA 3072.
+- Minimum key policy: Ed25519, ECDSA on the NIST curve P-256, P-384 or P-521, or RSA 3072. An elliptic curve smaller than P-256 is weak. Any other key type is not allowed.
 - Short-lived certificates (7 days or less, via ACME or step-ca) are RECOMMENDED, and REQUIRED for nodes on shared hosts.
+- **Nearing expiry:** by default, a certificate is nearing expiry when the time left until it expires is less than the smaller of 7 days and half of its lifetime (from not-before to not-after).
+- An operator MAY set a fixed warning period instead. A fixed period is NOT RECOMMENDED, because one as long as a certificate's lifetime or longer warns as soon as the certificate is issued. It applies only when the operator sets it.
+- A certificate that matches a stored pin MUST NOT be held for nearing expiry. The REJECT conditions still apply to it.
+- **Key below policy:** the certificate is WARN even when it matches a stored pin or the announced next pin. A pin does not make a key stronger.
+- Every surface that shows this warning MUST lead with the main reason, naming the type of weakness. It MUST say plainly that this is a security risk, name the key's algorithm and size or curve and the minimum key policy, and recommend replacing the certificate. It MUST NOT make acceptance the default, preselected or recommended choice.
+- Accepting a key below policy covers only the connection that is on hold. The next trust check holds the certificate again, and a decision given after the held connection has closed accepts nothing.
+- Each trust check is approved on its own. An accepted node connection does not cover the sessions opened over it, and accepting one held check, of a connection or of a session, covers no other. Every surface MUST show what the held check applies to.
+- **Held checks are limited.** A verifier MUST limit how many certificate checks it holds at one time: `max_trust_holds_per_peer`, counted for each peer certificate key (default 4, range 1 to 1 024), and `max_trust_holds_total` (default 32, range 1 to 1 024). Each verifier sets these for itself: they are not advertised in `Hello`, and no peer can change them. A check is held, and counted, only after the peer has proven that it holds the certificate key.
+- A check over either limit MUST be closed without being accepted, with `TRUST_PENDING`, and MUST be logged. It raises no alert of its own. A place becomes free when a held check is decided or ends.
 - Revocation is checked by the verifying node itself (CRL or OCSP), not delegated to the bridge.
 
 

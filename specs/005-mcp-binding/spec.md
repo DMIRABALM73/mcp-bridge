@@ -111,6 +111,10 @@ An EMCPC lists only the endpoints it is allowed to reach, as opaque aliases with
 | SC-005-02 | JSON-RPC bytes received by the local server equal the bytes sent by the EC (byte-for-byte test). |
 | SC-005-03 | Cancel reaches the engine within 200 ms on a LAN. |
 
+## Open questions about local clients on other devices (2026-11-30)
+
+- [NEEDS CLARIFICATION] The owner needs IPv6 for local IoT cases, where a client runs on a small single-board computer. When that computer is a separate device, the local client connects over the trusted local network with authenticated TLS. Must that listener accept IPv6, and which address types? Some small networks have only link-local IPv6 addresses; no rule says yet whether the listener accepts them. (Engine connections are a different path: they refuse link-local unless a connection opts in, ADR 0017.)
+
 ## Normative source (protocol v0.3, verbatim)
 
 > Copied from `docs/protocol/mcpbridge-protocol-v0.3.md`. If they differ, the protocol doc wins and this copy must be refreshed.

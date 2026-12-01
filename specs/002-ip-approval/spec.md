@@ -96,6 +96,10 @@ Heartbeats keep an approved prefix active; without heartbeats it leaves the acti
 | SC-002-02 | No more than 256 pending items ever exist; the 257th request is refused within 10 ms. |
 | SC-002-03 | Every approval decision in the audit table has an operator id and signature. |
 
+## Open questions about the pending limits (2026-11-30)
+
+- [NEEDS CLARIFICATION] The protocol lists the limits on connections waiting for approval among the transport limits, which each side advertises and where the smaller value applies (FR-003-10). As written, a peer could advertise 1 and lower how many connections the other side lets wait. These limits protect the side that holds them. Should they be its own settings, as the limits on held certificate checks are (FR-001-21)? Nothing enforces either today.
+
 ## Normative source (protocol v0.3, verbatim)
 
 > Copied from `docs/protocol/mcpbridge-protocol-v0.3.md`. If they differ, the protocol doc wins and this copy must be refreshed.

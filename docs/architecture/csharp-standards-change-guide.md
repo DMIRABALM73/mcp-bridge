@@ -269,19 +269,21 @@ Every phase also:
 - [ ] No type or interface is added before something uses it.
 - [ ] Tests use the same path as the source and cover both sides of each boundary.
 
-## 9. Open decisions
+## 9. Decisions
+
+Decided by the owner on 2026-11-30. The last column holds the answer. Resume with new keys is being explored ([review](../../specs/004-e2e-sessions/resume-security-review.md)) and is not adopted.
 
 | Id | Decision | Recommendation |
 |---|---|---|
-| D-1 | Keep rejecting low-order X25519 keys, which Noise rev 34 section 12.1 allows but discourages (spec 001, FR-001-13)? | Yes; the Node stack already rejects them |
-| D-2 | Require one top-level type per file? | Yes, with the exception in section 5 |
-| D-3 | Replace `IClock` with `TimeProvider`? | Yes |
-| D-4 | Allow one composition file at each layer root (L-2)? | Allowed by Constitution 2.7.0; renaming the files is still open |
-| D-5 | Put the command and query interfaces in `SharedKernel/Cqrs/` (L-1)? **[ASSUMPTION]** that this meets Constitution V's "earns a `SharedKernel` type" | Yes |
-| D-6 | Should a pinned or short-lived certificate be held for expiring within 14 days (SEC-02)? | Let a pin match win, and warn on expiry relative to the certificate's own lifetime **[ASSUMPTION]** |
-| D-7 | Replace the hand-written HKDF with the .NET one, or amend the protocol to allow the vendored code (VSEC-01, VSEC-02)? | Replace HKDF as a small marked change; decide BLAKE2 separately |
-| D-8 | May the local UI also listen on IPv6 loopback (IP6-02)? | Yes, loopback only |
-| D-9 | Rekey with Noise `Rekey()`, as FR-004-07 says, or by renegotiation, as ADR 0015 says? | Follow the protocol, and correct ADR 0015 |
+| D-1 | Keep rejecting low-order X25519 keys, which Noise rev 34 section 12.1 allows but discourages (spec 001, FR-001-13)? | **Decided:** keep rejecting them |
+| D-2 | Require one top-level type per file? | **Decided:** yes (FR-011-09) |
+| D-3 | Replace `IClock` with `TimeProvider`? | **Decided:** yes (FR-011-10) |
+| D-4 | Allow one composition file at each layer root (L-2)? | **Decided:** rename them; the constitution allows one at each layer root |
+| D-5 | Put the command and query interfaces in `SharedKernel/Cqrs/` (L-1)? **[ASSUMPTION]** that this meets Constitution V's "earns a `SharedKernel` type" | **Decided:** move them to the shared kernel |
+| D-6 | Should a pinned or short-lived certificate be held for expiring within 14 days (SEC-02)? | **Decided:** by default, warn when less than the smaller of 7 days and half the lifetime remains; a fixed period only if the operator sets it (not recommended); a pin match is not held ([ADR 0022](../adr/0022-expiry-warnings-follow-certificate-lifetime.md)). Code pending (T001-032) |
+| D-7 | Replace the hand-written HKDF with the .NET one, or amend the protocol to allow the vendored code (VSEC-01, VSEC-02)? | **Decided:** use the .NET HKDF, and keep BLAKE2 for compliance. Not yet built |
+| D-8 | May the local UI also listen on IPv6 loopback (IP6-02)? | **Decided:** yes, loopback only ([ADR 0020](../adr/0020-local-ui-on-ipv4-and-ipv6-loopback.md)). Protocol and spec 006 amended; code pending |
+| D-9 | Rekey with Noise `Rekey()`, as FR-004-07 says, or by renegotiation, as ADR 0015 says? | **Decided:** follow the protocol ([ADR 0021](../adr/0021-rekey-with-noise-rekey.md)). See the [rekey review](../../specs/004-e2e-sessions/rekey-precedence-review.md): three protocol conflicts remain |
 | D-10 | **Settled 2026-11-30:** modernizing, copied code included, is allowed when each change records why, where, how and the original (Constitution 2.7.0, ADR 0019). | Done for the Noise library (spec 011, phase 1) |
 
 ## 10. IPv6
@@ -311,7 +313,7 @@ IPv6 support is an expected outcome. This was checked with throwaway programs on
 | Id | Where | Problem | Proposed change |
 |---|---|---|---|
 | IP6-01 | Bridge `appsettings.json` | `https://0.0.0.0:7443` serves IPv4 only, although the protocol covers clients on IPv4 or IPv6 addresses. This is the main gap. | `https://[::]:7443`, which served both in the probe. Check on each hosting target, and confirm IP approval sees IPv4 clients as IPv4 (FR-002-02 normalizes mapped addresses). |
-| IP6-02 | Connector local UI | `http://127.0.0.1:8765` is IPv4 only. | `http://localhost:8765` serves both loopbacks and stays local. FR-006-01, FR-006-10 and the Admin listener comment in the `.proto` file name `127.0.0.1`, so change the spec first. The Node connector uses the same address. |
+| IP6-02 | Connector local UI | `http://127.0.0.1:8765` is IPv4 only. | `http://localhost:8765` serves both loopbacks and stays local. The protocol also said `127.0.0.1` only, so it was amended with FR-006-10 (ADR 0020). The code is pending. The Node connector uses the same address. |
 | IP6-03 | `GuardedEngineHttpHandler` (`22e3049`) | The socket is created as explicit `InterNetworkV6` with `DualMode`. IPv6 works, but the IPv4 fallback is gone: with `DOTNET_SYSTEM_NET_DISABLEIPV6=1` this code still uses IPv6. On an operating system without IPv6, every engine connection is expected to fail (inferred, not tested). | **Keep IPv6.** `new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true }` creates the same dual-mode IPv6 socket where supported and falls back to IPv4. An earlier version of this guide said to go back to that line without saying that it supports IPv6. |
 | IP6-04 | Tests | No test connects through the handler over IPv6, or checks what the listeners accept. | Add both, and the Node equivalents. |
 
@@ -334,13 +336,15 @@ Severity is this review's judgement.
 | Id | Severity | Finding | Evidence and proposed change |
 |---|---|---|---|
 | SEC-01 | **High** | `TrustPolicy.Evaluate` never reads `NotBefore`. | A certificate not valid for another 30 days rated `PrivateCa` and was accepted. Reject beyond the 5-minute skew that spec 001 assumes, and test both sides. |
-| SEC-02 | Medium | A certificate with 14 days or less left rates `Warn`, **even when pinned**. FR-001-12 recommends certificates of 7 days or less. | A fresh 7-day certificate was held, pinned or not. The protocol's table lists both "PINNED: accept" and "expires within 14 days: WARN", without saying which wins. Settle in spec 001 (decision D-6). |
-| SEC-03 | Medium | A match on the next pin skips the weak key and expiry warnings. | Rotation to an RSA 1024 key rated `Pinned` and was accepted. Apply the key policy before the pin result. |
+| SEC-02 | Medium | A certificate with 14 days or less left rates `Warn`, **even when pinned**. FR-001-12 recommends certificates of 7 days or less. | A fresh 7-day certificate was held, pinned or not. The protocol's table lists both "PINNED: accept" and "expires within 14 days: WARN", without saying which wins. Settled by [ADR 0022](../adr/0022-expiry-warnings-follow-certificate-lifetime.md); the code is pending (T001-032). |
+| SEC-03 | Medium | A match on the next pin skips the weak key and expiry warnings. | Rotation to an RSA 1024 key rated `Pinned` and was accepted. **Decided** ([ADR 0023](../adr/0023-weak-keys-are-held-and-shown-as-a-risk.md)): a weak key is WARN on either pin and shown as a risk. Code pending (T001-033, T001-034). |
 | SEC-04 | Low | `ApiKey.IsUsableAt` accepts the scope `None`. | The probe returned `True`. Reject `None` and undefined bits. |
 | SEC-05 | Medium | Rekey counters add sent and received traffic. FR-004-07 and the data model set limits per direction. | With a limit of 10, 5 sent plus 5 received asked for a rekey. Count each direction. Also settle the conflict below (D-9). |
 | SEC-06 | Design | `INoiseHandshake` has no disposal, transport keys or error state. | The vendored library accepts any Noise pattern and suite, and a handshake can still be called after an error. The wrapper must pin `Noise_XX_25519_ChaChaPoly_SHA256`, wipe keys and discard failed handshakes. |
 | SEC-07 | Low | The bridge does not set the TLS version. | The protocol names TLS 1.3. Set it in Kestrel, or record why the platform default is enough. TLS is not the identity layer. |
 | SEC-08 | Design | `IAuditLog` carries no signature or chain value. | Constitution IV requires signed audit entries. Resolve with B-3. |
+| SEC-09 | Medium | `TrustPolicy.IsWeak` treats every key type except Ed25519, ECDSA P-256 and RSA as weak, so a stronger curve such as P-384 would be reported as weak, although FR-001-05 holds only weaker keys. | From reading the code; no code fills these facts yet. No marker added. **Decided** ([ADR 0025](../adr/0025-p384-and-p521-meet-the-minimum-key-policy.md)): P-384 and P-521 are allowed. Name the curve in the certificate facts (T001-038). |
+| SEC-10 | Medium | The limits on connections waiting for approval are negotiated transport limits: `TransportLimits.Negotiate` takes the smaller of both sides for `MaxPendingPerPrefix` and `MaxPendingTotal`, so a peer could lower them. | From reading the protocol and the code; nothing enforces the limits yet. No marker added. Settle in spec 002. Limits on held certificate checks avoid this (ADR 0024). |
 
 ### Vendored C# findings (not marked in files, to keep the vendored diff small)
 
@@ -369,8 +373,8 @@ It uses `@noble` libraries for the primitives, including HKDF. Compared with the
 | Id | Document | Problem |
 |---|---|---|
 | DOC-1 | `docs/security/noise-dotnet.md` | It said the project never hand-writes cryptographic primitives, which VSEC-01 and VSEC-02 contradict. Corrected with this review, and the open findings added to the compliance register. |
-| DOC-2 | ADR 0015 | It says rekeying is done by session renegotiation. FR-004-07 and the protocol require Noise `Rekey()` (D-9). Nothing calls either yet. |
-| DOC-3 | Protocol trust table | See SEC-02. |
+| DOC-2 | ADR 0015 (corrected by ADR 0021) | It says rekeying is done by session renegotiation. FR-004-07 and the protocol require Noise `Rekey()` (D-9). Nothing calls either yet. |
+| DOC-3 | Protocol trust table | Expiry settled by ADR 0022 (see SEC-02). A pinned certificate with a weak key is held (ADR 0023). An acceptance covers only the held connection (ADR 0023). |
 
 ## 12. Additional modernization points
 

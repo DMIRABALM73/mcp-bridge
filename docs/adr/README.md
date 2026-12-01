@@ -21,3 +21,9 @@
 | [0017](0017-engine-addresses-loopback-or-private-network.md) | Engine addresses are loopback or private network by default, checked at connect time; per-connection opt-in | David, 2026-11-26 |
 | [0018](0018-engine-plugins-json-specs-and-factory.md) | Engine compatibility is a plugin: built-in drivers, JSON plugin specs, factory resolution | David, 2026-11-26 |
 | [0019](0019-modernization-is-allowed-when-traceable.md) | Modernizing code, copied code included, is allowed when each change is traceable | David, 2026-11-30 |
+| [0020](0020-local-ui-on-ipv4-and-ipv6-loopback.md) | The local UI listens on IPv4 and IPv6 loopback | David, 2026-11-30 |
+| [0021](0021-rekey-with-noise-rekey.md) | Rekey with Noise `Rekey()`, as the protocol says | David, 2026-11-30 |
+| [0022](0022-expiry-warnings-follow-certificate-lifetime.md) | Expiry warnings follow the certificate's lifetime; a fixed period is the operator's choice | David, 2026-11-30 |
+| [0023](0023-weak-keys-are-held-and-shown-as-a-risk.md) | A certificate with a weak key is held, even when saved, and shown as a risk | David, 2026-11-30 |
+| [0024](0024-held-certificate-checks-have-their-own-limits.md) | Held certificate checks have their own limits, set by the verifier alone | David, 2026-11-30 |
+| [0025](0025-p384-and-p521-meet-the-minimum-key-policy.md) | ECDSA P-384 and P-521 meet the minimum key policy | David, 2026-11-30 |

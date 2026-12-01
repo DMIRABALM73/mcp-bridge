@@ -7,6 +7,15 @@ Bounded contexts: all · Protocol: [mcpbridge-protocol-v0.3](../../docs/protocol
 
 The C# code, including the copied handshake library, is brought up to .NET 10 and C# 14 standards and the .NET naming guidelines, and the product supports IPv6. Every change can be traced: why it was needed, where it applies, how it was made, and what the original code was.
 
+## Clarifications
+
+### Session 2026-11-30
+
+- Q: Require one top-level type per file? (change guide D-2) → A: Yes (FR-011-09).
+- Q: Replace the project's own clock interface with the framework's built-in one? (D-3) → A: Yes (FR-011-10). Documents that name the old interface change in the same change as the code.
+- Q: Rename the service registration files at the layer roots, and may such a file stay at a root? (D-4) → A: Yes, rename them. Constitution 2.7.0 allows one at each layer root.
+- Q: Move the command and query interfaces to the shared kernel? (D-5) → A: Yes. This also confirms that they earn a shared kernel type (Constitution V).
+
 ## User stories
 
 ### US1 - A maintainer can trace every modernization (P1)
@@ -32,6 +41,7 @@ An operator runs the bridge and the connector on hosts that use IPv4, IPv6 or bo
 - A change that looks equivalent but changes behaviour: it is rejected, or recorded as a behaviour change with a test.
 - A modern language or framework form that the project's own checks cannot guard: it is adopted only if an equal guard exists.
 - A host without IPv6: IPv4 keeps working.
+- A small single-board computer on a local IoT network, running the connector or a local client, with IPv6 on or off.
 
 ## Functional requirements
 
@@ -44,6 +54,8 @@ An operator runs the bridge and the connector on hosts that use IPv4, IPv6 or bo
 | FR-011-05 | Interface names MUST start with `I` and generic type parameter names with `T`. |
 | FR-011-06 | Public handshake results SHOULD be named types that callers can still take apart in one statement. [ASSUMPTION] |
 | FR-011-07 | A modernization MUST NOT remove or weaken a security check, or the automated guard that keeps it in place. |
+| FR-011-09 | Each file MUST hold one top-level type and be named after it. A generic and a non-generic type with one name MAY share a file, and private nested types MAY stay nested. |
+| FR-011-10 | Code MUST learn the time through the framework's built-in clock abstraction, which tests can replace. |
 | FR-011-08 | Listeners and engine connections MUST work over IPv4 and IPv6, and MUST keep working on a host without IPv6. Loopback-only listeners stay loopback only. |
 
 ## Key entities
@@ -68,4 +80,4 @@ An operator runs the bridge and the connector on hosts that use IPv4, IPv6 or bo
 
 - [ASSUMPTION] A change repeated mechanically through many files is recorded once, with one before and after example and the list of files (Constitution XII).
 - [ASSUMPTION] FR-011-06: named result types are wanted. The naming guidelines do not require them.
-- [ASSUMPTION] Constitution 2.7.0's folder forms (ports folder, shared technical folders, one registration file per layer root, static web files) are wanted. David to confirm.
+- [ASSUMPTION] Constitution 2.7.0's other folder forms (a ports folder, shared technical folders, static web files) are wanted. The registration file at a layer root is confirmed (D-4).

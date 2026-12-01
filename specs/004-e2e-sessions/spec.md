@@ -13,6 +13,11 @@ On every session call, EMCPC and LMCPC run their own Noise XX handshake through 
 
 - Q: Which Base32 variant for the channel name? → A: Standard RFC 4648 Base32, upper-case, no padding — confirmed as the right default rather than a non-standard variant (z-base-32, Crockford, etc.). `docs/protocol/mcpbridge-protocol-v0.3.md` and `proto/mcpbridge/v1/mcpbridge.proto` are now explicit about this instead of just saying "8 base32 characters."
 
+### Session 2026-11-30
+
+- Q: Rekey with Noise `Rekey()`, as FR-004-07 says, or by renegotiating the session, as ADR 0015 said? (change guide D-9) → A: Follow the protocol, correct ADR 0015, and review for rule precedence conflicts. Done: [ADR 0021](../../docs/adr/0021-rekey-with-noise-rekey.md) and the [rekey review](rekey-precedence-review.md). FR-004-07 is unchanged.
+- Q: Resume as written cannot decrypt after messages are lost. Which direction should be explored? → A: Explore new keys first, with a design and security review and an attack surface review. Done: [resume review](resume-security-review.md). **Nothing is adopted:** FR-004-08 and user story 3 are unchanged, and resume must not be built as written (T004-010).
+
 ## User stories
 
 ### US1 - End-to-end handshake and acceptance (P1)
@@ -85,6 +90,13 @@ The home router reboots and the connector comes back from a new address within 5
 | SC-004-01 | A bridge-side capture of a full session contains no plaintext identity, method, tool name or payload byte (automated test). |
 | SC-004-02 | Resume after a 60 s outage loses zero MCP messages in 100 runs. |
 | SC-004-03 | Rekey under load causes no message loss. |
+
+## Open questions
+
+- [NEEDS CLARIFICATION] Resume: RS-1 and RS-2 in the [resume review](resume-security-review.md). FR-004-08 conflicts with FR-004-01, and with FR-004-05 after lost messages. Adopt new keys, and with which continuity proof?
+- [NEEDS CLARIFICATION] RK-1: FR-004-04 requires a new channel name for each rekey, but Noise `Rekey()` leaves the handshake hash unchanged.
+- [NEEDS CLARIFICATION] RK-2: which direction a sealed `Rekey` message changes.
+- [NEEDS CLARIFICATION] RK-3: `rekey_after_messages` allows up to 2^32, while FR-004-07 requires a rekey every 2^20 messages.
 
 ## Normative source (protocol v0.3, verbatim)
 

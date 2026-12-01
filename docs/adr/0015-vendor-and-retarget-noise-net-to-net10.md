@@ -1,6 +1,6 @@
 # ADR 0015: Vendor and retarget Noise.NET to net10.0
 
-Status: Accepted · Date: 2026-11-25 · Source: David, 2026-11-25 · Its "keep the difference from upstream small" reason is superseded by [ADR 0019](0019-modernization-is-allowed-when-traceable.md)
+Status: Accepted · Date: 2026-11-25 · Source: David, 2026-11-25 · Its "keep the difference from upstream small" reason is superseded by [ADR 0019](0019-modernization-is-allowed-when-traceable.md) · Its statements on rekeying by renegotiation and on rekeying protecting the nonce limit are withdrawn by [ADR 0021](0021-rekey-with-noise-rekey.md)
 
 ## Decision
 

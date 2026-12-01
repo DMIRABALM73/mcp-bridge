@@ -111,7 +111,7 @@ Every node logs all protocol events to daily JSON-lines files capped at 5 MB, an
 | Group | Events |
 |---|---|
 | Connection | listen start/stop, dial, TLS up, binding used (gRPC or WebSocket), heartbeat lost, disconnect |
-| Trust | cert trust level, warning shown, warning accepted or rejected, pin stored, pin rotated, revocation check |
+| Trust | cert trust level, warning shown, warning accepted or rejected, held check refused for a limit, pin stored, pin rotated, revocation check |
 | Auth | challenge sent, proof OK, proof failed, bearer key used (warning), key rotated |
 | Whitelist | request, pending approval, approved, denied, active, expired |
 | Session | open, E2E agreed, accepted, rekey, resume OK, resume rejected, close |

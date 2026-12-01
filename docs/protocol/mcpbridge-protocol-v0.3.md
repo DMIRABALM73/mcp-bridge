@@ -101,14 +101,23 @@ Any certificate source is allowed: a private CA, an open-source or ACME CA, or a
 
 | Trust level | When | Result |
 |---|---|---|
-| PINNED | Certificate key fingerprint matches a stored pin | Accept |
+| PINNED | Certificate key fingerprint matches a stored pin, and the key meets the minimum key policy | Accept |
 | CA_TRUSTED | Chain ends at a root in the OS or configured store, name matches | Accept, then pin |
 | PRIVATE_CA | Chain ends at a configured deployment CA | Accept, then pin |
-| WARN | Self-signed, unknown CA, expires within 14 days, or key below policy | Hold; operator decides (see Operator plane) |
+| WARN | Self-signed, unknown CA, nearing expiry (defined below), or key below policy | Hold; operator decides (see Operator plane) |
 | REJECT | Expired, revoked, deployment or node id mismatch, or pin changed without a signed rotation notice | Close with `CERT_INVALID` |
 
-- Minimum key policy: Ed25519, ECDSA P-256, or RSA 3072.
+- Minimum key policy: Ed25519, ECDSA on the NIST curve P-256, P-384 or P-521, or RSA 3072. An elliptic curve smaller than P-256 is weak. Any other key type is not allowed.
 - Short-lived certificates (7 days or less, via ACME or step-ca) are RECOMMENDED, and REQUIRED for nodes on shared hosts.
+- **Nearing expiry:** by default, a certificate is nearing expiry when the time left until it expires is less than the smaller of 7 days and half of its lifetime (from not-before to not-after).
+- An operator MAY set a fixed warning period instead. A fixed period is NOT RECOMMENDED, because one as long as a certificate's lifetime or longer warns as soon as the certificate is issued. It applies only when the operator sets it.
+- A certificate that matches a stored pin MUST NOT be held for nearing expiry. The REJECT conditions still apply to it.
+- **Key below policy:** the certificate is WARN even when it matches a stored pin or the announced next pin. A pin does not make a key stronger.
+- Every surface that shows this warning MUST lead with the main reason, naming the type of weakness. It MUST say plainly that this is a security risk, name the key's algorithm and size or curve and the minimum key policy, and recommend replacing the certificate. It MUST NOT make acceptance the default, preselected or recommended choice.
+- Accepting a key below policy covers only the connection that is on hold. The next trust check holds the certificate again, and a decision given after the held connection has closed accepts nothing.
+- Each trust check is approved on its own. An accepted node connection does not cover the sessions opened over it, and accepting one held check, of a connection or of a session, covers no other. Every surface MUST show what the held check applies to.
+- **Held checks are limited.** A verifier MUST limit how many certificate checks it holds at one time: `max_trust_holds_per_peer`, counted for each peer certificate key (default 4, range 1 to 1 024), and `max_trust_holds_total` (default 32, range 1 to 1 024). Each verifier sets these for itself: they are not advertised in `Hello`, and no peer can change them. A check is held, and counted, only after the peer has proven that it holds the certificate key.
+- A check over either limit MUST be closed without being accepted, with `TRUST_PENDING`, and MUST be logged. It raises no alert of its own. A place becomes free when a held check is decided or ends.
 - Revocation is checked by the verifying node itself (CRL or OCSP), not delegated to the bridge.
 
 ### Factor 2: API keys, asymmetric
@@ -162,7 +171,9 @@ Every human decision (approving an address, accepting a trust warning, issuing o
 | Profile | Accepting a WARN certificate |
 |---|---|
 | Production (default) | The operator MUST enter or scan the peer's fingerprint obtained out of band; a click alone is refused |
-| Development | A click is enough; the node logs a warning on every start while this profile is on |
+| Development | A click is enough, except for a key below the minimum key policy; the node logs a warning on every start while this profile is on |
+
+A key below the minimum key policy MUST be accepted only with the fingerprint, entered or scanned as under the Production profile, whatever the profile. The `Admin` service MUST refuse any other acceptance.
 
 Every acceptance stores a pin and is logged at warning level.
 
@@ -173,7 +184,7 @@ Both surfaces are clients of the same `Admin` service, so every rule above (role
 | Side | Surface | Used by |
 |---|---|---|
 | External (EC/EMCPC, e.g. a site on shared hosting) | TypeScript command API in the client module, called from the site's own admin pages, scripts or workflows | Site developers and site admins |
-| Local (LMCPC/LC) | Minimal web UI served by the connector on `127.0.0.1` only, plus the same actions as CLI commands | The person running the home machine |
+| Local (LMCPC/LC) | Minimal web UI served by the connector on loopback only (`127.0.0.1` and `::1`), plus the same actions as CLI commands | The person running the home machine |
 
 #### External side: TypeScript commands
 
@@ -215,7 +226,7 @@ admin.on("endpointOffline", markEndpointOffline);
 
 #### Local side: minimal UI
 
-Served by the connector at `http://127.0.0.1:8765` (or a Unix socket), never on the network; reaching it remotely means an SSH tunnel or the operator's own VPN. Login is a local operator password plus TOTP.
+Served by the connector on loopback only, at port 8765 on `127.0.0.1` and `::1` (or a Unix socket), never on the network; reaching it remotely means an SSH tunnel or the operator's own VPN. Login is a local operator password plus TOTP.
 
 | Screen | Shows and does |
 |---|---|
@@ -774,7 +785,7 @@ Every node logs all protocol events to daily JSON-lines files capped at 5 MB, an
 | Group | Events |
 |---|---|
 | Connection | listen start/stop, dial, TLS up, binding used (gRPC or WebSocket), heartbeat lost, disconnect |
-| Trust | cert trust level, warning shown, warning accepted or rejected, pin stored, pin rotated, revocation check |
+| Trust | cert trust level, warning shown, warning accepted or rejected, held check refused for a limit, pin stored, pin rotated, revocation check |
 | Auth | challenge sent, proof OK, proof failed, bearer key used (warning), key rotated |
 | Whitelist | request, pending approval, approved, denied, active, expired |
 | Session | open, E2E agreed, accepted, rekey, resume OK, resume rejected, close |

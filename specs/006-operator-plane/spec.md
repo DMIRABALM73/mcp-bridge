@@ -7,6 +7,13 @@ Bounded contexts: Operations, Trust · Protocol: [mcpbridge-protocol-v0.3](../..
 
 Every human decision goes through one Admin interface that is never exposed by default, needs MFA and writes a signed audit entry. The external side (for example a site on shared hosting) gets a `BridgeAdmin` TypeScript command API; the local side gets a minimal web UI on 127.0.0.1 plus a matching CLI. Both are clients of the same Admin service.
 
+## Clarifications
+
+### Session 2026-11-30
+
+- Q: Should the Development profile allow one-click acceptance of a weak key? → A: No. A weak key always needs the fingerprint (FR-006-07, FR-001-06). Other warnings keep the Development behaviour.
+- Q: May the local UI also listen on IPv6? (change guide D-8) → A: Yes, only from the same machine. Reason given: IPv6 is needed for local IoT cases, where a client runs on a small single-board computer. Loopback serves a client on that same computer only; a client on another device is covered in spec 005. FR-006-10 and the protocol's management surface text now name both loopback addresses ([ADR 0020](../../docs/adr/0020-local-ui-on-ipv4-and-ipv6-loopback.md)). The Admin service listener (FR-006-01) was not part of the question and is unchanged.
+
 ## User stories
 
 ### US1 - Operator approves from the CLI (P1)
@@ -56,13 +63,16 @@ Operators sign in with WebAuthn or TOTP and act within their role.
 
 ### US5 - Trust-warning profiles (P2)
 
-Production requires a typed fingerprint; Development allows a click but warns on every start.
+Production requires a typed fingerprint; Development allows a click but warns on every start. A weak key needs the fingerprint in both.
 
 **Independent test:** Switch profiles and accept a WARN certificate each way.
 
 **Acceptance scenarios**
 
 1. Given Development, when the node starts, then a warning is logged that the development profile is on.
+2. Given Development and a WARN certificate whose key meets the policy, when the operator accepts with a click, then it is accepted.
+3. Given Development and a key below the policy, when an acceptance arrives without the fingerprint or with a wrong one, from the CLI, the UI or `BridgeAdmin`, then the Admin service refuses it.
+4. Given Development and a key below the policy, when the correct fingerprint is entered or scanned, then that held check is accepted.
 
 ## Edge cases
 
@@ -81,10 +91,10 @@ Production requires a typed fingerprint; Development allows a click but warns on
 | FR-006-04 | Roles MUST be Approver, Auditor and Admin with the permissions in the roles table. |
 | FR-006-05 | Operators MUST sign in with MFA (WebAuthn preferred, or TOTP); the local CLI MUST also require the OS account to be in the service's admin group. |
 | FR-006-06 | Each decision MUST be signed with the operator's key and stored in the audit table and the log chain with who, what, when and from where. |
-| FR-006-07 | Under the Production profile, accepting a WARN certificate MUST require the typed or scanned fingerprint; Development MUST log a warning on every start. |
+| FR-006-07 | Under the Production profile, accepting a WARN certificate MUST require the typed or scanned fingerprint; Development MUST log a warning on every start. In every profile, accepting a certificate with a key below the minimum policy MUST require the fingerprint, and the Admin service MUST refuse any other acceptance. |
 | FR-006-08 | `BridgeAdmin` MUST offer approvals (list, approve with prefix length, deny), trust (accept with typed fingerprint, reject), keys (list, issue, revoke), nodes (revoke), endpoints (list), sessions (list, close), fallback (set), audit (query), and events `approvalPending`, `trustWarning`, `endpointOffline`. |
 | FR-006-09 | Every `BridgeAdmin` call without a valid operator and MFA assertion MUST fail with `UNAUTHENTICATED`. |
-| FR-006-10 | The local UI MUST be served only on 127.0.0.1:8765 (or a Unix socket), with screens Status, Approvals, Keys and certificates, Endpoints and models, Logs, Settings, and login by local password plus TOTP. |
+| FR-006-10 | The local UI MUST be served only on loopback, at port 8765 on 127.0.0.1 and, where the host has IPv6, on ::1 (or a Unix socket). It MUST keep working on a host without IPv6 and MUST NOT answer on any other address. It has screens Status, Approvals, Keys and certificates, Endpoints and models, Logs, Settings, and login by local password plus TOTP. |
 | FR-006-11 | The CLI MUST offer the same actions as the UI (`mcpbridge approvals list`, `mcpbridge keys rotate`, ...). |
 
 ## Key entities
@@ -137,7 +147,9 @@ Every human decision (approving an address, accepting a trust warning, issuing o
 | Profile | Accepting a WARN certificate |
 |---|---|
 | Production (default) | The operator MUST enter or scan the peer's fingerprint obtained out of band; a click alone is refused |
-| Development | A click is enough; the node logs a warning on every start while this profile is on |
+| Development | A click is enough, except for a key below the minimum key policy; the node logs a warning on every start while this profile is on |
+
+A key below the minimum key policy MUST be accepted only with the fingerprint, entered or scanned as under the Production profile, whatever the profile. The `Admin` service MUST refuse any other acceptance.
 
 Every acceptance stores a pin and is logged at warning level.
 
@@ -148,7 +160,7 @@ Both surfaces are clients of the same `Admin` service, so every rule above (role
 | Side | Surface | Used by |
 |---|---|---|
 | External (EC/EMCPC, e.g. a site on shared hosting) | TypeScript command API in the client module, called from the site's own admin pages, scripts or workflows | Site developers and site admins |
-| Local (LMCPC/LC) | Minimal web UI served by the connector on `127.0.0.1` only, plus the same actions as CLI commands | The person running the home machine |
+| Local (LMCPC/LC) | Minimal web UI served by the connector on loopback only (`127.0.0.1` and `::1`), plus the same actions as CLI commands | The person running the home machine |
 
 ##### External side: TypeScript commands
 
@@ -190,7 +202,7 @@ admin.on("endpointOffline", markEndpointOffline);
 
 ##### Local side: minimal UI
 
-Served by the connector at `http://127.0.0.1:8765` (or a Unix socket), never on the network; reaching it remotely means an SSH tunnel or the operator's own VPN. Login is a local operator password plus TOTP.
+Served by the connector on loopback only, at port 8765 on `127.0.0.1` and `::1` (or a Unix socket), never on the network; reaching it remotely means an SSH tunnel or the operator's own VPN. Login is a local operator password plus TOTP.
 
 | Screen | Shows and does |
 |---|---|
