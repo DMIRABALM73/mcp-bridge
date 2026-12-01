@@ -96,6 +96,8 @@ Production requires a typed fingerprint; Development allows a click but warns on
 | FR-006-09 | Every `BridgeAdmin` call without a valid operator and MFA assertion MUST fail with `UNAUTHENTICATED`. |
 | FR-006-10 | The local UI MUST be served only on loopback, at port 8765 on 127.0.0.1 and, where the host has IPv6, on ::1 (or a Unix socket). It MUST keep working on a host without IPv6 and MUST NOT answer on any other address. It has screens Status, Approvals, Keys and certificates, Endpoints and models, Logs, Settings, and login by local password plus TOTP. |
 | FR-006-11 | The CLI MUST offer the same actions as the UI (`mcpbridge approvals list`, `mcpbridge keys rotate`, ...). |
+| FR-006-12 | Allowed origins, authorization servers and identity providers, local clients, user grants, approvals for unproven local callers and for mirrored headers, and the hosting proxy choice MUST be listed, added, changed and removed only through the Admin interface, each change as a signed decision with sign-in with a second factor and a role. The management UI MUST be able to edit them. |
+| FR-006-13 | Every Admin and management UI request that reads or changes anything MUST require a signed-in operator with a role that allows it. Without a credential, only what performs nothing and is needed to sign in MUST be answered. |
 
 ## Key entities
 

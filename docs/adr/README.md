@@ -28,3 +28,6 @@
 | [0024](0024-held-certificate-checks-have-their-own-limits.md) | Held certificate checks have their own limits, set by the verifier alone | David, 2026-11-30 |
 | [0025](0025-p384-and-p521-meet-the-minimum-key-policy.md) | ECDSA P-384 and P-521 meet the minimum key policy | David, 2026-11-30 |
 | [0026](0026-target-net-11-and-keep-net-10-lts-and-csharp-14.md) | Target .NET 11, keep .NET 10 LTS and C# 14 | David, 2026-12-01 |
+| [0027](0027-local-client-channel-authentication-and-user-validation.md) | Local clients authenticate the channel with Noise; OpenID Connect validates users | David, 2026-12-01 |
+| [0028](0028-mcp-side-uses-standard-mcp-authorization.md) | The MCP side uses standard MCP authorization, so that any MCP client can connect | David, 2026-12-01 |
+| [0029](0029-mcp-binding-follows-revision-2026-07-28.md) | The MCP binding follows MCP revision 2026-07-28, at the minimum its schema allows | David, 2026-12-01 |

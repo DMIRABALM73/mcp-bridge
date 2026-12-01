@@ -30,6 +30,7 @@ docs/                    protocol (normative), architecture, ADRs, security, ref
 proto/mcpbridge/v1/      the wire contract (proto3), buf config
 testvectors/             byte-level vectors both stacks must pass
 plugins/engines/         engine plugin specs (JSON), one per compatible client, and their schema (ADR 0018)
+plugins/mcp/             the MCP profile (JSON): revision, minimum features, limits and what is verified (ADR 0029)
 tests/e2e/               Playwright: the local connector's UI, one folder per app (C#, Node)
 src/dotnet/              C# (.NET 10 and .NET 11): SharedKernel, Domain, Application, Infrastructure, Protocol, hosts
 src/dotnet/vendor/       Vendored third-party source (last resort only); see vendor/README.md and Constitution XIII

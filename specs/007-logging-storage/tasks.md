@@ -33,6 +33,12 @@ Format: `- [ ] T<feature>-<seq> [P] [US<n>] (M<n>) <what> in <path>`. `[P]` = ca
 - [ ] T007-010 [P] (M2) Node: pino + pino-roll, `better-sqlite3` -> `node:sqlite` -> `sql.js` fallback in `packages/core/src/infrastructure/persistence/`
 - [ ] T007-011 (M3) Encrypted SQLite on shared hosts (SQLCipher-compatible) or metadata-only mode in `packages/bridge/src/infrastructure/persistence/`
 
+## Result content (ADR 0029)
+
+- [ ] T007-012 (M1) Keep result content out of log files and the database (FR-007-04; spec 005, FR-005-49): test with redacted payload logging on that no result byte is stored, and that its metadata still is, first in `tests/dotnet/McpBridge.Infrastructure.Tests/Logging/ResultContentTests.cs`, then enforce it in `src/dotnet/McpBridge.Infrastructure/Logging/`
+- [ ] T007-013 (M1) Tell users that no bridge component saves results (spec 005, FR-005-49): saving, the location, its accessibility and permissions are theirs, and advise their application to take the location only from its own settings, keep users apart and, on a failed save, warn at once and log without content, in `README.md`
+- [ ] T007-014 (M1) Expire optional payload logs (FR-007-11): test that nothing is recorded while it is off, that content one day under the limit stays and content over it is erased from files, database and backups, that the chain still verifies afterwards, and the limits of the setting, first in `tests/dotnet/McpBridge.Infrastructure.Tests/Logging/PayloadRetentionTests.cs`, then implement in `src/dotnet/McpBridge.Infrastructure/Logging/`
+
 ## Done when
 
 - Every FR-007-NN has a passing test that names it.

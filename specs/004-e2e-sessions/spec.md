@@ -53,7 +53,7 @@ The home router reboots and the connector comes back from a new address within 5
 
 1. Given session keys kept for `resume_window_seconds`, when the endpoint opens a new session call with the same alias and a sealed `Resume(last_received_seq)`, then the peer answers `Resume` and both retransmit from the other's last seq.
 2. Given a stolen alias without the keys, when a third party sends `Resume`, then it fails to decrypt and the session is unaffected.
-3. Given the window expired, then the session closes with `RESUME_REJECTED` and MCP reconnects from `initialize`.
+3. Given the window expired, then the session closes with `RESUME_REJECTED`, requests in progress fail, and the client sends them again as new requests.
 
 ## Edge cases
 
@@ -109,7 +109,7 @@ On every session call, EMCPC and LMCPC run their own Noise XX handshake through 
 #### Session handshake
 
 1. EMCPC sends Noise message 1 on its session call; the bridge forwards it to the paired LMCPC call.
-2. LMCPC answers with message 2, carrying its encrypted `IdentityPayload` (certificate, API key id, signatures with the `mcpbridge/v1/e2e` label) and its offered features: compression, max sizes, allowed reverse methods.
+2. LMCPC answers with message 2, carrying its encrypted `IdentityPayload` (certificate, API key id, signatures with the `mcpbridge/v1/e2e` label) and its offered features: compression, max sizes, allowed kinds of input request.
 3. EMCPC checks LMCPC's identity against its own trust policy (the bridge's word is never enough) and sends message 3 with its own identity payload and chosen features.
 4. LMCPC checks EMCPC's certificate, API key scope and the endpoint's `allowed_clients`, then sends `SessionAccepted` as the first sealed message.
 
@@ -143,5 +143,5 @@ After an IP change the endpoint reconnects, repeats the hop handshake and whitel
 1. The endpoint's connection drops or misses three heartbeats; the bridge closes the paired session call with `PEER_OFFLINE`, and both endpoints keep their session keys for `resume_window_seconds`.
 2. The endpoint reconnects from its new address, repeats the hop handshake and `WhitelistRequest`. A new prefix waits in PENDING_APPROVAL; an approved one is active at once.
 3. It opens a new session call with the same `session_alias` and sends a sealed `Resume` with its last received `seq`.
-4. The peer checks it, answers with its own `Resume`, and both retransmit from the other's last `seq`. If the window expired, the session closes and MCP reconnects from `initialize`.
+4. The peer checks it, answers with its own `Resume`, and both retransmit from the other's last `seq`. If the window expired, the session closes, requests in progress fail, and the client sends them again as new requests.
 

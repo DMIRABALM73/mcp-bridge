@@ -197,7 +197,7 @@ enum LemKind {
   LEM_KIND_RESPONSE = 2;
   LEM_KIND_NOTIFICATION = 3;
   LEM_KIND_STREAM_DELTA = 4;        // notifications/progress
-  LEM_KIND_CANCEL = 5;              // notifications/cancelled
+  LEM_KIND_CANCEL = 5;              // notifications/cancelled, or a closed response stream
 }
 
 message LemChunk {
@@ -213,7 +213,7 @@ message LemChunk {
 
 message LemHeader {
   LemKind kind = 1;
-  string correlation_id = 2;
+  string correlation_id = 2;        // the request that a reply or its notification belongs to
   uint32 payload_crc32c = 3;        // full plaintext, uncompressed
   uint32 request_crc32c = 4;        // responses only
   string content_type = 5;          // default "application/mcp+json"
@@ -254,36 +254,70 @@ message Error {
 }
 
 // ============ Local Client Event Poll (LMCPC <-> LC) ============
-// gRPC over a Unix socket / named pipe, or TLS on a trusted LAN.
+// gRPC over a Unix socket / named pipe, or TCP on a trusted LAN. Noise XX runs inside the stream
+// and is the only channel authentication; TLS, if present, is plumbing (ADR 0027).
 
 service LocalClientEventPoll {
   rpc Subscribe(stream LcpUp) returns (stream LcpDown);
 }
 
 message LcpUp {
+  reserved 1 to 3;
+  reserved "hello", "send", "ack";
   oneof kind {
-    LcpHello hello = 1;
-    LcpEvent send = 2;
-    LcpAck ack = 3;
+    bytes noise = 4;                 // Noise XX message 1 (empty payload) or 3 (payload: LcpHello)
+    bytes sealed = 5;                // Noise transport ciphertext of LcpClientMessage
   }
 }
 
 message LcpDown {
+  reserved 1 to 3;
+  reserved "event", "ack", "error";
   oneof kind {
-    LcpEvent event = 1;
-    LcpAck ack = 2;
-    Error error = 3;
+    bytes noise = 4;                 // Noise XX message 2 (empty payload)
+    bytes sealed = 5;                // Noise transport ciphertext of LcpServerMessage
+    Error handshake_error = 6;       // only if the handshake itself fails; ignored afterwards
   }
 }
 
-message LcpHello {
-  string lc_id = 1;
-  bytes local_token = 2;
+message LcpClientMessage {           // sealed; only after LcpSession has arrived
+  oneof kind {
+    LcpEvent send = 1;
+    LcpAck ack = 2;
+  }
+  reserved 3 to 15;
+}
+
+message LcpServerMessage {           // sealed
+  oneof kind {
+    LcpSession session = 1;          // first; no event may be sent before it
+    LcpEvent event = 2;
+    LcpAck ack = 3;
+    Error error = 4;
+  }
+  reserved 5 to 15;
+}
+
+message LcpHello {                   // payload of Noise message 3
+  reserved 2;
+  reserved "local_token";
+  string lc_id = 1;                  // must match the enrolment of the client's static key
   repeated string endpoint_ids = 3;
   string resume_cursor = 4;
+  uint32 protocol_version = 5;
+  uint32 max_lifetime_seconds = 6;   // optional; can only shorten the connection
+  string user_id_token = 7;          // optional OpenID Connect ID token: validates a user only
+  reserved 8 to 15;
+}
+
+message LcpSession {
+  google.protobuf.Timestamp expires_at = 1;  // set by LMCPC; the stream closes then
+  repeated string endpoint_ids = 2;          // granted endpoints
+  reserved 3 to 15;
 }
 
 // Large payloads are streamed to the LC in chunks, not reassembled in memory.
+// Each sealed message must fit one Noise message (65535 bytes).
 message LcpEvent {
   string session_alias = 1;
   string message_id = 2;
@@ -305,6 +339,10 @@ message LcpAck {
 service Admin {
   rpc ListPending(ListPendingRequest) returns (ListPendingResponse);
   rpc Decide(Decision) returns (DecisionAck);
+  rpc EnrollLocalClient(EnrollLocalClientRequest) returns (EnrollLocalClientResponse);
+  rpc ListLocalClients(ListLocalClientsRequest) returns (ListLocalClientsResponse);
+  rpc RevokeLocalClient(RevokeLocalClientRequest) returns (DecisionAck);
+  rpc SetLocalUserAccess(SetLocalUserAccessRequest) returns (DecisionAck);
 }
 
 message ListPendingRequest {}
@@ -329,3 +367,54 @@ message Decision {
 }
 
 message DecisionAck { bool recorded = 1; }
+
+// ---------- Local client enrolment and user access (ADR 0027) ----------
+
+message EnrollLocalClientRequest {   // a new client, or a second key for rotation
+  string lc_id = 1;
+  string client_name = 2;
+  bytes noise_public_key = 3;        // 32-byte X25519 static public key; never a private key
+  repeated string endpoint_ids = 4;
+  google.protobuf.Timestamp valid_until = 5;
+  bytes operator_signature = 6;
+  reserved 7 to 15;
+}
+
+message EnrollLocalClientResponse {  // with lc_id and the address: the enrolment bundle, no secret
+  string key_id = 1;                 // base64url SHA-256 of the 32 raw public key bytes
+  string audience = 2;               // part of the Noise prologue
+  bytes server_noise_public_key = 3; // the LMCPC's LCP static public key, which the LC pins
+  reserved 4 to 15;
+}
+
+message ListLocalClientsRequest {}
+message ListLocalClientsResponse { repeated LocalClient clients = 1; }
+
+message LocalClient {
+  string lc_id = 1;
+  string client_name = 2;
+  repeated LocalClientKey keys = 3;
+  repeated string endpoint_ids = 4;
+  reserved 5 to 15;
+}
+
+message LocalClientKey {
+  string key_id = 1;
+  google.protobuf.Timestamp valid_until = 2;
+  google.protobuf.Timestamp revoked_at = 3;
+}
+
+message RevokeLocalClientRequest {
+  string lc_id = 1;
+  string key_id = 2;                 // empty: every key of the client
+  bytes operator_signature = 3;
+  reserved 4 to 15;
+}
+
+message SetLocalUserAccessRequest {
+  string issuer = 1;                 // must be a provider in LMCPC's own configuration
+  string subject = 2;
+  repeated string endpoint_ids = 3;  // empty: remove the user's access
+  bytes operator_signature = 4;
+  reserved 5 to 15;
+}

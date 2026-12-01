@@ -65,13 +65,14 @@ Private keys live only in DPAPI, the OS keychain or a service-only key file.
 | FR-007-01 | Every node MUST log all events in the events table of the protocol to `mcpbridge-<node_id>-YYYYMMDD-NNN.jsonl`, rolling at 5 MB and at 00:00 UTC. |
 | FR-007-02 | Each line MUST be one JSON object with `ts`, `level`, `event`, `node_id`, `peer_node_id`, `session_id`, `channel_name`, `ip`, `code`, `detail`, `prev_hash`. |
 | FR-007-03 | `prev_hash` MUST be an HMAC-SHA256 of the previous line keyed from the OS secret store, and a signed daily checkpoint SHOULD be sent to the peer node. |
-| FR-007-04 | The bridge MUST NOT log payloads; endpoints MUST log payload metadata only unless an operator enables redacted payload logging locally. |
+| FR-007-04 | Logs are diagnostic data. The bridge MUST NOT log payloads; endpoints MUST log payload metadata only unless an operator enables redacted payload logging locally. Request content, prompts included, MUST NOT enter long-term logs, and result content MUST NOT enter any log or long-term storage (spec 005, FR-005-49). |
 | FR-007-05 | Closed files MUST be imported into SQLite, kept on disk for `log_file_retention_days` (14) and then deleted. |
 | FR-007-06 | SQLite MUST run in WAL mode with tables `config`, `nodes`, `api_keys`, `endpoints`, `ip_approvals`, `sessions`, `events`, `audit_chain`, a schema version table and forward-only migrations. |
 | FR-007-07 | Events MUST be pruned after `log_db_retention_days` (365); IPs MUST be pseudonymised with a keyed hash after 30 days. |
 | FR-007-08 | Private keys MUST NOT be stored in SQLite; they live in DPAPI, the OS keychain, or a key file readable only by the service account. |
 | FR-007-09 | Nightly `VACUUM INTO` backups SHOULD be made. |
 | FR-007-10 | On shared hosts SQLite and log files MUST be encrypted at rest, or hold metadata only. |
+| FR-007-11 | Redacted payload logging MUST be off unless the user requires it. What it records MUST be erased after `payload_log_retention_days`, 29 by default and set by the user to at most 90, from log files, the database and backups alike. Payload content MUST be kept apart from the chained log line, which holds only a keyed hash of it, so that erasing it leaves the chain verifiable. |
 
 ## Key entities
 
@@ -98,6 +99,10 @@ Private keys live only in DPAPI, the OS keychain or a service-only key file.
 
 Every node logs all protocol events to daily JSON-lines files capped at 5 MB, and keeps configuration plus a long-term copy of the logs in a local SQLite database. Payloads are never logged by the bridge, which cannot read them; endpoints log payload metadata only, unless an operator turns on redacted payload logging locally.
 
+Logs are diagnostic data. Request content, prompts included, never enters long-term logs. Result content is never written to a node's logs or long-term storage, even with redacted payload logging on. No bridge component keeps a result beyond delivery; saving one is the task of the user's own application (see Minimum MCP support, ADR 0029).
+
+Optional redacted payload logging is off unless the user requires it. What it records MUST be erased after `payload_log_retention_days` (default 29, which the user can set up to 90), from log files, the database and backups alike. Payload content MUST be kept apart from the chained log line, which holds only a keyed hash of it, so that erasing it leaves the chain whole. Result content is not recorded.
+
 #### Daily log files
 
 - One file per day, `mcpbridge-<node_id>-YYYYMMDD-NNN.jsonl`. When a file reaches 5 MB it rolls to the next `NNN` the same day.
@@ -112,7 +117,7 @@ Every node logs all protocol events to daily JSON-lines files capped at 5 MB, an
 |---|---|
 | Connection | listen start/stop, dial, TLS up, binding used (gRPC or WebSocket), heartbeat lost, disconnect |
 | Trust | cert trust level, warning shown, warning accepted or rejected, held check refused for a limit, pin stored, pin rotated, revocation check |
-| Auth | challenge sent, proof OK, proof failed, bearer key used (warning), key rotated |
+| Auth | challenge sent, proof OK, proof failed, bearer credential refused, key rotated |
 | Whitelist | request, pending approval, approved, denied, active, expired |
 | Session | open, E2E agreed, accepted, rekey, resume OK, resume rejected, close |
 | Transport | CRC mismatch, Nack, retransmit, reassembly timeout, rate limited, decompress limit |
@@ -146,6 +151,7 @@ One database file per node, opened in WAL mode so the log writer and readers do 
 | log_roll_interval | daily |
 | log_file_retention_days | 14 |
 | log_db_retention_days | 365 |
+| payload_log_retention_days | 29 |
 | log_level | info (all protocol events are info or higher) |
 | log_payloads | off; redacted, endpoint-only when on |
 

@@ -212,6 +212,6 @@ Any certificate source is allowed: a private CA, an open-source or ACME CA, or a
 
 - An API key is a separately issued Ed25519 key pair with a key id, scopes (connect, publish, subscribe, admin) and validity dates. It can be revoked without reissuing the certificate.
 - The node proves it by signing the handshake hash (above). Verifiers store only the public key, so a stolen database leaks no usable secret.
-- Bearer keys and shared-secret keys MUST NOT be implemented; the signature proof covers every case.
+- Bearer and shared-secret API keys MUST NOT be implemented; the signature proof covers every case. No bearer or shared-secret credential authenticates a node, a local client or a connector channel. When a bearer token may identify a user is said under Local client authentication and External side.
 - Two API keys MAY be valid for a node at once, for rotation.
 

@@ -10,6 +10,7 @@ Byte-level vectors that both stacks MUST pass before any interop claim (constitu
 | `frames/` | Encoded `Frame`, `HopMessage`, `E2eMessage` with known bytes | 003 | M1 |
 | `lem/` | Sealed chunked messages, compressed and uncompressed, with known payload and request CRCs | 004, 005 | M1 |
 | `channel-name/` | Handshake hash -> `EMCH-` + 8 base32 characters | 004 | M1 |
+| `lcp-auth/` | LCP Noise XX handshake with fixed keys and prologue, refused cases and user token cases (ADR 0027) | 005 | M1 |
 
 Format of one vector:
 

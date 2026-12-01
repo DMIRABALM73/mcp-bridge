@@ -208,8 +208,8 @@ All defaults are starting points for local LLM traffic; tune them against real m
 | `IP_DENIED` | Connection | Yes | Close; do not retry from this prefix until an operator changes it |
 | `UNSUPPORTED_VERSION` | Connection | Yes | Close; report the versions and features both sides offered |
 | `PEER_OFFLINE` | Session | Yes | Keep session keys; retry resume with backoff for `resume_window_seconds` |
-| `E2E_FAILED` | Session | Yes | Drop session keys; close MCP connection; log as security event |
-| `RESUME_REJECTED` | Session | Yes | Drop session keys; MCP client reconnects from `initialize` |
+| `E2E_FAILED` | Session | Yes | Drop session keys; fail requests in progress; log as security event |
+| `RESUME_REJECTED` | Session | Yes | Drop session keys; fail requests in progress; the client sends them again |
 | `ENDPOINT_UNKNOWN` | Session | Yes | Refresh `ListEndpoints`; surface to the EC |
 | `RATE_LIMITED` | Message | No | Back off per `retry_after_ms` |
 | `MESSAGE_TOO_LARGE`, `DECOMPRESS_LIMIT` | Message | No | Drop the message; return an MCP error for that request |

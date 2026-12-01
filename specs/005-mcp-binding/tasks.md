@@ -41,6 +41,27 @@ Format: `- [ ] T<feature>-<seq> [P] [US<n>] (M<n>) <what> in <path>`. `[P]` = ca
 - [ ] T005-015 [P] (M2) Port `messaging/lem` and `endpoints/registry` to TypeScript in `src/node/packages/core/src/domain/`
 - [ ] T005-016 [P] (M2) Node LMCPC LCP over Unix socket / named pipe with `@grpc/grpc-js` in `src/node/packages/lmcpc/src/infrastructure/lcp/`
 
+## MCP profile (ADR 0029)
+
+Added before the plan is revised; the paths are proposals.
+
+- [ ] T005-017 (M1) Read the MCP profile strictly in both stacks (FR-005-48): test an unknown field, each value just outside and at its range, an unknown revision and the unverified warning first, then implement in `src/dotnet/McpBridge.Infrastructure/Messaging/McpProfile/` and `src/node/packages/core/src/infrastructure/messaging/mcp-profile/`, with shared cases in `testvectors/mcp-profile/`
+- [ ] T005-018 (M1) Choose the MCP libraries, check on each stack that they support the profile's revision, and record the result in `plugins/mcp/mcp-2026-07-28.json`, the licence notices and the plan (FR-005-48); read the raw schema and the parts listed as not read, and update the profile's sources
+
+## Outdated: do not follow until the plan is revised
+
+ADR 0027, 0028 and 0029 (2026-12-01) changed what these tasks describe. No new tasks replace them yet.
+
+| Task | Why it is outdated |
+|---|---|
+| T005-001, T005-002 | The message mapping follows MCP revision 2026-07-28: no `initialize`, no batch, cancellation and correlation changed |
+| T005-006 | Streamable HTTP needs authorization, origin checks, header checks and POST only |
+| T005-009, T005-011 | The local client token and the TLS check are replaced by Noise authentication |
+| T005-012 | Servers send no requests; input requests arrive inside results |
+| T005-014, T005-016 | They assume the earlier exchange |
+
+FR-005-14 to FR-005-42 have no tasks yet.
+
 ## Done when
 
 - Every FR-005-NN has a passing test that names it.

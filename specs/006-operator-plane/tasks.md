@@ -36,6 +36,17 @@ Format: `- [ ] T<feature>-<seq> [P] [US<n>] (M<n>) <what> in <path>`. `[P]` = ca
 
 - [ ] T006-014 [US5] (M1) Implement `TrustProfile` and start-up warning for Development in `src/dotnet/McpBridge.Domain/Trust/Certificates/TrustProfile.cs`
 
+## Phase 7: Managed connections (Constitution II; ADR 0027 and 0028)
+
+Pending work. Paths of new features are proposals until the plan is revised.
+
+- [ ] T006-015 [US3] (M1) Stop answering `/api/approvals` and `/api/status` until operator sign-in exists (FR-006-13): test that both are refused first, then change `src/dotnet/McpBridge.Connector.Host/Features/LocalUi/LocalUiEndpoints.cs` and the page that reads them
+- [ ] T006-016 [US1] (M1) Add operator sign-in to every Admin call, reads included, and calls to list, add, change and remove allowed origins, authorization servers, identity providers, user grants, approvals for unproven local callers and for mirrored headers, and the hosting proxy choice (FR-006-12, FR-006-13) in `proto/mcpbridge/v1/mcpbridge.proto`, with the protocol's copy, test vectors and generated code
+- [ ] T006-017 [US1] (M1) Implement the managed lists with signed audit entries (FR-006-12): test that an unsigned change and a role without the right are refused first, then implement in `src/dotnet/McpBridge.Application/Operations/ManagedAccess/`; needs a signed audit port
+- [ ] T006-018 [US1] (M1) Add the CLI actions for the managed lists (FR-006-11, FR-006-12) in `src/dotnet/McpBridge.Cli/Features/ManagedAccess/`
+- [ ] T006-019 [US3] (M4) Make the managed lists editable in the management UI (FR-006-12) in `src/dotnet/McpBridge.Connector.Host/Features/LocalUi/` and `src/node/packages/lmcpc/src/host/ui/`
+- [ ] T006-020 (M1) Warn about an approval that serves a local caller that proves nothing (spec 005, FR-005-50): test that signing without the shown warning is refused, that every start with an active approval warns, that lists show it, that no byte reaches the stdio protocol output and that no setting turns it off, first, then implement with T006-017 and T006-018
+
 ## Done when
 
 - Every FR-006-NN has a passing test that names it.
