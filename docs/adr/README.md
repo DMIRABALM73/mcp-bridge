@@ -34,3 +34,4 @@
 | [0030](0030-node-identity-after-the-noise-handshake.md) | Nodes prove identity after the Noise handshake | David, 2026-12-01 |
 | [0031](0031-a-weak-key-is-held-only-if-its-proof-is-defined.md) | A weak key is held only if its proof of possession is defined | David, 2026-12-01 |
 | [0032](0032-rsa-keys-have-size-and-exponent-limits.md) | RSA certificate keys have size and exponent limits | David, 2026-12-01 |
+| [0033](0033-ed25519-verification-without-the-cofactor.md) | Ed25519 is verified without the cofactor, and low-order keys and R are refused | David, 2026-12-01 |

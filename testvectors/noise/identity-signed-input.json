@@ -1,0 +1,70 @@
+{
+  "description": "The eight signed inputs of ADR 0030: the ASCII label, then the 32 bytes of the final handshake hash. The hash here is a fixed test value, not from a handshake. Run by both stacks.",
+  "handshake_hash_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "vectors": [
+    {
+      "name": "hop-initiator-cert",
+      "leg": "hop",
+      "role": "initiator",
+      "factor": "cert",
+      "label": "mcpbridge/v1/hop/initiator/cert",
+      "input_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f63657274000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+    },
+    {
+      "name": "hop-initiator-apikey",
+      "leg": "hop",
+      "role": "initiator",
+      "factor": "apikey",
+      "label": "mcpbridge/v1/hop/initiator/apikey",
+      "input_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+    },
+    {
+      "name": "hop-responder-cert",
+      "leg": "hop",
+      "role": "responder",
+      "factor": "cert",
+      "label": "mcpbridge/v1/hop/responder/cert",
+      "input_hex": "6d63706272696467652f76312f686f702f726573706f6e6465722f63657274000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+    },
+    {
+      "name": "hop-responder-apikey",
+      "leg": "hop",
+      "role": "responder",
+      "factor": "apikey",
+      "label": "mcpbridge/v1/hop/responder/apikey",
+      "input_hex": "6d63706272696467652f76312f686f702f726573706f6e6465722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+    },
+    {
+      "name": "e2e-initiator-cert",
+      "leg": "e2e",
+      "role": "initiator",
+      "factor": "cert",
+      "label": "mcpbridge/v1/e2e/initiator/cert",
+      "input_hex": "6d63706272696467652f76312f6532652f696e69746961746f722f63657274000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+    },
+    {
+      "name": "e2e-initiator-apikey",
+      "leg": "e2e",
+      "role": "initiator",
+      "factor": "apikey",
+      "label": "mcpbridge/v1/e2e/initiator/apikey",
+      "input_hex": "6d63706272696467652f76312f6532652f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+    },
+    {
+      "name": "e2e-responder-cert",
+      "leg": "e2e",
+      "role": "responder",
+      "factor": "cert",
+      "label": "mcpbridge/v1/e2e/responder/cert",
+      "input_hex": "6d63706272696467652f76312f6532652f726573706f6e6465722f63657274000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+    },
+    {
+      "name": "e2e-responder-apikey",
+      "leg": "e2e",
+      "role": "responder",
+      "factor": "apikey",
+      "label": "mcpbridge/v1/e2e/responder/apikey",
+      "input_hex": "6d63706272696467652f76312f6532652f726573706f6e6465722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+    }
+  ]
+}

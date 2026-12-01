@@ -13,13 +13,13 @@ Format: `- [ ] T<feature>-<seq> [P] [US<n>] (M<n>) <what> in <path>`. `[P]` = ca
 
 - [ ] T001-003 [P] (M1) Write tests for `CertificatePin` equality, hex formatting and constant-time compare in `tests/dotnet/McpBridge.Domain.Tests/Trust/Certificates/CertificatePinTests.cs`
 - [ ] T001-004 (M1) Implement `CertificatePin`, `TrustLevel`, `TrustReason` in `src/dotnet/McpBridge.Domain/Trust/Certificates/`
-- [ ] T001-005 (M1) Write the identity vectors with fixed keys (generated once by C#, frozen): the eight signed inputs byte for byte, and accept and reject signatures for each scheme (FR-001-23, FR-001-25) in `testvectors/noise/`. ECDSA and RSA-PSS vectors test verification, since their signatures differ each time. The reject cases include a signature that RSA exponent 1 would accept (FR-001-29)
+- [x] T001-005 (M1) Write the identity vectors with fixed keys (generated once by C#, frozen): the eight signed inputs byte for byte, and accept and reject signatures for each scheme (FR-001-23, FR-001-25) in `testvectors/noise/`. ECDSA and RSA-PSS vectors test verification, since their signatures differ each time. The reject cases include a signature that RSA exponent 1 would accept (FR-001-29). The Ed25519 cases follow ADR 0033. Their check is `tests/dotnet/McpBridge.Infrastructure.Tests/Crypto/Signatures/IdentityVectorTests.cs`
 - [ ] T001-006 (M1) Implement the `NoiseXxHandshake` wrapper: the handshake hash only after the handshake has ended, and empty payloads on node handshakes (FR-001-02). It keeps payload support for the local client handshake (ADR 0027). Correct the comments of `INoiseHandshake.cs`; in `src/dotnet/McpBridge.Infrastructure/Crypto/Noise/NoiseXxHandshake.cs`
 
 ## Phase 3: US1 Node proves identity on a hop
 
 - [ ] T001-007 [P] [US1] (M1) Test the signed input and every scheme, accepted and rejected (FR-001-23, FR-001-25), against `testvectors/noise/` in `tests/dotnet/McpBridge.Infrastructure.Tests/Crypto/Signatures/IdentitySignatureTests.cs`
-- [ ] T001-008 [US1] (M1) Implement `IdentitySigner` / `IdentityVerifier` (Ed25519, ECDSA P-256, P-384 and P-521, RSA 3072) in `src/dotnet/McpBridge.Infrastructure/Crypto/Signatures/`
+- [ ] T001-008 [US1] (M1) Implement `IdentitySigner` / `IdentityVerifier` (Ed25519, ECDSA P-256, P-384 and P-521, RSA-PSS), verifying Ed25519 as ADR 0033 says (low-order keys and `R` refused), and keys outside the RSA limits, in our own code where the library does not, in `src/dotnet/McpBridge.Infrastructure/Crypto/Signatures/`
 - [ ] T001-009 [P] [US1] (M1) Define ports `IIdentityVerifier`, `ICertificateInspector` in `src/dotnet/McpBridge.Application/Trust/Ports/`
 - [ ] T001-010 [US1] (M1) Implement `EvaluatePeerHandler` in the order of FR-001-24, with no user input (FR-001-27), returning `PeerAccepted`/`PeerRejected`; test that a failed certificate signature holds, counts and pins nothing; in `src/dotnet/McpBridge.Application/Trust/Certificates/EvaluatePeer/`
 - [ ] T001-011 [US1] (M1) Map `IdentityPayload` <-> application DTO (anti-corruption) in `src/dotnet/McpBridge.Infrastructure/Protocol/Mapping/IdentityPayloadMapper.cs`
@@ -42,7 +42,7 @@ Format: `- [ ] T<feature>-<seq> [P] [US<n>] (M<n>) <what> in <path>`. `[P]` = ca
 ## Phase 6: Interop and hardening
 
 - [ ] T001-021 [P] (M2) Port domain (`trust/certificates`, `trust/api-keys`) to TypeScript with the same tests in `src/node/packages/core/src/domain/trust/`
-- [ ] T001-022 (M2) Pass `testvectors/noise/` in Node in `src/node/packages/core/test/infrastructure/noise-vectors.test.ts`
+- [ ] T001-022 (M2) Pass `testvectors/noise/` in Node, and show with the default settings of `@noble/curves` that each `needs-the-cofactor`, `low-order-r` and `low-order-key` signature satisfies a looser check, which the .NET test cannot show, in `src/node/packages/core/test/infrastructure/noise-vectors.test.ts`
 - [ ] T001-023 [P] (M2) Fuzz `IdentityPayload` decoding (SharpFuzz, Jazzer.js) in `tests/fuzz/`
 - [ ] T001-024 (M4) External cryptographic review of handshake and payload signing in `docs/security/`
 - [x] T001-025 (M1) Regression-test the vendored Noise fork against known Noise-library CVE patterns (nonce-desync-on-failed-decrypt, missing bounds checks on untrusted lengths) in `src/dotnet/vendor/Noise.Tests/SecurityHardeningTest.cs` (see ADR 0015 Security audit); every bounds check paired both sides of its boundary (valid-side success test next to the invalid-side failure test, Constitution VII) — also fixed `Rekey()`'s own missing guard (`Debug.Assert` only) to a real throw
@@ -80,7 +80,7 @@ Node application and infrastructure work that [plan.md](plan.md#node-parity) map
 These follow [ADR 0030](../../docs/adr/0030-node-identity-after-the-noise-handshake.md), accepted on 2026-12-01. Each waits only for what it names.
 
 - [ ] T001-047 [US1] (M2) Wrap the Node handshake for `Noise_XX_25519_ChaChaPoly_SHA256` (FR-001-01, FR-001-02, FR-001-13): empty payloads on node handshakes (the local client handshake of ADR 0027 keeps its payloads), no fixed ephemeral key, no handshake hash before the handshake has ended, and a handshake discarded after any error, in `core/src/infrastructure/crypto/noise/noise-xx-handshake.ts`
-- [ ] T001-048 [US1] (M2) **Blocked (after T001-005).** Sign and verify identities (FR-001-23, FR-001-25), passing the shared accept and reject vectors and verifying what C# signs, in `core/src/infrastructure/crypto/signatures/`
+- [ ] T001-048 [US1] (M2) **Blocked (after T001-005).** Sign and verify identities (FR-001-23, FR-001-25), passing the shared accept and reject vectors and verifying what C# signs, with Ed25519 verified as ADR 0033 says: `node:crypto` plus our own refusal of low-order keys and `R`, since `node:crypto` on Node 22 accepts some, and not `@noble/curves`, which uses the cofactor, in `core/src/infrastructure/crypto/signatures/`
 - [ ] T001-049 [US1] (M2) Map the identity payload to the application type, which has no user field (FR-001-02, FR-001-27), in `core/src/infrastructure/protocol/mapping/identity-payload-mapper.ts`
 - [ ] T001-050 [US1] (M2) **Blocked (after T001-041, T001-042 and T001-047 to T001-049).** Evaluate a peer in the order of FR-001-24, with no user input (FR-001-03, FR-001-27), in `core/src/application/trust/certificates/evaluate-peer/`
 
@@ -89,7 +89,7 @@ These follow [ADR 0030](../../docs/adr/0030-node-identity-after-the-noise-handsh
 Each task writes its tests first, on both sides of each boundary.
 
 - [ ] T001-051 [US1] (M1) Exchange identities after the handshake (FR-001-02, FR-001-28): test the order, an early `HandshakeResult`, any other message, an identity message that is too large, each wait on both sides of its limit and no application data before both pass first in `tests/dotnet/McpBridge.Application.Tests/Channel/Connections/ExchangeIdentity/`, then implement `src/dotnet/McpBridge.Application/Channel/Connections/ExchangeIdentity/`; after T001-006 and T001-010
-- [ ] T001-052 [US3] (M1) Refuse a low-order Ed25519 API public key, and one equal to the owner's certificate key, at enrolment (FR-001-23, FR-001-25): test refused and ordinary keys first in `tests/dotnet/McpBridge.Domain.Tests/Trust/ApiKeys/ApiKeyTests.cs`, then change `src/dotnet/McpBridge.Domain/Trust/ApiKeys/ApiKey.cs`; the Node rule is part of T001-043
+- [ ] T001-052 [US3] (M1) Refuse a low-order Ed25519 API public key in any of its 14 encodings (ADR 0033), and one equal to the owner's certificate key, at enrolment (FR-001-23, FR-001-25): test refused and ordinary keys first in `tests/dotnet/McpBridge.Domain.Tests/Trust/ApiKeys/ApiKeyTests.cs`, then change `src/dotnet/McpBridge.Domain/Trust/ApiKeys/ApiKey.cs`; the Node rule is part of T001-043
 - [ ] T001-053 [US2] (M1) Rate keys as FR-001-26 says: test RSA 2048 as WARN, and P-224 and secp256k1 as REJECT with the log content, first in `tests/dotnet/McpBridge.Domain.Tests/Trust/Certificates/TrustPolicyTests.cs`, then change `src/dotnet/McpBridge.Domain/Trust/Certificates/TrustPolicy.cs`; the Node policy (T001-021) follows the same rules
 - [ ] T001-054 [US1] (M1) Keep users out of node authentication (FR-001-27): make the architecture test fail when node trust or channel code depends on user validation code, in `tests/dotnet/McpBridge.Architecture.Tests/`; the Node check is added with T001-039
 - [ ] T001-055 [US1] (M2) Exchange identities after the handshake in Node (FR-001-28), with the tests of T001-051, after T001-047 and T001-050, in `core/src/application/channel/connections/exchange-identity/`

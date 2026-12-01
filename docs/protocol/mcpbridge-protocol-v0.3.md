@@ -133,7 +133,7 @@ The verifier MUST take the scheme from the public key that it has parsed. No fie
 
 | Key | Signature |
 |---|---|
-| Ed25519 | MUST be verified strictly. A low-order public key MUST be refused, at enrolment and at verification |
+| Ed25519 | MUST be verified with the equation without the cofactor, `[S]B = R + [k]A`, with `S` below the group order. A low-order public key MUST be refused in any encoding, at enrolment and at verification. A signature whose `R` is of low order MUST be refused. A verifier MUST NOT rely on a library for the two low-order rules unless the shared vectors show that it refuses those cases ([ADR 0033](../adr/0033-ed25519-verification-without-the-cofactor.md)) |
 | ECDSA P-256, P-384, P-521 | With SHA-256, SHA-384 and SHA-512. IEEE P1363 encoding, exactly 64, 96 or 132 bytes. Both high and low S MUST be accepted |
 | RSA 3072 to 8192 bits | RSASSA-PSS with SHA-256, MGF1 with SHA-256 and a 32-byte salt, set when signing and when verifying. PKCS#1 v1.5 MUST NOT be accepted |
 | RSA 2048 to 3071 bits | The same RSA scheme, only so that a weak key can be held ([ADR 0031](../adr/0031-a-weak-key-is-held-only-if-its-proof-is-defined.md)) |

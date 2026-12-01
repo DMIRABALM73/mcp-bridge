@@ -3,6 +3,7 @@
 Status: Accepted · Date: 2026-12-01 · Source: David, 2026-12-01 · Supersedes [ADR 0002](0002-noise-xx-for-hop-and-end-to-end-identity.md)
 
 > [ADR 0032](0032-rsa-keys-have-size-and-exponent-limits.md) (accepted 2026-12-01) adds RSA key limits to step 2 of the order of checks and to the signature schemes.
+> [ADR 0033](0033-ed25519-verification-without-the-cofactor.md) (accepted 2026-12-01) says what "verified strictly" means.
 
 ## Context
 

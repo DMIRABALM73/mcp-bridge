@@ -130,8 +130,10 @@ The probe used a low-order Ed25519 public key (the identity point) and one fixed
 |---|---|
 | `@noble/curves` 2.4.0, default settings | **100** |
 | `@noble/curves` 2.4.0, `zip215: false` | 0 |
-| Node's built-in `crypto` | 0 |
+| Node's built-in `crypto` | 0 (on Node 26.13.1; **see the correction below**) |
 | NSec 26.4.0 | 0 |
+
+**Correction (2026-12-01):** the result for Node's built-in `crypto` holds only for Node 26, which the probe used. On Node 22.23.5, the version this project targets, the same test with the same key (the identity point) accepted **100 of 100**. With the other seven low-order keys, Node 22.23.5 accepted between 6 and 55 of 100 and Node 26.13.1 none. Both reported OpenSSL 3.5.9; why they differ was not examined. A verifier must refuse low-order keys itself.
 
 This is the library's documented permissive mode (ZIP-215), not a reported CVE. It matters here because [ApiKey.Issue](../../src/dotnet/McpBridge.Domain/Trust/ApiKeys/ApiKey.cs#L51) checks only that an API public key is 32 bytes long. If a low-order key were enrolled, anyone who knew its key id could pass factor 2 on a Node verifier built with the defaults. The certificate factor would still be needed.
 

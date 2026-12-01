@@ -29,7 +29,7 @@ The verifier builds the label from the leg it is on and the role it expects of t
 
 ## Signature bytes
 
-The verifier takes the scheme from the key it parsed: the leaf certificate's key for `cert_signature`, the enrolled public key of `api_key_id` for `api_key_signature` (Ed25519). The schemes are in the protocol's Signature schemes table (FR-001-25, FR-001-26). Signature bytes are never used as an identifier or to detect a replay.
+The verifier takes the scheme from the key it parsed: the leaf certificate's key for `cert_signature`, the enrolled public key of `api_key_id` for `api_key_signature` (Ed25519). The schemes are in the protocol's Signature schemes table (FR-001-25, FR-001-26). For Ed25519, the 14 encodings of low-order points, which neither the key nor `R` may be, are listed in [ADR 0033](../../../docs/adr/0033-ed25519-verification-without-the-cofactor.md). Signature bytes are never used as an identifier or to detect a replay.
 
 ## Verification order
 
@@ -41,4 +41,4 @@ The verifier takes the scheme from the key it parsed: the leaf certificate's key
 
 ## Vectors
 
-`testvectors/noise/identity-*.json` (T001-005, not written yet): the eight signed inputs byte for byte from a fixed handshake hash, and for each scheme signatures that must pass and signatures that must fail. Among the failing ones: another role's label, another factor's label, the other leg's label, ECDSA in DER form, RSA PKCS#1 v1.5, and a signature under a low-order Ed25519 key.
+`testvectors/noise/identity-*.json` (T001-005; [what they hold](../../../testvectors/noise/README.md)): the eight signed inputs byte for byte from a fixed handshake hash, and for each scheme signatures that must pass and signatures that must fail, the Ed25519 cofactor and low-order cases of ADR 0033 included. Among the failing ones: another role's label, another factor's label, the other leg's label, ECDSA in DER form, RSA PKCS#1 v1.5, and a signature under a low-order Ed25519 key.
