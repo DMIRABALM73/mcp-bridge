@@ -1,5 +1,7 @@
 # Contract: identity payload and signature input
 
+> **Blocked (2026-11-30): do not implement.** The signature input below cannot be built, and the verification order needs correcting. The definitions are unchanged until the owner decides; see [the analysis](../../../docs/security/identity-signature-analysis.md).
+
 Wire type: `IdentityPayload` in `proto/mcpbridge/v1/mcpbridge.proto` (unchanged by this feature).
 
 Signature input, for both `cert_signature` and `api_key_signature`:

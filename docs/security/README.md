@@ -4,6 +4,7 @@
 |---|---|---|
 | [threat-model.md](threat-model.md) | Protocol- and architecture-level risks (replay, downgrade, SSRF, DoS classes) mapped to OWASP API/LLM Top 10 and CVE classes | Reviewers checking the protocol design |
 | [cloud-metadata-address-analysis.md](cloud-metadata-address-analysis.md) | Whether cloud metadata addresses should stay locked for engine connections: cases, options, recommendation | The project owner deciding, and security reviewers |
+| [identity-signature-analysis.md](identity-signature-analysis.md) | Whether identity signatures can be built as specified: the contradiction, options, further findings, affected security claims (open) | The project owner deciding, and security reviewers |
 | [crypto-compliance-register.md](crypto-compliance-register.md) | Per-library CVE/OWASP tracking, with severity and status, for every cryptographic component in both stacks | Collaborators auditing a specific dependency or library |
 | [noise-dotnet.md](noise-dotnet.md) | The C# Noise handshake implementation: what it is, where it came from, what's been verified | Stakeholders and collaborators evaluating trust in the C# crypto build |
 | [noise-node.md](noise-node.md) | The Node Noise handshake implementation: same questions, for the Node build | Stakeholders and collaborators evaluating trust in the Node crypto build |
