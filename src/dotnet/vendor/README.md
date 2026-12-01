@@ -13,6 +13,7 @@ Changed from upstream (commit `ec4a88d`):
 | Almost every source file | Modernized to C# 14 and the .NET naming guidelines, including renamed public interfaces and named handshake results. **Why, where, how and the original code: [MODERNIZATION.md](MODERNIZATION.md).** Each changed file points to it |
 | `Noise/CipherState.cs` | Fix: `Rekey()` takes the correct bytes and checks that a key is set |
 | `Noise/Exceptions.cs`, `Noise/Curve25519.cs`, `Noise/Sha256.cs`, `Noise/Sha512.cs`, `Noise/Blake2b.cs`, `Noise.Tests/FixedKeyDh.cs` | Hardening: a failed `libsodium` call throws instead of being ignored. A low-order X25519 public key stops the handshake |
+| `Noise/CipherState.cs` | Hardening: `SetNonce` is kept, but outdated in the current version and not to be used. A call does not compile ([MODERNIZATION.md](MODERNIZATION.md), HD-01) |
 | `Noise.Tests/UtilitiesTest.cs` | Two test values are wrapped in `unchecked(...)` |
 | Both project files | See the comment in each |
 

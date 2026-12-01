@@ -1,5 +1,6 @@
 // Origin: https://github.com/Metalnem/noise, commit ec4a88d. MIT, Copyright (c) 2018 Nemanja Mijailovic (see ../LICENSE).
-// Changes: Rekey() only, marked below. It copied the wrong bytes into the new key, and it only asserted that a key was set.
+// Changes, marked below: Rekey() copied the wrong bytes into the new key and only asserted that a key was set.
+// SetNonce is marked obsolete and must not be used in the current version.
 // Copied into this repository because the upstream library is outdated (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
 // Modernized (NM-01, NM-02, NM-03, NM-04, NM-05): why, where, how and the original code are in ../MODERNIZATION.md.
 
@@ -47,6 +48,11 @@ internal sealed class CipherState<TCipher> : IDisposable where TCipher : ICipher
 	/// <summary>
 	/// Sets n = nonce. This function is used for handling out-of-order transport messages.
 	/// </summary>
+	/// <remarks>Outdated in the current version of this project. Do not use it.</remarks>
+	// Changed from upstream: marked obsolete, so a call does not compile; the body is unchanged. Nothing calls it, this
+	// project requires messages in strict order, and a repeated nonce under one key breaks the cipher's protection.
+	// The Noise specification (section 5.1) still lists it. See ../MODERNIZATION.md.
+	[Obsolete("Outdated in the current version: do not use. Setting the nonce can repeat it under the same key. A resume design must require it in a spec before this is lifted.", error: true)]
 	public void SetNonce(ulong nonce)
 	{
 		n = nonce;

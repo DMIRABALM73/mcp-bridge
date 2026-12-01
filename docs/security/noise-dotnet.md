@@ -63,6 +63,14 @@ handshake does not use. The first does not meet the project's own protocol rule 
    recent CVE in a function this project doesn't use but which affects the same library — upgraded
    anyway, as a precaution, with the full test suite re-run to confirm nothing broke.
 
+## A feature that is kept but switched off for developers
+
+The copied library has a function that sets the message counter by hand. Used wrongly, it could
+reuse a one-time number and weaken the encryption. Nothing in this project uses it. It is outdated
+in the current version and marked so that any new code calling it directly fails to build. It is
+kept because the published specification still includes it, and a future design for resuming a
+session may need it.
+
 ## What this does *not* cover yet
 
 - **Open findings from the 2026-11-30 review**, rated low or medium: the hand-written pieces above;

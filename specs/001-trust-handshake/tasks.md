@@ -50,6 +50,7 @@ Format: `- [ ] T<feature>-<seq> [P] [US<n>] (M<n>) <what> in <path>`. `[P]` = ca
 - [x] T001-027 (M1) Recap every cipher/library used by the trust handshake across both stacks into a leveled CVE/OWASP compliance register, with a stakeholder-facing security notice per build, in `docs/security/crypto-compliance-register.md`, `docs/security/noise-dotnet.md`, `docs/security/noise-node.md` (Constitution XIII); surfaced and fixed CVE-2025-69277 exposure by bumping the `libsodium` NuGet pin 1.0.20 → 1.0.22 in `Directory.Packages.props`
 - [x] T001-028 (M1) Raise an error on every failed `libsodium` call in the vendored C# fork instead of ignoring it (FR-001-13): tests for low-order keys on both sides of the boundary in `src/dotnet/vendor/Noise.Tests/SecurityHardeningTest.cs`, ignored results (CA1806) made build errors in `src/dotnet/vendor/.editorconfig`, and the file notices, vendor README, ADR 0015, compliance register and security notice updated
 - [ ] T001-029 [P] (M2) Test that the Node handshake rejects the same low-order keys (FR-001-13) in `src/node/vendor/noise/test/security-hardening.test.ts`
+- [x] T001-030 (M1) Keep the vendored `SetNonce` and make any call a build error (FR-001-14) in `src/dotnet/vendor/Noise/CipherState.cs`, with a test in `src/dotnet/vendor/Noise.Tests/SecurityHardeningTest.cs`, the change record, vendor README, compliance register and security notice updated
 
 ## Done when
 

@@ -147,6 +147,18 @@ NM-01 is IDE0161, NM-02 is IDE0005, and NM-03 is every other rule.
 
 The vectors cover every X25519 suite, the pre-shared key patterns and the fallback pattern. They skip curve 448, which the library does not implement.
 
+## Hardening after the modernization
+
+### HD-01: `SetNonce` is kept and must not be used (2026-11-30, FR-001-14)
+
+- **Why:** it is outdated in the current version of this project. Nothing calls it, the protocol requires messages in strict order, and setting `n` back repeats a nonce under the same key, which breaks the protection of the cipher. It is **not** withdrawn by the Noise specification: section 5.1 of revision 34 still lists it, for messages that arrive out of order.
+- **Where:** `Noise/CipherState.cs`, method `SetNonce`.
+- **Original (at commit `cc78430`, the same code as upstream apart from layout):** `/// <summary> Sets n = nonce. This function is used for handling out-of-order transport messages. </summary> public void SetNonce(ulong nonce) { n = nonce; }`
+- **How:** added `[Obsolete(..., error: true)]` and a documentation remark. The signature and body are unchanged.
+- **Behaviour:** the same when run. A direct call no longer compiles (error CS0619). Code using reflection is not stopped.
+- **Evidence:** `SecurityHardeningTest.SettingTheNonceDirectlyIsABuildError` failed before the change and passes after it. On a copy, one added call stopped the build with CS0619.
+- **When to revisit:** session resume as the protocol describes it cannot decrypt its `Resume` message after messages are lost, because each side counts nonces itself. A resume design may need this method. Lift the mark only after a spec requires it.
+
 ## Changed files
 
 | File now | Original (at `19c1d1d`) | Changes |

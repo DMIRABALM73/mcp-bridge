@@ -3,6 +3,7 @@
 // copied library: Rekey() and failed libsodium calls (docs/adr/0015-vendor-and-retarget-noise-net-to-net10.md).
 // Modernized (NM-01, NM-03, NM-04): why, where, how and the original code are in ../MODERNIZATION.md.
 
+using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using Xunit;
@@ -280,6 +281,16 @@ public class SecurityHardeningTest
 	public void ThrowIfFailureRejectsAnyOtherResult(int result)
 	{
 		Assert.Throws<CryptographicException>(() => Exceptions.ThrowIfFailure(result, "function"));
+	}
+
+	// FR-001-14: setting the nonce directly can repeat a nonce, so a call must not compile.
+	[Fact]
+	public void SettingTheNonceDirectlyIsABuildError()
+	{
+		var method = typeof(CipherState<ChaCha20Poly1305>).GetMethod("SetNonce");
+
+		var obsolete = Assert.Single(method.GetCustomAttributes<ObsoleteAttribute>());
+		Assert.True(obsolete.IsError);
 	}
 
 	private static IHandshakeState CreateResponderAfterFirstMessage(byte[] initiatorEphemeralKey)

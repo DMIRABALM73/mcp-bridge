@@ -100,6 +100,7 @@ API keys are Ed25519 key pairs with scopes and validity dates, revocable without
 | FR-001-11 | Bearer and shared-secret API keys MUST NOT be implemented. |
 | FR-001-12 | Certificates of 7 days or less SHOULD be used, and MUST be used for nodes on shared hosts. |
 | FR-001-13 | A failed native cryptographic call MUST raise an error and MUST NOT be ignored. A handshake MUST fail with an error when an X25519 operation would give an all-zero shared secret, for example for a low-order peer key. [ASSUMPTION] |
+| FR-001-14 | In the current version, the operation that sets a transport nonce counter directly is outdated and MUST NOT be used. It is kept in the copied library, and a build that calls it MUST fail. It MAY be used again only after a spec for session resume requires it. |
 
 ## Key entities
 
