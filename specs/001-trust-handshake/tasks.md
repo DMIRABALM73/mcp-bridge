@@ -60,6 +60,50 @@ Format: `- [ ] T<feature>-<seq> [P] [US<n>] (M<n>) <what> in <path>`. `[P]` = ca
 - [ ] T001-037 [US2] (M1) Require the fingerprint for a key below policy in every profile (FR-001-06, FR-006-07): test in both profiles a click, a wrong fingerprint and the correct one, and a click on an acceptable key in Development, first in `tests/dotnet/McpBridge.Application.Tests/Trust/Certificates/AcceptTrustWarningTests.cs`, then enforce it in `src/dotnet/McpBridge.Application/Trust/Certificates/AcceptTrustWarning/` (the shared Admin service), and correct the comment on `typed_fingerprint` in `proto/mcpbridge/v1/mcpbridge.proto` and its protocol copy
 - [ ] T001-038 [US2] (M1) Accept ECDSA P-384 and P-521 and tell the curves apart (FR-001-05): test P-224, P-256, P-384, P-521 and another curve first in `tests/dotnet/McpBridge.Domain.Tests/Trust/Certificates/TrustPolicyTests.cs`, then name the curve in `src/dotnet/McpBridge.Domain/Trust/Certificates/CertificateFacts.cs` and rate it in `TrustPolicy.cs`; the Node policy (T001-021) follows the same rules, and signature verification follows T001-008 once the signature schemes are settled
 
+## Phase 7: Node parity
+
+Node application and infrastructure work that [plan.md](plan.md#node-parity) maps. T001-021 ports the domain. Paths named `core/` are under `src/node/packages/core/`. Each task writes its tests first, on both sides of each boundary.
+
+### Can be built now
+
+- [ ] T001-039 (M2) Make the architecture test fail when domain or application code imports `@mcpbridge/protocol`, `@mcpbridge/vendor-noise` or a cryptography package (Constitution V) in `src/node/packages/core/test/architecture.test.ts`
+- [ ] T001-040 [P] [US2] (M2) Decide how Node 22 validates chains and checks CRL and OCSP (FR-001-03, FR-001-08): try the candidates on Node 22, check each licence, and record the choice in `specs/001-trust-handshake/plan.md` and `docs/security/crypto-compliance-register.md`; report to the owner if none is suitable
+- [ ] T001-041 [US1] (M2) Fill certificate facts, with the pin, SAN node and deployment ids and the key type, size or curve (FR-001-03, FR-001-04, FR-001-05): test a matching and a different deployment, a missing SAN and the curve cases first in `core/test/infrastructure/crypto/certificates/certificate-inspector.test.ts`, then add the port in `core/src/application/trust/ports.ts` and implement `core/src/infrastructure/crypto/certificates/certificate-inspector.ts`; after T001-021 and T001-040
+- [ ] T001-042 [US2] (M2) Implement the revocation checker with its cache (FR-001-08): test good, revoked, unreachable and a CRL past its next update first in `core/test/infrastructure/crypto/certificates/revocation-checker.test.ts`, then implement `core/src/infrastructure/crypto/certificates/revocation-checker.ts`; after T001-040
+- [ ] T001-043 [US3] (M2) Implement issuing and revoking API keys (FR-001-09, FR-001-10, FR-001-11): test the private key returned once, only the public key saved, the second and third key and a revoked key first in `core/test/application/trust/api-keys/`, then implement `core/src/application/trust/api-keys/issue-api-key/` and `revoke-api-key/` per `contracts/node-trust-ports.ts`; after T001-021; must not ship before the audit port carries a signature
+- [ ] T001-044 [US3] (M2) Implement the Node API key repository, public keys only (FR-001-09): test that no private key reaches the database first, then implement `core/src/infrastructure/persistence/sqlite/trust/sqlite-api-key-repository.ts`; after T001-043 and T007-010
+- [ ] T001-045 [US2] (M2) Implement held checks and their limits (FR-001-20, FR-001-21, FR-001-22): test both sides of each limit and of the setting ranges, a freed place, expiry and a refused count first in `core/test/domain/trust/certificates/trust-holds.test.ts`, then implement `core/src/domain/trust/certificates/trust-holds.ts` and `core/src/application/trust/certificates/hold-pending-check/`, outside the transport limits; after T001-021
+- [ ] T001-046 [US2] (M2) Implement accepting and rejecting a warning (FR-001-06, FR-001-07, FR-001-18, FR-001-19): test a click, a wrong and a correct fingerprint in both profiles, a weak key, a late decision, a later check and the stored pin and log entries first in `core/test/application/trust/certificates/accept-trust-warning/`, then implement `core/src/application/trust/certificates/accept-trust-warning/`; after T001-045; must not ship before the audit port carries a signature
+
+### Blocked: do not start
+
+These wait for the owner's decisions in [the identity signature analysis](../../docs/security/identity-signature-analysis.md#decisions-needed). The documents change first, then this plan is revised.
+
+- [ ] T001-047 [US1] (M2) **Blocked (decision 1).** Wrap the Node handshake for `Noise_XX_25519_ChaChaPoly_SHA256` (FR-001-01, FR-001-13): no fixed ephemeral key, no handshake hash before the decided point, and a handshake discarded after any error, in `core/src/infrastructure/crypto/noise/noise-xx-handshake.ts`
+- [ ] T001-048 [US1] (M2) **Blocked (decisions 1 to 4, and T001-005).** Sign and verify identities as decided (FR-001-02) in `core/src/infrastructure/crypto/signatures/`
+- [ ] T001-049 [US1] (M2) **Blocked (decision 1).** Map the identity payload to the application type (FR-001-02) in `core/src/infrastructure/protocol/mapping/identity-payload-mapper.ts`
+- [ ] T001-050 [US1] (M2) **Blocked (after T001-041, T001-042 and T001-047 to T001-049).** Evaluate a peer: rate the certificate and verify identity in the decided order (FR-001-02, FR-001-03) in `core/src/application/trust/certificates/evaluate-peer/`
+
+## Node parity coverage
+
+This table covers the Node parity work only.
+
+| Requirement | Node tasks |
+|---|---|
+| FR-001-01 | T001-002, T001-022, T001-047 |
+| FR-001-02 | T001-048, T001-049, T001-050 |
+| FR-001-03 | T001-021, T001-040, T001-041, T001-050 |
+| FR-001-04, FR-001-05 | T001-021, T001-041 |
+| FR-001-06, FR-001-07, FR-001-18, FR-001-19 | T001-046 |
+| FR-001-08 | T001-040, T001-042 |
+| FR-001-09 | T001-021, T001-043, T001-044 |
+| FR-001-10, FR-001-11 | T001-021, T001-043 |
+| FR-001-13 | T001-029, T001-047 |
+| FR-001-14 | Not applicable: Node has no operation that sets the nonce |
+| FR-001-15, FR-001-16, FR-001-17 | T001-021, with the rules of T001-032 and T001-033 |
+| FR-001-20, FR-001-21, FR-001-22 | T001-045 |
+| FR-001-12 | No task in either stack; not part of this change |
+
 ## Done when
 
 - Every FR-001-NN has a passing test that names it.
