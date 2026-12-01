@@ -8,7 +8,11 @@ Every feature starts as `specs/NNN-name/spec.md` and gets a `plan.md` and `tasks
 
 ## II. Trust is cryptographic, never positional
 
-A peer is accepted only when all three factors pass: certificate under the trust policy, proof of its asymmetric API key, and operator approval of its current IP prefix. Identity is proven inside `Noise_XX_25519_ChaChaPoly_SHA256` with the identity payload; TLS and IP addresses are never identity. Bearer and shared-secret keys MUST NOT be implemented.
+A peer is accepted only when all three factors pass: certificate under the trust policy, proof of its asymmetric API key, and operator approval of its current IP prefix. Identity is proven inside `Noise_XX_25519_ChaChaPoly_SHA256` with the identity payload; TLS and IP addresses are never identity. API keys MUST NOT be bearer or shared-secret keys (ADR 0003).
+
+Every incoming connection MUST be managed and is denied by default: it is served only for what an operator has allowed, and only after its proof has passed. An open connection, an address, a network or an origin is never a reason to trust it. Nodes and local clients MUST authenticate their channel inside Noise; bearer and shared-secret credentials MUST NOT authenticate a node, a local client or a connector channel. A bearer token MAY identify a user: inside an authenticated channel, or, on the MCP side where standard clients cannot run Noise, as the proof on each request, when it comes from an authorization server in the operator's configuration, is issued for that endpoint, is short-lived and names a user an operator allowed. Without a credential, a listener MUST answer only what performs nothing and is needed in order to authenticate.
+
+A transport with no listener, which only the process that starts it can use, MAY serve a caller that proves nothing, only for an endpoint that an operator has approved for this by a signed decision. The user MUST be warned about this condition.
 
 ## III. The bridge cannot read
 
@@ -62,5 +66,9 @@ A dependency is vendored (its source copied into this repo, or written fresh ins
 
 The protocol and its apps depend on capabilities, standards and technology stacks (for example Node.js, .NET, TypeScript, SQLite, gRPC), never on one vendor's product. Requirements, file and folder names, project and package names, code identifiers, enum values and configuration keys MUST be named for the capability, standard or stack: a shared host, an LLM engine, a desktop MCP client. A hosting provider, LLM engine or client application MAY be named only as a clearly labelled reference example, gathered in the reference deployment's "Reference example" section, or where a fact is about that product itself (a CVE, an ADR's record of what was evaluated, a library this project depends on). The name of a widely implemented API format, such as an OpenAI-compatible API, names the format, not the vendor. An engine plugin spec file and its id MAY be named for the client whose API it describes; connections and test data select it by that id, and no code, protocol text or feature requirement may depend on the name. A requirement that holds for only one product belongs in that product's adapter configuration, not in the protocol or a feature spec.
 
+## XV. Change control follows the project stage
+
+The project is **before MVP**. It stays so until the owner records here that the MVP is reached. The MVP is the milestone M1 core path working end to end [ASSUMPTION]. Before MVP, any change, a breaking one included, MAY be made when it is properly supported and justified: the reason is written down, the spec changes first (I), tests prove it (VII), and a settled decision is reopened only by a new ADR. Earlier behaviour of this project need not be kept working. After MVP, every change MUST start from a bug report or a feature improvement request that states its reason, and the change MUST name it. This principle relaxes no other principle and no security rule.
+
 ---
-Version 2.8.0 · Ratified 2026-11-25 · Last amended 2026-12-01
+Version 2.11.0 · Ratified 2026-11-25 · Last amended 2026-12-01

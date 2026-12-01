@@ -24,6 +24,7 @@ Spec: [spec.md](spec.md) · Milestone: M? · Stacks: C# / TypeScript
 | XII. Formal, named standards; never a guessed one | | |
 | XIII. Vendoring is a last resort, and it's never silent | | |
 | XIV. Agnostic by design: products are references, never targets | | |
+| XV. Change control follows the project stage | | |
 
 ## Context and layer mapping
 

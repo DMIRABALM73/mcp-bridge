@@ -4,6 +4,8 @@ A protocol and reference implementation that cross-connects MCP endpoints in bot
 
 Status: **spec v0.3, skeleton code**. Specs and plans are complete for M1-M4; domain rules are implemented with tests in both stacks; the Noise handshake primitives are vendored and tested in both stacks (ADR 0015, ADR 0016); transport, identity signing and hosts are stubs that point at their tasks.
 
+Project stage: **before MVP** (checked 2026-12-01; [Constitution XV](.specify/memory/constitution.md)). No path works end to end yet. Any change, a breaking one included, is allowed when it is properly supported and justified. Once the owner records that the MVP is reached, every change needs a bug report or a feature improvement request.
+
 ## Start here
 
 | You want to | Open |
