@@ -17,7 +17,7 @@ Implements FR-007-01 to FR-007-14 in the Operations context(s). Domain rules are
 | V. Domain-driven, layered and traceable structure | yes | See mapping below |
 | VI. One wire, two stacks | yes | Vectors listed in tasks |
 | VII. Test first | yes |  |
-| VIII. Observable without leaking | yes | Log lines carry `ip_ref`, so erasing the clear IP keeps the chain verifiable (ADR 0034, Proposed) |
+| VIII. Observable without leaking | yes | Log lines carry `ip_ref`, so erasing the clear IP keeps the chain verifiable (ADR 0034) |
 | IX. Honest about guesses | yes |  |
 | X. Comments and documentation earn their place | yes |  |
 | XI. Clean by default, never clever | yes |  |

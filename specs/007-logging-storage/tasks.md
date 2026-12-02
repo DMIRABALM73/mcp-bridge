@@ -39,7 +39,7 @@ Format: `- [ ] T<feature>-<seq> [P] [US<n>] (M<n>) <what> in <path>`. `[P]` = ca
 - [ ] T007-013 (M1) Tell users that no bridge component saves results (spec 005, FR-005-49): saving, the location, its accessibility and permissions are theirs, and advise their application to take the location only from its own settings, keep users apart and, on a failed save, warn at once and log without content, in `README.md`
 - [ ] T007-014 (M1) Expire optional payload logs (FR-007-11): test that nothing is recorded while it is off, that content one day under the limit stays and content over it is erased from files, database and backups, that the chain still verifies afterwards, and the limits of the setting, first in `tests/dotnet/McpBridge.Infrastructure.Tests/Logging/PayloadRetentionTests.cs`, then implement in `src/dotnet/McpBridge.Infrastructure/Logging/`
 
-## IP reference (ADR 0034, Proposed: do not start before it is accepted)
+## IP reference (ADR 0034)
 
 - [ ] T007-015 [P] (M1) Write the vector `testvectors/logging/ip-ref.json` (FR-007-12, FR-007-13): a fixed key, an IPv4 address, an IPv6 address and a prefix with their `ip_ref`, and a short chain that gives the same `prev_hash` whatever the `ip` field holds, with a README beside it; both stacks check it
 - [ ] T007-016 (M1) Test first, at both sides of 30 days (FR-007-07, 12, 13, 14): at 29 days the clear IP is present and matches `ip_ref`; at 31 it is erased; the chain verifies at both; a one-field edit is reported at both; a pending or approved `ip_approvals` row keeps its prefix; a denied, expired or revoked one loses it 30 days later, in `tests/dotnet/McpBridge.Infrastructure.Tests/Logging/IpReferenceTests.cs`
