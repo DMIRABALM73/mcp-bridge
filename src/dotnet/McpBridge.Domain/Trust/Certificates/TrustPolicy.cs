@@ -1,5 +1,6 @@
 namespace McpBridge.Domain.Trust.Certificates;
 
+// TODO(C-5): only static members; make the class static.
 /// <summary>
 /// Rates a certificate as PINNED, CA_TRUSTED, PRIVATE_CA, WARN or REJECT (spec 001, FR-001-03..05).
 /// </summary>
@@ -8,6 +9,8 @@ public sealed class TrustPolicy
     public static readonly TimeSpan ExpiresSoonWindow = TimeSpan.FromDays(14);
     public static readonly TimeSpan ClockSkew = TimeSpan.FromMinutes(5);
 
+    // TODO(SEC-01): NotBefore is never checked, so a certificate that is not yet valid is accepted.
+    // TODO(C-27): long method; split reject reasons, warn reasons and pin rating.
     public static TrustDecision Evaluate(CertificateFacts facts, string expectedDeploymentId, string expectedNodeId, CertificatePin? currentPin, CertificatePin? nextPin, DateTimeOffset now)
     {
         var reject = new List<TrustReason>();
@@ -51,6 +54,7 @@ public sealed class TrustPolicy
             warn.Add(TrustReason.UnknownCa);
         }
 
+        // TODO(SEC-02): every certificate of 14 days or less rates WARN, even when pinned; FR-001-12 recommends 7 days or less.
         if (facts.NotAfter - now < ExpiresSoonWindow)
         {
             warn.Add(TrustReason.ExpiresSoon);
@@ -64,9 +68,11 @@ public sealed class TrustPolicy
         if (currentPin is not null && facts.Pin.Matches(currentPin))
         {
             return warn.Contains(TrustReason.WeakKey) || warn.Contains(TrustReason.ExpiresSoon)
+                // TODO(C-10): use a collection expression (IDE0305).
                 ? new TrustDecision(TrustLevel.Warn, warn.Where(r => r is TrustReason.WeakKey or TrustReason.ExpiresSoon).ToList())
                 : new TrustDecision(TrustLevel.Pinned, []);
         }
+        // TODO(SEC-03): rotation to the next pin skips the weak key and expiry warnings.
         if (nextPin is not null && facts.Pin.Matches(nextPin))
         {
             return new TrustDecision(TrustLevel.Pinned, [TrustReason.PinRotated]);

@@ -1,5 +1,6 @@
 namespace McpBridge.Interop.Tests;
 
+// TODO(C-23): escape the XML characters in this summary (CS1570).
 /// <summary>Placeholder for the C# <-> Node interop matrix (M2). Fails fast if the shared vectors move.</summary>
 public class VectorsPresentTests
 {

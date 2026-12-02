@@ -1,5 +1,6 @@
 namespace McpBridge.Infrastructure.Integrity;
 
+// TODO(C-1): use System.Numerics.BitOperations.Crc32C instead of the lookup table.
 /// <summary>
 /// CRC-32C (Castagnoli, reflected polynomial 0x82F63B78). Not System.IO.Hashing.Crc32, which is IEEE CRC-32.
 /// Vectors: testvectors/crc32c/basic.json.

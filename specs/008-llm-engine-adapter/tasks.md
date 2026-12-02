@@ -52,6 +52,8 @@ Format: `- [ ] T<feature>-<seq> [P] [US<n>] (M<n>) <what> in <path>`. `[P]` = ca
 - [x] T008-025 (M1) Limit plain `http` to the local network outside development (FR-008-22), add the two missing metadata addresses, both stacks; vectors in `testvectors/engine/address-policy.json`
 - [ ] T008-026 (M2) Specify the address and transport rule for the cloud fallback endpoint, including the metadata lock, before building it (T008-007) in `specs/008-llm-engine-adapter/spec.md`
 
+- [ ] T008-027 (M2) Expire waiting requests, result content and job records in the site job store (FR-008-24, FR-008-25): test limits of 5 and 86 400 s and the values just outside them, a job just under and just over its limit, across a restart, a finished job, that an expired job is not sent, that no content remains in the database or a backup, and that the record stays 29 days and then goes, first in `src/node/packages/emcpc/test/jobs/`, then implement in `src/node/packages/emcpc/src/jobs/`
+
 ## Done when
 
 - Every FR-008-NN has a passing test that names it.

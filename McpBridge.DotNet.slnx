@@ -17,6 +17,7 @@
     <Project Path="src/dotnet/McpBridge.Cli/McpBridge.Cli.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/dotnet/McpBridge.Bridge.Host.Tests/McpBridge.Bridge.Host.Tests.csproj" />
     <Project Path="tests/dotnet/McpBridge.Domain.Tests/McpBridge.Domain.Tests.csproj" />
     <Project Path="tests/dotnet/McpBridge.Application.Tests/McpBridge.Application.Tests.csproj" />
     <Project Path="tests/dotnet/McpBridge.Infrastructure.Tests/McpBridge.Infrastructure.Tests.csproj" />

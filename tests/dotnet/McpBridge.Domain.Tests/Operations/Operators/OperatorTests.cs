@@ -2,6 +2,7 @@ using McpBridge.Domain.Operations.Operators;
 
 namespace McpBridge.Domain.Tests.Operations.Operators;
 
+// TODO(L-14): rename to AdminOperatorTests.
 public class OperatorTests
 {
     private static AdminOperator As(OperatorRole role) => new(new OperatorId("op_1"), "Dana", role, MfaMethod.Totp, new byte[32]);

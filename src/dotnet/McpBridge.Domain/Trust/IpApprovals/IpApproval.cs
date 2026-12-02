@@ -2,6 +2,7 @@ using McpBridge.SharedKernel.Identity;
 using McpBridge.SharedKernel.Primitives;
 using McpBridge.SharedKernel.Results;
 
+// TODO(L-13): one top-level type per file (decision D-2).
 namespace McpBridge.Domain.Trust.IpApprovals;
 
 public readonly record struct ApprovalId(string Value)
@@ -48,6 +49,7 @@ public sealed class IpApproval : AggregateRoot<ApprovalId>
         return approval;
     }
 
+    // TODO(L-12): use OperatorId from SharedKernel instead of string.
     /// <summary>Approve, optionally widening the prefix for this node only (CGNAT case).</summary>
     public Result Approve(string operatorId, DateTimeOffset now, TimeSpan ttl, IpPrefix? widened = null)
     {

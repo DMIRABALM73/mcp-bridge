@@ -1,6 +1,6 @@
 # ADR 0011: Target .NET 10 LTS and Visual Studio 2026
 
-Status: Accepted · Date: 2026-11-25 · Source: Repository setup, 2026-11-25
+Status: Superseded by [ADR 0026](0026-target-net-11-and-keep-net-10-lts-and-csharp-14.md) · Date: 2026-11-25 · Source: Repository setup, 2026-11-25
 
 ## Decision
 

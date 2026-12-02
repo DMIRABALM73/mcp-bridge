@@ -29,6 +29,7 @@ public static class GuardedEngineHttpHandler
                     throw new HttpRequestException(addresses.Error!.Message);
                 }
 
+                // TODO(IP6-03): keep IPv6, but this drops the IPv4 fallback. new Socket(SocketType.Stream, ProtocolType.Tcp) is dual-mode IPv6 where supported.
                 var socket = new Socket(AddressFamily.InterNetworkV6, SocketType.Stream, ProtocolType.Tcp)
                 {
                     DualMode = true,

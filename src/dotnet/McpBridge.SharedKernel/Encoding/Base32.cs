@@ -1,3 +1,4 @@
+// TODO(L-8): this namespace can hide System.Text.Encoding; move to Identifiers/.
 namespace McpBridge.SharedKernel.Encoding;
 
 /// <summary>RFC 4648 base32, upper case, no padding. Used for channel names and ids.</summary>

@@ -3,16 +3,9 @@ using System.Text.Json.Nodes;
 using McpBridge.Domain.Endpoints.EngineConnections;
 using McpBridge.SharedKernel.Results;
 
+// TODO(L-3): ports belong in Application/Endpoints/Ports/.
+// TODO(L-13): one top-level type per file (decision D-2).
 namespace McpBridge.Application.Endpoints.EnginePlugins.Ports;
-
-/// <summary>How an engine frames a streamed reply.</summary>
-public enum EngineStreamFraming { ServerSentEvents, JsonLines }
-
-/// <summary>A request to send to the engine. <see cref="RelativePath"/> is relative to the connection's engine URL.</summary>
-public sealed record EngineRequest(string Method, string RelativePath, JsonObject? Body);
-
-/// <summary>Either a request for the engine, or a result the adapter can give without calling it.</summary>
-public sealed record EnginePlan(EngineRequest? Request, JsonObject? LocalResult);
 
 /// <summary>
 /// The contract between the engine adapter and one compatible client (ADR 0018). An instance is bound to
@@ -20,20 +13,21 @@ public sealed record EnginePlan(EngineRequest? Request, JsonObject? LocalResult)
 /// </summary>
 public interface IEnginePlugin
 {
-    EngineConnection Connection { get; }
+    public EngineConnection Connection { get; }
 
-    EngineStreamFraming StreamFraming { get; }
+    public EngineStreamFraming StreamFraming { get; }
 
-    bool SupportsAbort { get; }
+    public bool SupportsAbort { get; }
 
-    Result<EnginePlan> CreatePlan(string toolName, JsonElement arguments, bool stream);
+    public Result<EnginePlan> CreatePlan(string toolName, JsonElement arguments, bool stream);
 
+    // TODO(C-26): remove the task id from this comment (Constitution X).
     /// <summary>Reads a complete (not streamed) engine reply. Streamed chunks are task T008-004.</summary>
-    Result<JsonObject> ReadReply(EngineTool tool, JsonElement body);
+    public Result<JsonObject> ReadReply(EngineTool tool, JsonElement body);
 }
 
 /// <summary>Resolves a connection to its plugin spec and driver.</summary>
 public interface IEnginePluginFactory
 {
-    Result<IEnginePlugin> Create(EngineConnection connection);
+    public Result<IEnginePlugin> Create(EngineConnection connection);
 }

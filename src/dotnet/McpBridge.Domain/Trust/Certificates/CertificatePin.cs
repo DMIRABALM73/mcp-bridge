@@ -12,6 +12,7 @@ public sealed class CertificatePin : IEquatable<CertificatePin>
     public static CertificatePin FromSha256(ReadOnlySpan<byte> hash) =>
         hash.Length == 32 ? new CertificatePin(hash.ToArray()) : throw new ArgumentException("A pin is 32 bytes.", nameof(hash));
 
+    // TODO(C-15): use the Convert.FromHexString overload that returns OperationStatus instead of catching FormatException.
     public static CertificatePin? TryParseHex(string text)
     {
         var hex = text.Replace(" ", "", StringComparison.Ordinal).Replace(":", "", StringComparison.Ordinal);

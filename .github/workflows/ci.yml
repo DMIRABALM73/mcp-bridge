@@ -1,3 +1,5 @@
+# Disabled in GitHub since 2026-12-01 by the owner's decision, so GitHub runs none of these checks.
+# Run them locally (CONTRIBUTING.md). To turn them back on: gh workflow enable ci.yml
 name: ci
 on:
   pull_request:
@@ -10,7 +12,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with:
+          node-version: 22
       - run: node scripts/check-agent-mirror.mjs
 
   # Developer Certificate of Origin (CONTRIBUTING.md). Enforced for fork PRs; job still runs for same-repo PRs so required checks can pass.
@@ -19,7 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Check DCO sign-off (fork PRs)
@@ -27,7 +31,7 @@ jobs:
         run: node scripts/check-signoff.mjs "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
       - name: Skip DCO sign-off check (same-repo PR)
         if: github.event.pull_request.head.repo.full_name == github.repository
-        run: echo "Same-repo pull request: DCO sign-off check is only required for fork PRs."
+        run: 'echo "Same-repo pull request: DCO sign-off check is only required for fork PRs."'
 
   proto:
     runs-on: ubuntu-latest
@@ -36,7 +40,8 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
+        with:
+          fetch-depth: 0
       - uses: bufbuild/buf-action@v1
         with:
           input: proto
@@ -47,13 +52,19 @@ jobs:
 
   node:
     runs-on: ubuntu-latest
-    defaults: { run: { working-directory: src/node } }
+    defaults:
+      run:
+        working-directory: src/node
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
-        with: { package_json_file: src/node/package.json }
+        with:
+          package_json_file: src/node/package.json
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: pnpm, cache-dependency-path: src/node/pnpm-lock.yaml }
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: src/node/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile=false
       - run: pnpm -r build
       - run: pnpm -r test
@@ -62,10 +73,12 @@ jobs:
   dotnet:
     runs-on: ${{ matrix.os }}
     strategy:
-      matrix: { os: [ubuntu-latest, windows-latest] }
+      matrix:
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
-        with: { global-json-file: global.json }
+        with:
+          global-json-file: global.json
       - run: dotnet build McpBridge.DotNet.slnx -c Release
       - run: dotnet test McpBridge.DotNet.slnx -c Release --no-build

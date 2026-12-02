@@ -1,3 +1,4 @@
+// TODO(L-13): one top-level type per file (decision D-2).
 namespace McpBridge.SharedKernel.Errors;
 
 public enum ErrorScope { Connection, Session, Message, Any }
@@ -7,6 +8,8 @@ public sealed record ErrorAction(ProtocolErrorCode Code, ErrorScope Scope, bool 
 
 public static class ErrorActions
 {
+    // TODO(C-3): use FrozenDictionary; this one can be cast back and changed.
+    // TODO(C-9): no references; link to a task or delete.
     public static readonly IReadOnlyDictionary<ProtocolErrorCode, ErrorAction> Table = new Dictionary<ProtocolErrorCode, ErrorAction>
     {
         [ProtocolErrorCode.Unauthenticated] = new(ProtocolErrorCode.Unauthenticated, ErrorScope.Connection, true, "Close; log; back off 1 s doubling to 5 min"),

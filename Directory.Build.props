@@ -2,10 +2,12 @@
   <!-- Shared by every C# project (Visual Studio 2026, VS Code C# Dev Kit, dotnet CLI). -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
+    <!-- TODO(F-4): remove LangVersion so net10.0 selects C# 14. -->
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <!-- TODO(E-1): enforce code style and treat warnings as errors. -->
     <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
     <!-- Turn on once the skeleton compiles clean on your machine: -->
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>

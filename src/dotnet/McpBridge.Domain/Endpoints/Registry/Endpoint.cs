@@ -1,5 +1,6 @@
 using McpBridge.SharedKernel.Primitives;
 
+// TODO(L-13): one top-level type per file (decision D-2).
 namespace McpBridge.Domain.Endpoints.Registry;
 
 public readonly record struct EndpointId(string Value)
@@ -20,12 +21,14 @@ public sealed class Endpoint : AggregateRoot<EndpointId>
     private readonly HashSet<string> _allowedClients;
     private readonly HashSet<string> _allowedReverseMethods;
 
+    // TODO(C-10): primary constructor candidate (IDE0290).
     public Endpoint(EndpointId id, string displayLabel, EndpointKind kind, IEnumerable<string> allowedClients, IEnumerable<string>? allowedReverseMethods = null)
         : base(id)
     {
         DisplayLabel = displayLabel;
         Kind = kind;
         _allowedClients = new HashSet<string>(allowedClients, StringComparer.Ordinal);
+        // TODO(C-10): use an empty collection expression (IDE0301).
         _allowedReverseMethods = new HashSet<string>(allowedReverseMethods ?? Array.Empty<string>(), StringComparer.Ordinal);
     }
 

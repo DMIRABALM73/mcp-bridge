@@ -18,13 +18,20 @@ an existing open-source implementation, not code written from scratch for this p
 
 The fork is [Metalnem/noise](https://github.com/Metalnem/noise) (MIT-licensed), vendored into this
 repository at `src/dotnet/vendor/Noise/` because the upstream NuGet package has had no release
-since 2018 and targets an old .NET version. We retargeted it to the current .NET runtime; the
-cryptographic logic itself was changed only where a real bug was found (see "What we found and
-fixed" below) — everything else is the same code the upstream project shipped.
+since 2018 and targets an old .NET version. We retargeted it to the current .NET runtime. The
+code was then changed for three reasons: a real bug in key rotation, missing error checks on calls
+into the cryptography library (both described below), and modernization to current C# and .NET
+naming standards. The modernization renames parts of the code and rewrites how much of it is
+written, without intending any change in what it does. Every such change is listed, with the
+original it replaced, in [the modernization record](../../src/dotnet/vendor/MODERNIZATION.md). The
+published test vectors matched byte for byte before and after. This is not a security audit.
 
 It calls out to [libsodium](https://doc.libsodium.org/) (ISC-licensed, maintained since 2013, with
 a near-clean 13-year CVE history) for every actual cryptographic primitive — key exchange,
-encryption, hashing. This project never hand-writes cryptographic primitives.
+encryption, hashing. This project writes none
+of its own. The copied code does contain two pieces written by hand rather than taken from a
+maintained library: the key derivation step (HKDF), and one hash (BLAKE2s) that this project's
+handshake does not use. The first does not meet the project's own protocol rule and is open.
 
 ## What we verified, and how
 
@@ -43,13 +50,35 @@ encryption, hashing. This project never hand-writes cryptographic primitives.
    output, which would have silently weakened any key rotation it performed. It was fixed the same
    day it was found, with a regression test. It was not reachable by any code in this project at
    the time (nothing calls key rotation yet), so no deployed system was ever exposed to it.
-4. **Dependency hygiene.** The native `libsodium` version this project pins was checked against
+4. **Errors are no longer ignored.** The original code did not check whether 13 calls into the
+   underlying cryptography library had succeeded. In one case that matters: if the other side sends a
+   deliberately weak public key, the library refuses to compute a shared secret, and the original code
+   carried on with a secret made entirely of zeros. The published specification permits this, so we
+   rate it low severity, but the handshake now stops with an error, as the Node implementation
+   already did. The specification allows that choice for these keys, although its section on this key
+   type discourages it; the project owner has still to confirm it. Tests prove the weak-key case. The
+   other checks cannot be triggered by a test, so the build is set to fail if a result is ignored.
+5. **Dependency hygiene.** The native `libsodium` version this project pins was checked against
    currently known advisories and bumped from 1.0.20 to 1.0.22 after research surfaced a real,
    recent CVE in a function this project doesn't use but which affects the same library — upgraded
    anyway, as a precaution, with the full test suite re-run to confirm nothing broke.
 
+## A feature that is kept but switched off for developers
+
+The copied library has a function that sets the message counter by hand. Used wrongly, it could
+reuse a one-time number and weaken the encryption. Nothing in this project uses it. It is outdated
+in the current version and marked so that any new code calling it directly fails to build. It is
+kept because the published specification still includes it, and a future design for resuming a
+session may need it.
+
 ## What this does *not* cover yet
 
+- **Open findings from the 2026-11-30 review**, rated low or medium: the hand-written pieces above;
+  one unused hash that reserves less working memory than the library now asks for (nothing is
+  overwritten with the current version); and temporary copies of key material that are not erased.
+  They are tracked in [the compliance register](crypto-compliance-register.md).
+- After the handshake code reports an error, that handshake must be thrown away. The copied code
+  does not enforce this, so the project's own wrapper around it, not yet built, has to.
 - No external, paid cryptographic audit has been performed. One is planned before a 1.0 release
   (tracked as `T001-024`).
 - Signing of node identity (certificates and API keys) is a separate, not-yet-built piece of this

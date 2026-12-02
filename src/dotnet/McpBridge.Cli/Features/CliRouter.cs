@@ -1,5 +1,7 @@
 namespace McpBridge.Cli.Features;
 
+// TODO(C-19): use System.CommandLine and asynchronous console writes (CA1849).
+// TODO(C-3): use FrozenDictionary for the command table.
 /// <summary>
 /// Routes "mcpbridge &lt;area&gt; &lt;verb&gt;". Each area lives in its own feature folder.
 /// [ASSUMPTION] Plain routing for now; switch to System.CommandLine when the commands settle.

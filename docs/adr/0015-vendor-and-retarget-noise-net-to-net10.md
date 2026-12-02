@@ -1,6 +1,6 @@
 # ADR 0015: Vendor and retarget Noise.NET to net10.0
 
-Status: Accepted · Date: 2026-11-25 · Source: David, 2026-11-25
+Status: Accepted · Date: 2026-11-25 · Source: David, 2026-11-25 · Its "keep the difference from upstream small" reason is superseded by [ADR 0019](0019-modernization-is-allowed-when-traceable.md) · Its statements on rekeying by renegotiation and on rekeying protecting the nonce limit are withdrawn by [ADR 0021](0021-rekey-with-noise-rekey.md)
 
 ## Decision
 
@@ -25,6 +25,14 @@ Vendoring means we own this code's security posture, not just its build. Checked
 ## Rekey() bug, found and fixed (2026-11-26)
 
 Writing the Node port ([ADR 0016](0016-vendor-noise-xx-for-node-over-noble.md)) against the Noise spec's REKEY definition (first 32 bytes of `ENCRYPT(k, maxnonce, '', zeros)`) surfaced a real bug here: `CipherState.cs`'s `Rekey()` took `key.Slice(Aead.KeySize)` — bytes `[32..48)`, the 16-byte Poly1305 tag — instead of `key.Slice(0, Aead.KeySize)` — bytes `[0..32)`, the actual ciphertext the spec calls for. Every "new" key after a rekey silently kept 16 bytes identical to the key it was replacing. Fixed; a regression test (`RekeyProducesAWorkingAndDifferentKey`) proves rekey still round-trips and changes the ciphertext, though it can't observe the specific byte range on its own — `CipherState` keeps `k` private by design, so the offset correctness rests on the spec citation, not the test. Not reachable today: no current code path calls `Transport.Rekey*To*()` yet (we rekey by session renegotiation per `rekey_after_messages`, not this ratchet), so this was latent, not exploited.
+
+## Ignored libsodium results (2026-11-30)
+
+The upstream code ignored the return value of 13 `libsodium` calls: nine in hashing and four in Curve25519, one of them in a test helper. Each now throws `CryptographicException` through `Exceptions.ThrowIfFailure` (FR-001-13).
+
+- **What changes in practice:** `libsodium` refuses an X25519 operation whose result would be all zeros, as with a low-order peer key, and leaves the output buffer unwritten. The handshake's buffer starts zeroed, so the upstream code carried on with an all-zero shared secret. It now fails. No test or known input makes the other 12 calls fail.
+- **Specification:** Noise rev 34 section 4.1 allows an error, or an output that does not depend on the private key, so the upstream behaviour was permitted. Section 12.1 (25519) allows the error but discourages it. The error is chosen as defence in depth, and because the Node stack's `@noble/curves` already rejects these keys. The choice is an open question in spec 001 until confirmed.
+- **Evidence:** `SecurityHardeningTest` rejects seven low-order encodings, in `Dh` and, for the all-zero key, at the handshake boundary, and accepts their neighbours and the base point. For the calls that cannot be made to fail, `src/dotnet/vendor/.editorconfig` makes an ignored result (CA1806) a build error. Removing any one of the 13 checks stopped the build when tried on a copy.
 
 ## Consequences
 

@@ -1,0 +1,261 @@
+{
+  "description": "Ed25519 verification (FR-001-23, FR-001-25): the equation without the cofactor, [S]B = R + [k]A, with S reduced. A public key or an R of low order is refused in any encoding. Run by both stacks.",
+  "vectors": [
+    {
+      "name": "ed25519-valid",
+      "scheme": "ed25519",
+      "kind": "valid",
+      "expected": "accept",
+      "public_key_spki_hex": "302a300506032b657003210049e9fba16cbaa2efcfcbca781736b8c4155c2a5c91f6b04a5e8f015c0236e915",
+      "message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "1d8b6933481b27f4b398829d5841f480345a0e300b0dd4b1e02239e9316fea7792478f743753e19fcc1fe31de01f7dc5c217c6404210a21495550c0ae053a702"
+    },
+    {
+      "name": "ed25519-valid-e2e-responder-cert",
+      "scheme": "ed25519",
+      "kind": "valid",
+      "expected": "accept",
+      "public_key_spki_hex": "302a300506032b657003210049e9fba16cbaa2efcfcbca781736b8c4155c2a5c91f6b04a5e8f015c0236e915",
+      "message_hex": "6d63706272696467652f76312f6532652f726573706f6e6465722f63657274000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "874ee5ff85632f3cd665d7d6d85333aed85d7ab8a60e7a08c03994644f558a5ab46931750ec42436c2940c9bcc107ca8f73137d2c806f713588a312361b29c0c"
+    },
+    {
+      "name": "ed25519-other-role-label",
+      "scheme": "ed25519",
+      "kind": "other-role-label",
+      "expected": "reject",
+      "public_key_spki_hex": "302a300506032b657003210049e9fba16cbaa2efcfcbca781736b8c4155c2a5c91f6b04a5e8f015c0236e915",
+      "message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "d50404a4d9a8900a39ac12c53853bc772e273f253cea0fa68d89c69324d98357737373e4690ccb8a8800c033388caa3095138c099509f5caaecd9b82566d7c08",
+      "signed_message_hex": "6d63706272696467652f76312f686f702f726573706f6e6465722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+    },
+    {
+      "name": "ed25519-other-factor-label",
+      "scheme": "ed25519",
+      "kind": "other-factor-label",
+      "expected": "reject",
+      "public_key_spki_hex": "302a300506032b657003210049e9fba16cbaa2efcfcbca781736b8c4155c2a5c91f6b04a5e8f015c0236e915",
+      "message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "c851cc84d531b8a1ec4e8d3473f89d082a42cf4a4169bfd22db883190b46d19f59ce22272de89fb229adc356e396fb8bfde9b587268b832744cf19fbc0a82d0a",
+      "signed_message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f63657274000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+    },
+    {
+      "name": "ed25519-other-leg-label",
+      "scheme": "ed25519",
+      "kind": "other-leg-label",
+      "expected": "reject",
+      "public_key_spki_hex": "302a300506032b657003210049e9fba16cbaa2efcfcbca781736b8c4155c2a5c91f6b04a5e8f015c0236e915",
+      "message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "607a8e6fc4000efb79702a84e09bd95c3f28836a9c52db213c660d245211de7ff91d136f531c898e557ef00c84f4b01bafe0aa3f9a18db937822c5e66659d700",
+      "signed_message_hex": "6d63706272696467652f76312f6532652f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+    },
+    {
+      "name": "ed25519-other-handshake-hash",
+      "scheme": "ed25519",
+      "kind": "other-handshake-hash",
+      "expected": "reject",
+      "public_key_spki_hex": "302a300506032b657003210049e9fba16cbaa2efcfcbca781736b8c4155c2a5c91f6b04a5e8f015c0236e915",
+      "message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "068f89216e3cbd39e2204657a44dec2099b529ea84fd89131dedf89db3633fbab95ce7884133be13e9330238481885c3b9d5a7a2cd32f9381a4b12f285be3a0d",
+      "signed_message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f"
+    },
+    {
+      "name": "ed25519-changed-signature",
+      "scheme": "ed25519",
+      "kind": "changed-signature",
+      "expected": "reject",
+      "public_key_spki_hex": "302a300506032b657003210049e9fba16cbaa2efcfcbca781736b8c4155c2a5c91f6b04a5e8f015c0236e915",
+      "message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "1d8b6933481b27f4b398829d5841f480345a0e300b0dd4b1e02239e9316fea7792478f743753e19fcc1fe31de01f7dc5c217c6404210a21495550c0ae053a703"
+    },
+    {
+      "name": "ed25519-other-key",
+      "scheme": "ed25519",
+      "kind": "other-key",
+      "expected": "reject",
+      "public_key_spki_hex": "302a300506032b657003210008d7487f6ede302a566d519716bd7a41e626cc8797c39f899b8f5e256972ee83",
+      "message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "1d8b6933481b27f4b398829d5841f480345a0e300b0dd4b1e02239e9316fea7792478f743753e19fcc1fe31de01f7dc5c217c6404210a21495550c0ae053a702"
+    },
+    {
+      "name": "ed25519-signature-one-byte-short",
+      "scheme": "ed25519",
+      "kind": "wrong-length",
+      "expected": "reject",
+      "public_key_spki_hex": "302a300506032b657003210049e9fba16cbaa2efcfcbca781736b8c4155c2a5c91f6b04a5e8f015c0236e915",
+      "message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "1d8b6933481b27f4b398829d5841f480345a0e300b0dd4b1e02239e9316fea7792478f743753e19fcc1fe31de01f7dc5c217c6404210a21495550c0ae053a7"
+    },
+    {
+      "name": "ed25519-signature-one-byte-long",
+      "scheme": "ed25519",
+      "kind": "wrong-length",
+      "expected": "reject",
+      "public_key_spki_hex": "302a300506032b657003210049e9fba16cbaa2efcfcbca781736b8c4155c2a5c91f6b04a5e8f015c0236e915",
+      "message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "1d8b6933481b27f4b398829d5841f480345a0e300b0dd4b1e02239e9316fea7792478f743753e19fcc1fe31de01f7dc5c217c6404210a21495550c0ae053a70200"
+    },
+    {
+      "name": "ed25519-s-not-reduced",
+      "scheme": "ed25519",
+      "kind": "unreduced-s",
+      "expected": "reject",
+      "public_key_spki_hex": "302a300506032b657003210049e9fba16cbaa2efcfcbca781736b8c4155c2a5c91f6b04a5e8f015c0236e915",
+      "message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "1d8b6933481b27f4b398829d5841f480345a0e300b0dd4b1e02239e9316fea777f1b85d151b6f3f7a2bcdac0be195cdac217c6404210a21495550c0ae053a712"
+    },
+    {
+      "name": "ed25519-r-with-a-low-order-part",
+      "scheme": "ed25519",
+      "kind": "needs-the-cofactor",
+      "expected": "reject",
+      "public_key_spki_hex": "302a300506032b6570032100bf470f3b1c31a497b1de9f47070af14907ce9f9be6bce0325571e60b499eca7e",
+      "message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "1a13107e5763202fdf8798b3b5cac4ad2dffc439c4065b8dd07140256a405b8e8086c7c0bb1184fdba5e537c2729b863a938b1f134d1e7f1df90e97c69f00a08"
+    },
+    {
+      "name": "ed25519-public-key-with-a-low-order-part",
+      "scheme": "ed25519",
+      "kind": "needs-the-cofactor",
+      "expected": "reject",
+      "public_key_spki_hex": "302a300506032b6570032100a3acc2e96bb74e3909d1be4b1a7a75a50a07830a9cfbf93886bbeb271129e665",
+      "message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "18372dfc44a1906dc2efa4960be17afcd86dc5d9842f70acab02c24b27c77268961942db084252a2fe81bf79e1160555268622a213dff5b004e3385054e20e03"
+    },
+    {
+      "name": "ed25519-r-of-low-order-from-the-key-holder",
+      "scheme": "ed25519",
+      "kind": "low-order-r",
+      "expected": "reject",
+      "public_key_spki_hex": "302a300506032b6570032100068e1a922130e9f3b26e1fd5febd37993cd598d57d288d852c0caa3a323436e0",
+      "message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "0100000000000000000000000000000000000000000000000000000000000000b140d36f039ce3e8cd4f70e75f1c56a96e792cbe316377c43a57dea2b5e97b0b"
+    },
+    {
+      "name": "ed25519-low-order-key-0-canonical-signature-without-a-private-key",
+      "scheme": "ed25519",
+      "kind": "low-order-key",
+      "expected": "reject",
+      "public_key_spki_hex": "302a300506032b65700321000100000000000000000000000000000000000000000000000000000000000000",
+      "message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "8c3e23f078cb2d5b910fe31d436a6e710bc1a1fc1a91b86f336a452374c3437a8f75eda223e2579c6c281595a371632e35e209aeb0e1a7a74e8e8bd51384770f"
+    },
+    {
+      "name": "ed25519-low-order-key-1-canonical-signature-without-a-private-key",
+      "scheme": "ed25519",
+      "kind": "low-order-key",
+      "expected": "reject",
+      "public_key_spki_hex": "302a300506032b6570032100ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "7db01e672f20ff4d04c57e0af1f453da37cbea4047e62973a773f5c7852bea82357b207d58a6b40954020962c5b08f0a1591812f665847ce869654f918522f0d"
+    },
+    {
+      "name": "ed25519-low-order-key-2-canonical-signature-without-a-private-key",
+      "scheme": "ed25519",
+      "kind": "low-order-key",
+      "expected": "reject",
+      "public_key_spki_hex": "302a300506032b65700321000000000000000000000000000000000000000000000000000000000000000000",
+      "message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "5484c02c4efc80a8afbda2e767a09186c822a04bd4b70d6a20d3f801ecdd89817897946d339e725f580493f346f8d647afc9f9ee9b04b6be5128cc3001d7920d"
+    },
+    {
+      "name": "ed25519-low-order-key-3-canonical-signature-without-a-private-key",
+      "scheme": "ed25519",
+      "kind": "low-order-key",
+      "expected": "reject",
+      "public_key_spki_hex": "302a300506032b65700321000000000000000000000000000000000000000000000000000000000000000080",
+      "message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "b3dc7b06d7fdb70d7996885aafcd42fb0171462920a5da62100409abea2ce9255728307da0f93f7dbf5548096170a1a84dd4660cc486dbbcc9b85c4c5dc9a60f"
+    },
+    {
+      "name": "ed25519-low-order-key-4-canonical-signature-without-a-private-key",
+      "scheme": "ed25519",
+      "kind": "low-order-key",
+      "expected": "reject",
+      "public_key_spki_hex": "302a300506032b657003210026e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+      "message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "555a561677eaa581732c742d8ada18885b5ddf874876a8499472aed6386d8f82ec49798a29b80427b2dd8f8e1462ee11875de30d36eaf825503d34ffdfec210e"
+    },
+    {
+      "name": "ed25519-low-order-key-5-canonical-signature-without-a-private-key",
+      "scheme": "ed25519",
+      "kind": "low-order-key",
+      "expected": "reject",
+      "public_key_spki_hex": "302a300506032b657003210026e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc85",
+      "message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "6540e97f723582bb9c611e58c9c8484d07b394d586d6d867226ef0b2e15d92e7111fe49e26ccf30eb67437ea485cabfdbe803410136f5745399251e2beba820a"
+    },
+    {
+      "name": "ed25519-low-order-key-6-canonical-signature-without-a-private-key",
+      "scheme": "ed25519",
+      "kind": "low-order-key",
+      "expected": "reject",
+      "public_key_spki_hex": "302a300506032b6570032100c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
+      "message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "858cd16b522d565dac198a4d879791b151701c76ad7c09e9bb76ecb898e9abe99439c2585342959800f751b1ba60de12441c9a28b99d599365dfeccc8ee2fd0d"
+    },
+    {
+      "name": "ed25519-low-order-key-7-canonical-signature-without-a-private-key",
+      "scheme": "ed25519",
+      "kind": "low-order-key",
+      "expected": "reject",
+      "public_key_spki_hex": "302a300506032b6570032100c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa",
+      "message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "0847765b0c851d3e27a679afc04166f40fd0d15e1db0fac6c448e31289748fa6122b31587aef044b11006ae212c667efcab9bb5b24d85d73c14039c2b56a1604"
+    },
+    {
+      "name": "ed25519-low-order-key-8-other-encoding-signature-without-a-private-key",
+      "scheme": "ed25519",
+      "kind": "low-order-key",
+      "expected": "reject",
+      "public_key_spki_hex": "302a300506032b65700321000100000000000000000000000000000000000000000000000000000000000080",
+      "message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "599dac5bfb650011258e7645c931540000c91def2a31b1171984d08228eacbf1af739fd78638b998e70b0f2e50db5e2766f16c87ddbfcd4d2271196f3898a40b"
+    },
+    {
+      "name": "ed25519-low-order-key-9-other-encoding-signature-without-a-private-key",
+      "scheme": "ed25519",
+      "kind": "low-order-key",
+      "expected": "reject",
+      "public_key_spki_hex": "302a300506032b6570032100ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "afc4a87f13030fda5bfa98e32c1ae701532c39679c1be0c2ebd4935d0fe3632d89985be24ca0f6724234fe62ceb86a1d436f703753a420746e00b1b318e66f0d"
+    },
+    {
+      "name": "ed25519-low-order-key-10-other-encoding-signature-without-a-private-key",
+      "scheme": "ed25519",
+      "kind": "low-order-key",
+      "expected": "reject",
+      "public_key_spki_hex": "302a300506032b6570032100edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "60691b32e05207edc7e95150006cf2c86b9cc70f06df2f2f5e17a300e5de90a18dad5ad66c0f05cae74e8461b4434d2da1c87bd07bc7f3b5b1a2d50257b48a05"
+    },
+    {
+      "name": "ed25519-low-order-key-11-other-encoding-signature-without-a-private-key",
+      "scheme": "ed25519",
+      "kind": "low-order-key",
+      "expected": "reject",
+      "public_key_spki_hex": "302a300506032b6570032100edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "2ba6cc4d49dbc841b63e61031939344797b38b5c98d60961f0f9e7ebb2991a16a690a5185456b05071bf6eece4c0da8b216f23fad56563f9ab5da34d9fb9800a"
+    },
+    {
+      "name": "ed25519-low-order-key-12-other-encoding-signature-without-a-private-key",
+      "scheme": "ed25519",
+      "kind": "low-order-key",
+      "expected": "reject",
+      "public_key_spki_hex": "302a300506032b6570032100eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+      "message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "9931567a9bfa397c535a1ad288be706f7f78177e9e79174a8413f4cc12b0b4b68150a4aa6c9a26e65749bb5484b1042e8f9e02d541c0762eabbff5ef9c54e201"
+    },
+    {
+      "name": "ed25519-low-order-key-13-other-encoding-signature-without-a-private-key",
+      "scheme": "ed25519",
+      "kind": "low-order-key",
+      "expected": "reject",
+      "public_key_spki_hex": "302a300506032b6570032100eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "message_hex": "6d63706272696467652f76312f686f702f696e69746961746f722f6170696b6579000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "signature_hex": "f6990d962360c83cf6e7d614b1870b6970bda7331d0c362755b3d2e2fdd2469d520294aa263ba1b491dc4672de19b3a1dd6df1ad05b4a13f3c150658c7c8b207"
+    }
+  ]
+}

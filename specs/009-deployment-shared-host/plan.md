@@ -1,6 +1,6 @@
 # Plan: Deployment: shared-host site with in-process bridge (mode B)
 
-Spec: [spec.md](spec.md) · Milestone: M3 (after spike) · Stacks: C# (.NET 10), TypeScript (Node 22)
+Spec: [spec.md](spec.md) · Milestone: M3 (after spike) · Stacks: C# (.NET 10, .NET 11), TypeScript (Node 22)
 
 ## Summary
 

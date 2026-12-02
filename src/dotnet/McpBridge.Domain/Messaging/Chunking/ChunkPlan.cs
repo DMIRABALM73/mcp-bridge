@@ -1,3 +1,4 @@
+// TODO(L-13): one top-level type per file (decision D-2).
 namespace McpBridge.Domain.Messaging.Chunking;
 
 public readonly record struct ChunkSlice(uint Index, int Offset, int Length);

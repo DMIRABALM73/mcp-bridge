@@ -46,6 +46,8 @@ Format: `- [ ] T<feature>-<seq> [P] [US<n>] (M<n>) <what> in <path>`. `[P]` = ca
 - [ ] T003-020 (M1) Cap concurrent streams and resets per second on Kestrel and grpc-js in `src/dotnet/McpBridge.Bridge.Host/Program.cs`
 - [ ] T003-021 [P] (M2) Fuzz `Frame` and `HopMessage` parsing in `tests/fuzz/`
 - [ ] T003-022 (M2) TODO: measure the safe `max_chunk_bytes`/`max_message_bytes` ceiling for each host and stack under concurrent reassembly — a Node.js process's heap/`Buffer` limits (LMCPC, LC, EMCPC, bridge on managed hosting) and a .NET process's GC behaviour and gRPC/Kestrel message-size settings (Bridge.Host, Connector.Host, Client.Host), tighter still on constrained shared hosting (009); confirm or lower the limits-table defaults in `docs/protocol/mcpbridge-protocol-v0.3.md` and `specs/003-transport-framing/spec.md` accordingly
+- [ ] T003-023 (M1) Stop the bridge answering `/healthz` without a credential (Constitution II): decide how health is checked, test the refusal first, then change `src/dotnet/McpBridge.Bridge.Host/Program.cs`
+- [x] T003-024 (M1) Require TLS 1.3 and keep the request body limit on the bridge listener (FR-003-14, FR-003-15): test TLS 1.2 refused and TLS 1.3 accepted on a configured endpoint, and a body at and one byte over the limit, first in `tests/dotnet/McpBridge.Bridge.Host.Tests/Features/Listener/BridgeListenerTests.cs`, then implement in `src/dotnet/McpBridge.Bridge.Host/Features/Listener/BridgeListener.cs`
 
 ## Done when
 

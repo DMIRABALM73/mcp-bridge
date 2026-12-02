@@ -17,14 +17,7 @@ public class EnginePluginVectorTests
 
     private static JsonObject Case(string list, string name) => (JsonObject)Vectors[list]!.AsArray().Single(c => (string)c!["name"]! == name)!;
 
-    private static IEnginePlugin Plugin(string connectionName)
-    {
-        var connection = EngineJsonReader.ReadConnection(Vectors["connections"]![connectionName]!.ToJsonString());
-        var factory = EnginePluginFactory.FromDirectory(Repository.PathTo("plugins/engines"));
-        return factory.Value.Create(connection.Value).Value;
-    }
-
-    private static JsonElement Element(JsonNode node) => JsonDocument.Parse(node.ToJsonString()).RootElement;
+    private static JsonElement Element(JsonNode node) => node.Deserialize<JsonElement>();
 
     [Theory]
     [MemberData(nameof(CallNames))]
@@ -66,5 +59,12 @@ public class EnginePluginVectorTests
         }
 
         Assert.True(JsonNode.DeepEquals(@case["result"], reply.Value), reply.Value.ToJsonString());
+    }
+
+    private static IEnginePlugin Plugin(string connectionName)
+    {
+        var connection = EngineJsonReader.ReadConnection(Vectors["connections"]![connectionName]!.ToJsonString());
+        var factory = EnginePluginFactory.FromDirectory(Repository.PathTo("plugins/engines"));
+        return factory.Value.Create(connection.Value).Value;
     }
 }

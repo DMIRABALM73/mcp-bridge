@@ -1,3 +1,4 @@
+// TODO(L-13): one top-level type per file (decision D-2).
 namespace McpBridge.Domain.Trust.Certificates;
 
 /// <summary>Numeric values match <c>mcpbridge.v1.TrustLevel</c>.</summary>
@@ -27,4 +28,5 @@ public enum TrustReason
     PinChangedWithoutNotice = 104,
 }
 
+// TODO(C-9): no references; link to a task or delete.
 public enum TrustProfile { Production, Development }

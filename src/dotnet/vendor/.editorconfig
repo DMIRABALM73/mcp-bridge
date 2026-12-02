@@ -1,0 +1,11 @@
+# Written for this project. It is not part of upstream Metalnem/noise.
+
+[*.cs]
+# CA1806 reports an ignored result, including a libsodium return code. As an error, it stops the build if a
+# check is removed or a new native call arrives without one. Most of these calls cannot be made to fail in a test.
+dotnet_diagnostic.CA1806.severity = error
+
+[*.cs]
+# The copied files are indented with tabs, as upstream. Keeping them keeps changes traceable.
+indent_style = tab
+tab_width = 4

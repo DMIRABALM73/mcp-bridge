@@ -3,6 +3,7 @@ namespace McpBridge.SharedKernel.Primitives;
 /// <summary>Base for entities: identity equality.</summary>
 public abstract class Entity<TId> where TId : notnull
 {
+    // TODO(C-10): primary constructor candidate (IDE0290).
     protected Entity(TId id) => Id = id;
 
     public TId Id { get; }
