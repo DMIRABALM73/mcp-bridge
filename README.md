@@ -1,3 +1,4 @@
+# WORK IN PROGRESS
 # MCP Cross-Connect Bridge
 
 A protocol and reference implementation that cross-connects MCP endpoints in both directions when clients sit behind NAT on dynamic IPv4/IPv6 addresses. Typical use: a website or agent on the internet calling a privately hosted LLM engine at home (native or OpenAI-compatible API), over an end-to-end encrypted channel the relay cannot read.
