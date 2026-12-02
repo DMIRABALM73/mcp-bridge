@@ -4,6 +4,8 @@ A protocol and reference implementation that cross-connects MCP endpoints in bot
 
 Status: **spec v0.3, skeleton code**. Specs and plans are complete for M1-M4; domain rules are implemented with tests in both stacks; the Noise handshake primitives are vendored and tested in both stacks (ADR 0015, ADR 0016); transport, identity signing and hosts are stubs that point at their tasks.
 
+Project stage: **before MVP** (checked 2026-12-01; [Constitution XV](.specify/memory/constitution.md)). No path works end to end yet. Any change, a breaking one included, is allowed when it is properly supported and justified. Once the owner records that the MVP is reached, every change needs a bug report or a feature improvement request.
+
 ## Start here
 
 | You want to | Open |
@@ -11,6 +13,7 @@ Status: **spec v0.3, skeleton code**. Specs and plans are complete for M1-M4; do
 | **See vendored dependencies (seminal, not optional reading)** | [src/dotnet/vendor/README.md](src/dotnet/vendor/README.md), [src/node/vendor/README.md](src/node/vendor/README.md) — what's forked in, from where, under what license, and why (Constitution XIII) |
 | **Check crypto trust and compliance (stakeholders and collaborators)** | [docs/security/README.md](docs/security/README.md) — per-build security notices and the CVE/OWASP compliance register |
 | Understand the protocol | [docs/protocol/mcpbridge-protocol-v0.3.md](docs/protocol/mcpbridge-protocol-v0.3.md) |
+| Understand the Ed25519 cofactor check, in plain language | [docs/security/ed25519-cofactor-explained.md](docs/security/ed25519-cofactor-explained.md) — what it is, the values 0 and 3, and why the project uses 0 ([ADR 0033](docs/adr/0033-ed25519-verification-without-the-cofactor.md)) |
 | See the architecture | [docs/architecture/overview.md](docs/architecture/overview.md), [context map](docs/architecture/context-map.md), [layering](docs/architecture/layering.md) |
 | Pick up work | [specs/README.md](specs/README.md) (10 features, milestones M1-M4) |
 | Know what is settled | [docs/adr/README.md](docs/adr/README.md) |
@@ -28,8 +31,9 @@ docs/                    protocol (normative), architecture, ADRs, security, ref
 proto/mcpbridge/v1/      the wire contract (proto3), buf config
 testvectors/             byte-level vectors both stacks must pass
 plugins/engines/         engine plugin specs (JSON), one per compatible client, and their schema (ADR 0018)
+plugins/mcp/             the MCP profile (JSON): revision, minimum features, limits and what is verified (ADR 0029)
 tests/e2e/               Playwright: the local connector's UI, one folder per app (C#, Node)
-src/dotnet/              C# (.NET 10): SharedKernel, Domain, Application, Infrastructure, Protocol, hosts
+src/dotnet/              C# (.NET 10 and .NET 11): SharedKernel, Domain, Application, Infrastructure, Protocol, hosts
 src/dotnet/vendor/       Vendored third-party source (last resort only); see vendor/README.md and Constitution XIII
 tests/dotnet/            Domain, Application, Infrastructure, Architecture, Interop tests
 src/node/                TypeScript (Node 22) pnpm workspace: protocol, core, emcpc, bridge, lmcpc, lc-llm-engine
@@ -104,10 +108,10 @@ Both agents run the same commands from the same specs:
 
 `/speckit.specify` -> `/speckit.clarify` -> `/speckit.plan` -> `/speckit.tasks` -> `/speckit.analyze` -> `/speckit.implement`, plus `/review.three-roles` (Systems architect, CISO, Tech lead).
 
-Claude Code reads `.claude/commands/` and `.claude/agents/`; Copilot reads `.github/prompts/` and `.github/agents/`. Their bodies are identical; `node scripts/check-agent-mirror.mjs` (run in CI) fails if they drift. Create a new feature folder with `scripts/new-feature.sh <name>` or `scripts/new-feature.ps1 -Name <name>`.
+Claude Code reads `.claude/commands/` and `.claude/agents/`; Copilot reads `.github/prompts/` and `.github/agents/`. Their bodies are identical; `node scripts/check-agent-mirror.mjs` fails if they drift (part of CI, which is disabled for now, so run it yourself). Create a new feature folder with `scripts/new-feature.sh <name>` or `scripts/new-feature.ps1 -Name <name>`.
 
 ## Verified so far (2026-11-26)
 
-- C#: `dotnet build McpBridge.DotNet.slnx` compiles with 0 errors; `dotnet test` passes 269 tests (2 upstream long-running Blake2 tests skipped), including the vendored Noise fork's cacophony vectors and security-hardening tests.
+- C#: `dotnet build McpBridge.DotNet.slnx` compiles with 0 errors; `dotnet test` passes 286 tests (2 upstream long-running Blake2 tests skipped), including the vendored Noise fork's cacophony vectors and security-hardening tests.
 - Node: `pnpm -r build` clean; `pnpm -r test` passes 214 Vitest tests, including the vendored Noise package's cacophony vector and security-hardening tests.
 - Agent mirror check: 16 pairs in sync.

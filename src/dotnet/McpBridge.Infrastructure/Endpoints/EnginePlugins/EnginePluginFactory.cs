@@ -11,6 +11,7 @@ namespace McpBridge.Infrastructure.Endpoints.EnginePlugins;
 /// </summary>
 public sealed class EnginePluginFactory(IReadOnlyDictionary<string, EnginePluginSpec> specs, Action<string>? warn = null) : IEnginePluginFactory
 {
+    // TODO(C-3): use FrozenDictionary for the driver table.
     private static readonly Dictionary<string, Func<EnginePluginSpec, EngineConnection, Action<string>?, IEnginePlugin>> Drivers = new(StringComparer.Ordinal)
     {
         [OpenAiCompatibleEnginePlugin.DriverId] = (spec, connection, warn) => new OpenAiCompatibleEnginePlugin(spec, connection, warn),

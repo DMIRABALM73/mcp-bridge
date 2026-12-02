@@ -36,7 +36,7 @@ Aborting the call stops generation, where the specific client supports it.
 
 **Acceptance scenarios**
 
-1. Given a running call on a client that supports abort, when `notifications/cancelled` arrives, then the adapter closes the stream and sends no result.
+1. Given a running call on a client that supports abort, when the call is cancelled, then the adapter closes the stream and sends no result.
 2. Given a client with no abort support (its plugin spec says `supportsAbort: false`), then the adapter stops forwarding progress and lets the local request finish unused, documented as a known limitation, not a bug.
 
 ### US3 - Fast refusal under load (P1)
@@ -85,7 +85,7 @@ Reuses FR-008-12's job store unchanged.
 | FR-010-01 | The `openai-compatible` driver MUST serve the 008 tool contract over server-sent event streams, with paths and field mapping taken from the plugin spec. |
 | FR-010-02 | A client whose operations, paths, fields or abort support differ from the baseline MUST have its own plugin spec; a tool outside it MUST be refused before any HTTP call. |
 | FR-010-03 | Connections MUST follow the engine address rule of FR-008-03. |
-| FR-010-04 | Streaming output MUST be sent as MCP progress notifications; the final result MUST include the full answer, and token counts when the engine reports them. |
+| FR-010-04 | Where a call asks for progress, streaming output MUST be sent as MCP progress notifications; the final result MUST include the full answer, and token counts when the engine reports them. |
 | FR-010-05 | On cancel, the adapter MUST close the engine connection at once; if the plugin spec says the client cannot abort, continued generation is a documented limitation, not a defect. |
 | FR-010-06 | Limits MUST follow FR-008-06 and FR-008-20. A limit the plugin cannot enforce MUST make the connection invalid. |
 | FR-010-07 | The plugins MUST NOT re-implement offline detection, cloud fallback or the job store: the adapter reports availability through the model built for FR-008-08..12. |

@@ -4,6 +4,7 @@ using McpBridge.Infrastructure.Endpoints.EnginePlugins;
 
 namespace McpBridge.Infrastructure.Tests.Endpoints.EnginePlugins;
 
+// TODO(L-14): move tests that use only Domain types to Domain.Tests.
 /// <summary>ADR 0018: a spec is data, validated fail-closed, and the factory resolves only built-in drivers.</summary>
 public class EnginePluginSpecTests
 {
@@ -37,8 +38,10 @@ public class EnginePluginSpecTests
     [Fact]
     public void ANewParameterNeedsOnlyJson()
     {
+        var json = """{ "model": "m", "messages": [{ "role": "user", "content": "x" }], "options": { "topK": 40 } }""";
         var plugin = FactoryFor(Spec).Create(EngineJsonReader.ReadConnection(Connection).Value).Value;
-        var arguments = JsonDocument.Parse("""{ "model": "m", "messages": [{ "role": "user", "content": "x" }], "options": { "topK": 40 } }""").RootElement;
+        var arguments = JsonElement.Parse(json);
+
 
         var plan = plugin.CreatePlan("chat", arguments, stream: false).Value;
 
@@ -127,8 +130,8 @@ public class EnginePluginSpecTests
         var factory = new EnginePluginFactory(
             new Dictionary<string, McpBridge.Domain.Endpoints.EnginePlugins.EnginePluginSpec> { [read.Id] = read }, warnings.Add);
         var plugin = factory.Create(EngineJsonReader.ReadConnection(connection).Value).Value;
-        var arguments = JsonDocument.Parse(
-            $$"""{ "model": "m", "messages": [{ "role": "user", "content": "private text" }], "options": { {{option}} } }""").RootElement;
+        var arguments = JsonElement.Parse(
+            $$"""{ "model": "m", "messages": [{ "role": "user", "content": "private text" }], "options": { {{option}} } }""");
 
         plugin.CreatePlan("chat", arguments, stream: false);
 
@@ -146,7 +149,7 @@ public class EnginePluginSpecTests
         var connection = EngineJsonReader.ReadConnection(Changed(Connection, d => d["tools"] = JsonNode.Parse("[\"list_models\"]"))).Value;
         var plugin = FactoryFor(Spec).Create(connection).Value;
 
-        var plan = plugin.CreatePlan("list_models", JsonDocument.Parse("{}").RootElement, stream: false).Value;
+        var plan = plugin.CreatePlan("list_models", JsonElement.Parse("{}"), stream: false).Value;
 
         Assert.Null(plan.Request);
         Assert.Equal("m", (string)plan.LocalResult!["models"]![0]!["name"]!);

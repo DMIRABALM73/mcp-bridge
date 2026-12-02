@@ -1,0 +1,4 @@
+Id. de problema,Descripción,Estado,Gravedad,Puntos de la historia,Ruta de acceso del proyecto,Tipo de ubicación,Ruta de acceso,Línea,Columna,Id. de incidente,Vínculo de ayuda,Nombre del ensamblado,Versión de ensamblado,Clave pública de ensamblado,Fragmento
+Project.0002,Es necesario cambiar el marco de destino del proyecto,Active,Mandatory,1,Noise.csproj,File,Noise.csproj,,,,,,,,Marco de destino actual: net10.0 Marco de destino recomendado: net11.0
+Api.0003,Cambio de comportamiento en la versión de .NET seleccionada,Active,Potential,1,Noise.csproj,File,Aes256Gcm.cs,25,4,T:System.NotSupportedException,,,,,"throw new NotSupportedException(""AES-GCM is not available on this CPU."");"
+Api.0003,Cambio de comportamiento en la versión de .NET seleccionada,Active,Potential,1,Noise.csproj,File,Aes256Gcm.cs,25,4,T:System.NotSupportedException,,,,,"throw new NotSupportedException(""AES-GCM is not available on this CPU."");"

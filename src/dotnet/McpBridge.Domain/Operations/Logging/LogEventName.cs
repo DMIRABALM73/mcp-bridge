@@ -1,5 +1,6 @@
 namespace McpBridge.Domain.Operations.Logging;
 
+// TODO(C-9): no references; link to a task or delete.
 /// <summary>Catalogue of every protocol event that MUST be logged (spec 007, protocol "Events logged").</summary>
 public static class LogEventName
 {

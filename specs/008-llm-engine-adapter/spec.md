@@ -51,7 +51,7 @@ Aborting the call stops generation at home.
 
 **Acceptance scenarios**
 
-1. Given a running call, when `notifications/cancelled` arrives, then the adapter aborts the engine request and sends no result.
+1. Given a running call, when the call is cancelled, then the adapter aborts the engine request and sends no result.
 
 ### US3 - Fast refusal under load (P1)
 
@@ -118,7 +118,7 @@ An operator connects a client that speaks a known wire format by writing a JSON 
 | FR-008-01 | The adapter MUST expose only the configured tools (`chat`, `generate`, `embed`, `list_models`) and only for listed models. |
 | FR-008-02 | The underlying engine's own administrative and management calls (for example pull, push, create, copy, delete) MUST NOT be reachable through the bridge. |
 | FR-008-03 | The adapter MUST call only the engine URL in the connection's own config (SSRF guard). The host defaults to `127.0.0.1`, and by default MAY be any host whose addresses are all loopback, RFC 1918 or IPv6 unique local; every other address MUST be refused unless the connection opts in (FR-008-21). Every resolved address MUST be checked when connecting, redirects MUST NOT be followed and no proxy is used ([ADR 0017](../../docs/adr/0017-engine-addresses-loopback-or-private-network.md)). |
-| FR-008-04 | Streaming output MUST be sent as MCP progress notifications (STREAM_DELTA); the final result MUST include the full answer and token counts. |
+| FR-008-04 | Where a call asks for progress, streaming output MUST be sent as MCP progress notifications (STREAM_DELTA); the final result MUST include the full answer and token counts. |
 | FR-008-05 | On cancel the adapter MUST abort the engine request. |
 | FR-008-06 | The adapter MUST enforce `maxConcurrent`, `maxQueue`, context, output and time caps. Excess load MUST be refused with `RATE_LIMITED` and `retry_after_ms`; a call asking for more context or output than the caps allow MUST be refused before the engine is called. Each such refusal MUST raise a warning that names the connection, the parameter, the requested value and the limit, and MUST NOT include message content. |
 | FR-008-07 | The adapter SHOULD ask the engine to keep listed models loaded, where the engine supports it. |
@@ -137,6 +137,14 @@ An operator connects a client that speaks a known wire format by writing a JSON 
 | FR-008-20 | When a connection caps output, the cap MUST be sent to the engine even if the caller asks for nothing. |
 | FR-008-21 | A connection MAY set `allowNonPrivateAddresses` to also reach other unicast addresses. It MUST default to `false`, MUST be settable only in that connection's config, MUST NOT affect other connections, and MUST be warned about at start. Cloud-metadata, unspecified, multicast and reserved addresses MUST be refused even when it is set. The adapter MUST also warn at start about plain `http` beyond loopback. |
 | FR-008-22 | Plain `http` MUST be limited to the local network (loopback, private ranges, link-local) unless the process runs in a development environment. The environment MUST come from the process, MUST default to production, and MUST NOT be settable by a connection or plugin spec. It MUST NOT relax any other address rule. |
+
+Added on 2026-12-01 ([ADR 0029](../../docs/adr/0029-mcp-binding-follows-revision-2026-07-28.md)):
+
+| Id | Requirement |
+|---|---|
+| FR-008-23 | The adapter MUST serve MCP as revision 2026-07-28 describes, with per-request protocol data. It MUST offer `server/discover`, `tools/list` and `tools/call`, declare only the tools capability, mark no parameter to be mirrored into a header, send a cache lifetime of 0 with private scope, and ask the client for no input. No task covers this yet. |
+| FR-008-24 | The content of a result in the site job store MUST be erased once delivered, and in any case after `result_retention_seconds` (default 300 s); the job's state MAY stay. This narrows FR-008-12 (spec 005, FR-005-47). No task covers this yet. |
+| FR-008-25 | A request waiting in the site job store MUST have a time limit of its own, `queued_request_retention_seconds`: 86 400 by default, from 5 to 86 400. A restart MUST NOT reset it. Its content MUST be erased when the job finishes or the limit passes, from the database and its backups alike, and an expired job MUST NOT be sent. A job record without content, which says such as that it expired, MUST survive restarts for `job_record_retention_days`, 29 by default, and then be erased. This narrows the re-send after restart of FR-008-12. |
 
 ## Key entities
 

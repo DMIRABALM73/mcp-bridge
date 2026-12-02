@@ -1,6 +1,6 @@
 # Plan: OpenAI-compatible engine plugins (desktop LLM clients)
 
-Spec: [spec.md](spec.md) · Milestone: M2 (parity adapter) · Stacks: C# (.NET 10), TypeScript (Node 22)
+Spec: [spec.md](spec.md) · Milestone: M2 (parity adapter) · Stacks: C# (.NET 10, .NET 11), TypeScript (Node 22)
 
 ## Summary
 

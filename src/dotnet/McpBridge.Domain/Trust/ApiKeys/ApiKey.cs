@@ -2,6 +2,7 @@ using McpBridge.SharedKernel.Identity;
 using McpBridge.SharedKernel.Primitives;
 using McpBridge.SharedKernel.Results;
 
+// TODO(L-13): one top-level type per file (decision D-2).
 namespace McpBridge.Domain.Trust.ApiKeys;
 
 public readonly record struct ApiKeyId(string Value)
@@ -33,6 +34,7 @@ public sealed class ApiKey : AggregateRoot<ApiKeyId>
 
     public NodeId Owner { get; }
 
+    // TODO(C-4): expose ReadOnlyMemory<byte> (CA1819).
     public byte[] PublicKey { get; }
 
     public ApiKeyScope Scopes { get; }
@@ -71,6 +73,7 @@ public sealed class ApiKey : AggregateRoot<ApiKeyId>
         return key;
     }
 
+    // TODO(SEC-04): scope None passes, because HasFlag(None) is always true. Require a real scope.
     public bool IsUsableAt(DateTimeOffset now, ApiKeyScope scope) =>
         RevokedAt is null && now >= ValidFrom && now < ValidUntil && Scopes.HasFlag(scope);
 

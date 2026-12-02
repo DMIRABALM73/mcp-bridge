@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using McpBridge.Domain.Endpoints.EngineConnections;
 using McpBridge.SharedKernel.Results;
 
+// TODO(L-13): one top-level type per file (decision D-2).
 namespace McpBridge.Domain.Endpoints.EnginePlugins;
 
 public enum EngineParameterType { WholeNumber, Number, Boolean, Text }
@@ -37,6 +38,7 @@ public sealed partial record EnginePluginSpec(
     private const int MaxTextLength = 256;
 
     // Fields the driver builds itself; a spec must not be able to overwrite them.
+    // TODO(C-3): use FrozenSet for these fixed lookups.
     private static readonly string[] DriverFields = ["model", "messages", "prompt", "input", "stream"];
 
     private static readonly string[] UnsafeSegments = ["__proto__", "prototype", "constructor"];
@@ -61,6 +63,7 @@ public sealed partial record EnginePluginSpec(
         _ => "models",
     };
 
+    // TODO(C-27): long method; split operation and parameter checks.
     public Result Validate()
     {
         if (!IdPattern().IsMatch(Id) || DisplayLabel.Length == 0 || Operations.Count == 0)
@@ -145,6 +148,7 @@ public sealed partial record EnginePluginSpec(
         return Result.Success();
     }
 
+    // TODO(C-27): long method; split checking from merging.
     /// <summary>
     /// Turns a caller's neutral options into engine fields. A caller's value wins over the connection's
     /// tuned default, which wins over the spec default. An output cap is always sent, so output stays bounded.
@@ -167,6 +171,7 @@ public sealed partial record EnginePluginSpec(
 
             if (ExceedsCap(name, value, connection.Limits))
             {
+                // TODO(C-6): make error codes constants.
                 return ErrorInfo.Validation("engine.limit", $"{name} {AsNumber(value)} is above this connection's limit of {CapFor(name, connection.Limits)}.");
             }
         }

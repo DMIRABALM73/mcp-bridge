@@ -14,31 +14,35 @@
   </Folder>
   <Folder Name="/src/" />
   <Folder Name="/src/vendor/">
-    <Project Path="src/dotnet/vendor/Noise/Noise.csproj" />
     <Project Path="src/dotnet/vendor/Noise.Tests/Noise.Tests.csproj" />
+    <Project Path="src/dotnet/vendor/Noise/Noise.csproj" />
   </Folder>
   <Folder Name="/src/core/">
-    <Project Path="src/dotnet/McpBridge.SharedKernel/McpBridge.SharedKernel.csproj" />
-    <Project Path="src/dotnet/McpBridge.Domain/McpBridge.Domain.csproj" />
     <Project Path="src/dotnet/McpBridge.Application/McpBridge.Application.csproj" />
+    <Project Path="src/dotnet/McpBridge.Domain/McpBridge.Domain.csproj" />
     <Project Path="src/dotnet/McpBridge.Infrastructure/McpBridge.Infrastructure.csproj" />
     <Project Path="src/dotnet/McpBridge.Protocol/McpBridge.Protocol.csproj" />
+    <Project Path="src/dotnet/McpBridge.SharedKernel/McpBridge.SharedKernel.csproj" />
   </Folder>
   <Folder Name="/src/hosts/">
     <Project Path="src/dotnet/McpBridge.Bridge.Host/McpBridge.Bridge.Host.csproj" />
-    <Project Path="src/dotnet/McpBridge.Connector.Host/McpBridge.Connector.Host.csproj" />
-    <Project Path="src/dotnet/McpBridge.Client.Host/McpBridge.Client.Host.csproj" />
-    <Project Path="src/dotnet/McpBridge.LocalClient.LlmEngine/McpBridge.LocalClient.LlmEngine.csproj" />
     <Project Path="src/dotnet/McpBridge.Cli/McpBridge.Cli.csproj" />
+    <Project Path="src/dotnet/McpBridge.Client.Host/McpBridge.Client.Host.csproj" />
+    <Project Path="src/dotnet/McpBridge.Connector.Host/McpBridge.Connector.Host.csproj" />
+    <Project Path="src/dotnet/McpBridge.LocalClient.LlmEngine/McpBridge.LocalClient.LlmEngine.csproj" />
   </Folder>
   <Folder Name="/src/node/">
-    <Project Path="src/node/McpBridge.Node.esproj" />
+    <Project Path="src/node/McpBridge.Node.esproj">
+      <Build />
+      <Deploy />
+    </Project>
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests/dotnet/McpBridge.Domain.Tests/McpBridge.Domain.Tests.csproj" />
     <Project Path="tests/dotnet/McpBridge.Application.Tests/McpBridge.Application.Tests.csproj" />
-    <Project Path="tests/dotnet/McpBridge.Infrastructure.Tests/McpBridge.Infrastructure.Tests.csproj" />
     <Project Path="tests/dotnet/McpBridge.Architecture.Tests/McpBridge.Architecture.Tests.csproj" />
+    <Project Path="tests/dotnet/McpBridge.Bridge.Host.Tests/McpBridge.Bridge.Host.Tests.csproj" />
+    <Project Path="tests/dotnet/McpBridge.Domain.Tests/McpBridge.Domain.Tests.csproj" />
+    <Project Path="tests/dotnet/McpBridge.Infrastructure.Tests/McpBridge.Infrastructure.Tests.csproj" />
     <Project Path="tests/dotnet/McpBridge.Interop.Tests/McpBridge.Interop.Tests.csproj" />
   </Folder>
 </Solution>

@@ -7,6 +7,8 @@ using McpBridge.SharedKernel.Time;
 
 namespace McpBridge.Application.Trust.IpApprovals.ApprovePrefix;
 
+// TODO(C-2): replace IClock with TimeProvider.
+// TODO(C-20): pass the approval lifetime through validated options, not a raw TimeSpan.
 /// <summary>FR-002-05, FR-002-06, FR-002-09.</summary>
 public sealed class ApprovePrefixHandler(IIpApprovalRepository approvals, IAuditLog audit, IClock clock, TimeSpan approvalTtl)
     : ICommandHandler<ApprovePrefixCommand, Unit>
@@ -37,6 +39,7 @@ public sealed class ApprovePrefixHandler(IIpApprovalRepository approvals, IAudit
             return result.Error!;
         }
 
+        // TODO(B-3): a failed audit write leaves a saved decision with no entry (Constitution IV).
         await approvals.SaveAsync(approval, cancellationToken);
         await audit.RecordAsync(command.OperatorId, "approve_ip", $"{approval.Node}@{approval.Prefix}", command.From, $"expires {approval.ExpiresAt:O}", cancellationToken);
         return Unit.Value;

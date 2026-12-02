@@ -5,6 +5,8 @@ namespace McpBridge.Infrastructure.Persistence.Sqlite;
 /// <summary>Applies embedded forward-only migrations (Migrations/NNNN_*.sql) in order.</summary>
 public static class SqliteMigrator
 {
+    // TODO(B-4): schema_version is ignored and there is no transaction.
+    // TODO(C-22): use the asynchronous ADO.NET methods.
     public static void Migrate(string connectionString)
     {
         using var connection = new SqliteConnection(connectionString);

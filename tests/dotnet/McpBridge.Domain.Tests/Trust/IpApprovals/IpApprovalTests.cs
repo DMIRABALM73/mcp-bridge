@@ -50,6 +50,7 @@ public class IpApprovalTests
         Assert.Equal(ApprovalStatus.Expired, a.Status);
     }
 
+    // TODO(L-14): move to PendingGateTests.
     [Theory]
     [InlineData(0, 0, GateDecision.Admit)]
     [InlineData(4, 10, GateDecision.RefusePrefixFull)]

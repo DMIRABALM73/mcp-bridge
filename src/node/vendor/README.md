@@ -4,7 +4,7 @@ Code here was written for this project to fill a third-party gap (no suitable np
 existed). It is not copied from a library. Every source file starts with a comment that states its
 origin and why it exists. Each subfolder also states its provenance and license in its
 `package.json` and the table below. Keep
-diffs focused and the surface area small, per Constitution XIII.
+the surface area small and every change traceable, per Constitution XIII.
 
 | Folder | What it is | Why vendored |
 |---|---|---|

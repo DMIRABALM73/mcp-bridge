@@ -4,6 +4,7 @@ using McpBridge.Domain.Messaging.Lem;
 
 namespace McpBridge.Application.Tests.Messaging.Lem;
 
+// TODO(L-14): move under Messaging/Lem/MapMcpMessage/ to mirror the source.
 public class McpMessageClassifierTests
 {
     [Theory]

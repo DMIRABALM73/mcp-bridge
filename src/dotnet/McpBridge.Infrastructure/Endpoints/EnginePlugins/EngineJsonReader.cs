@@ -6,9 +6,11 @@ using McpBridge.SharedKernel.Results;
 
 namespace McpBridge.Infrastructure.Endpoints.EnginePlugins;
 
+// TODO(L-9): split the plugin spec reader from the connection reader.
 /// <summary>Strict JSON readers for plugin specs and connections: unknown fields and duplicate keys are errors.</summary>
 public static class EngineJsonReader
 {
+    // TODO(C-13): base these options on JsonSerializerOptions.Strict (.NET 10) and keep the camel case policy.
     private static readonly JsonSerializerOptions Strict = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -38,6 +40,7 @@ public static class EngineJsonReader
         string Id, string Plugin, string EngineUrl, string[] Models, string[] Tools, LimitsDto Limits,
         Dictionary<string, JsonElement>? ParameterDefaults = null, bool AllowNonPrivateAddresses = false);
 
+    // TODO(C-27): long method; split operation and parameter mapping.
     public static Result<EnginePluginSpec> ReadSpec(string json)
     {
         var read = Deserialize<SpecDto>(json, "engine.spec");
@@ -85,6 +88,7 @@ public static class EngineJsonReader
         return validation.IsSuccess ? spec : validation.Error!;
     }
 
+    // TODO(C-23): document the json parameter (CS1573).
     /// <param name="development">From the process environment, never from the connection document.</param>
     public static Result<EngineConnection> ReadConnection(string json, bool development = false)
     {

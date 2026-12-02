@@ -101,6 +101,8 @@ Each side advertises limits; the effective value is the smaller.
 | FR-003-11 | `max_frame_bytes` MUST be checked before parsing; parsers MUST apply a recursion limit. |
 | FR-003-12 | Each error code MUST trigger the action in the error table. |
 | FR-003-13 | `max_chunk_bytes` and `max_message_bytes` MUST support an operator-set soft limit alongside the host/stack-measured hard limit (T003-022); the effective value MUST be the smaller of the two, and a soft limit configured above the hard limit MUST be clamped to it, never honoured as configured. |
+| FR-003-14 | The bridge's HTTPS listener MUST accept only TLS 1.3, on an endpoint set in configuration too. A client that offers only an earlier version MUST be refused. TLS is not identity (Constitution II). |
+| FR-003-15 | The bridge's listener MUST NOT remove or turn off the server's default limit on the size of a request body. A body over the limit MUST be refused, and one at the limit accepted. |
 
 ## Key entities
 
@@ -208,8 +210,8 @@ All defaults are starting points for local LLM traffic; tune them against real m
 | `IP_DENIED` | Connection | Yes | Close; do not retry from this prefix until an operator changes it |
 | `UNSUPPORTED_VERSION` | Connection | Yes | Close; report the versions and features both sides offered |
 | `PEER_OFFLINE` | Session | Yes | Keep session keys; retry resume with backoff for `resume_window_seconds` |
-| `E2E_FAILED` | Session | Yes | Drop session keys; close MCP connection; log as security event |
-| `RESUME_REJECTED` | Session | Yes | Drop session keys; MCP client reconnects from `initialize` |
+| `E2E_FAILED` | Session | Yes | Drop session keys; fail requests in progress; log as security event |
+| `RESUME_REJECTED` | Session | Yes | Drop session keys; fail requests in progress; the client sends them again |
 | `ENDPOINT_UNKNOWN` | Session | Yes | Refresh `ListEndpoints`; surface to the EC |
 | `RATE_LIMITED` | Message | No | Back off per `retry_after_ms` |
 | `MESSAGE_TOO_LARGE`, `DECOMPRESS_LIMIT` | Message | No | Drop the message; return an MCP error for that request |

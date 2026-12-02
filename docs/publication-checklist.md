@@ -25,6 +25,7 @@ The repository is private. David decided on 2026-11-26 to make it public a few d
 
 Branch protection is not available for this private repository on its current GitHub plan, so apply it as soon as the repository is public.
 
+- [ ] Turn the CI workflow back on (`gh workflow enable ci.yml`) and see every job pass. It was disabled on 2026-12-01. Do this before the next step: the protection requires its checks, so with CI disabled no pull request could be merged.
 - [ ] Protect `main` (run from the repository root):
 
   ```bash

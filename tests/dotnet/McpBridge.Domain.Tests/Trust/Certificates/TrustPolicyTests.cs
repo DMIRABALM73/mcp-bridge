@@ -2,6 +2,8 @@ using McpBridge.Domain.Trust.Certificates;
 
 namespace McpBridge.Domain.Tests.Trust.Certificates;
 
+// TODO(SEC-01): add tests for NotBefore on both sides of the allowed clock skew.
+// TODO(SEC-03): add a weak key case for next-pin rotation.
 public class TrustPolicyTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 25, 12, 0, 0, TimeSpan.Zero);

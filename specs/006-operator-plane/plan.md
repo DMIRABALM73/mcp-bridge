@@ -1,6 +1,6 @@
 # Plan: Operator plane and management surfaces
 
-Spec: [spec.md](spec.md) · Milestone: M1 (CLI), M4 (web UI, MFA) · Stacks: C# (.NET 10), TypeScript (Node 22)
+Spec: [spec.md](spec.md) · Milestone: M1 (CLI), M4 (web UI, MFA) · Stacks: C# (.NET 10, .NET 11), TypeScript (Node 22)
 
 ## Summary
 

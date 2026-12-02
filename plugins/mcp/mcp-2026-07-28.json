@@ -1,0 +1,62 @@
+{
+  "$schema": "./schema/mcp-profile.schema.json",
+  "id": "mcp-2026-07-28",
+  "protocolRevision": "2026-07-28",
+  "conformance": "unverified",
+  "sources": {
+    "checkedOn": "2026-12-01",
+    "schemaPage": {
+      "url": "https://modelcontextprotocol.io/specification/2026-07-28/schema",
+      "status": "partly-read",
+      "readOnlyAsSummary": [
+        "sampling and input-required sections",
+        "cache result type",
+        "tool result and tool types",
+        "tool annotation defaults",
+        "tool list cache lifetime"
+      ]
+    },
+    "rawSchema": {
+      "status": "not-fetched",
+      "reason": "The fetch was denied by the permission settings."
+    },
+    "markedLatestRevision": "unconfirmed",
+    "notRead": [
+      "pagination",
+      "elicitation",
+      "sampling",
+      "roots",
+      "authorization security considerations",
+      "full tasks extension"
+    ]
+  },
+  "libraries": [
+    {
+      "stack": "dotnet",
+      "name": null,
+      "version": null,
+      "supportsRevision": "not-selected"
+    },
+    {
+      "stack": "node",
+      "name": "@modelcontextprotocol/sdk",
+      "version": "^1.32.2",
+      "supportsRevision": "unverified"
+    }
+  ],
+  "features": {
+    "inputRequests": "refuse",
+    "tasksExtension": "refuse",
+    "subscriptions": "pass-through",
+    "mirroredParameterHeaders": "by-signed-approval",
+    "resultCache": "none",
+    "duplicateRequestIds": "refuse"
+  },
+  "limits": {
+    "bridgedSessionIdleSeconds": 300,
+    "resultRetentionSeconds": 300,
+    "mirroredHeaderNameMaxLength": 64,
+    "mirroredHeaderValueMaxBytes": 1024,
+    "mirroredHeadersTotalMaxBytes": 8192
+  }
+}

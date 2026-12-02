@@ -15,8 +15,3 @@ public interface IIpApprovalRepository
 
     public Task SaveAsync(IpApproval approval, CancellationToken cancellationToken);
 }
-
-public interface IIdGenerator
-{
-    public string NewId(string prefix);
-}

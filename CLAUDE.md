@@ -23,18 +23,23 @@ This repository is developed **spec first**. Every change starts from a feature 
 | Build | `/speckit.implement [task ids]` | same | Code and tests, tasks ticked |
 | Three-role review | `/review.three-roles` | same | Review notes in the feature folder |
 
+## Project stage
+
+**Before MVP** (Constitution XV). Any change, a breaking one included, is allowed when it is properly supported and justified: the reason written down, spec first, tests, and a new ADR to reopen a settled one. Earlier behaviour need not be kept working. No other principle or security rule is relaxed. After the owner records that the MVP is reached, every change starts from a bug report or a feature improvement request and names it.
+
 ## Architecture rules (short form; full text in `docs/architecture/`)
 
 - **Bounded contexts (DDD):** `Trust`, `Channel`, `Messaging`, `Endpoints`, `Operations`, plus a small `SharedKernel`. A context never reaches into another context's internals; it uses the other context's application interface or a domain event.
 - **Layers:** `Domain` <- `Application` <- `Infrastructure` <- `Hosts`. Domain has no dependencies beyond the SharedKernel. Application defines ports; Infrastructure implements them. Hosts only compose.
 - **Layered-feature folders:** inside each layer, folders go `<Context>/<Feature>/`. A feature folder holds everything for that feature in that layer (command, handler, validator, DTOs, tests mirror the same path).
-- **Two stacks, one wire:** C# (.NET 10) is the main implementation. TypeScript on Node 22 is used for the local receivers (LMCPC, LC) and Node-only hosts (EMCPC plus bridge role on managed hosting). Both must pass `testvectors/` before any interop claim.
+- **Two stacks, one wire:** C# (.NET 10 LTS and .NET 11, C# 14; released apps use .NET 10, ADR 0026) is the main implementation. TypeScript on Node 22 is used for the local receivers (LMCPC, LC) and Node-only hosts (EMCPC plus bridge role on managed hosting). Both must pass `testvectors/` before any interop claim.
 
 ## Security rules that are never relaxed
 
-- Identity comes only from the Noise XX handshake (`Noise_XX_25519_ChaChaPoly_SHA256`) with the identity payload. TLS is plumbing.
-- No bearer keys and no shared-secret API keys. Verifiers store public keys only.
-- The bridge never decrypts, logs or rewrites payloads. Endpoints log metadata only.
+- Identity comes only from the Noise XX session (`Noise_XX_25519_ChaChaPoly_SHA256`). Between nodes, each side sends its identity payload encrypted after the handshake, signed over the final handshake hash. TLS is plumbing. User validation is never part of node authentication.
+- No bearer keys and no shared-secret API keys. Verifiers store public keys only. No bearer or shared-secret credential authenticates a node, a local client or a connector channel. A bearer token only identifies a user, on the conditions of Constitution II.
+- Every incoming connection is managed and denied by default. An open connection, an address, a network or an origin is never a reason to trust it. Without a credential, a listener answers only what performs nothing and is needed to authenticate. One exception: a transport with no listener, which only the process that starts it can use, may serve a caller that proves nothing, only for an endpoint an operator approved by a signed decision, and the user is warned.
+- The bridge never decrypts, logs or rewrites payloads. Endpoints log metadata only, unless an operator turns on redacted payload logging locally (Constitution VIII); result content is never logged.
 - Never write private keys, API key secrets, tokens or `.env` content to the repository, logs, SQLite or agent memory.
 - Engines default to `127.0.0.1`. By default a connection reaches only loopback, RFC 1918 or IPv6 unique-local addresses (edge, DMZ, bridge network or another station). Other unicast addresses, public ones included, need that connection's `allowNonPrivateAddresses: true` (default `false`). Plain `http` reaches only the local network unless the process environment is `development`. Cloud-metadata addresses are never allowed. Every resolved address is checked when connecting, with no redirects and no proxy (`docs/adr/0017-engine-addresses-loopback-or-private-network.md`). Adapters call only the engine URL from their own config, never one from a request or model output. Engine plugin specs are data that select a built-in driver; they never load code or name a host (`docs/adr/0018-engine-plugins-json-specs-and-factory.md`).
 - Model output is untrusted input to the site's workflows.

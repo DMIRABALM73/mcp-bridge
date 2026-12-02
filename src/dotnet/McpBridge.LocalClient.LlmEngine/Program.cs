@@ -3,6 +3,10 @@
 // address is loopback or private network unless the connection opts in to more (ADR 0017).
 using McpBridge.Infrastructure.Endpoints.EnginePlugins;
 
+// TODO(L-10): move startup logic to Features/EngineAdapter/.
+// TODO(C-18): log through ILogger with LoggerMessage source generation.
+// TODO(C-20): read settings through validated options.
+// TODO(C-26): replace the task ids in the console message.
 var connectionFile = Environment.GetEnvironmentVariable("MCPBRIDGE_ENGINE_CONNECTION");
 var pluginFolder = Environment.GetEnvironmentVariable("MCPBRIDGE_ENGINE_PLUGINS");
 if (!File.Exists(connectionFile) || string.IsNullOrEmpty(pluginFolder))

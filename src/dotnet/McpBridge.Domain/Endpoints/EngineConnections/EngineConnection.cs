@@ -1,3 +1,4 @@
+// TODO(L-13): one top-level type per file (decision D-2).
 namespace McpBridge.Domain.Endpoints.EngineConnections;
 
 public enum EngineTool { Chat, Generate, Embed, ListModels }
@@ -5,6 +6,7 @@ public enum EngineTool { Chat, Generate, Embed, ListModels }
 /// <summary>The only four tools an engine connection can expose (spec 008, FR-008-01). Anything else is not a tool.</summary>
 public static class EngineToolNames
 {
+    // TODO(C-3): use FrozenDictionary for this fixed lookup.
     private static readonly Dictionary<string, EngineTool> ByName = new(StringComparer.Ordinal)
     {
         ["chat"] = EngineTool.Chat,

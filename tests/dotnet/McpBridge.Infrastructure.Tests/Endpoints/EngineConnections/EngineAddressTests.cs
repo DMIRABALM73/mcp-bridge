@@ -69,6 +69,7 @@ public class EngineAddressTests
         Assert.Equal(reaches, result.IsSuccess);
     }
 
+    // TODO(IP6-04): no test connects through the handler over IPv6.
     [Fact]
     public async Task TheHandlerRefusesPublicPlainHttpOutsideDevelopment()
     {

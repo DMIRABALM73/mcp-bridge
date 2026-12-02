@@ -2,6 +2,9 @@
 
 Feature: `specs/NNN-...` · Tasks: `TNNN-...`
 
+Why this change is justified:
+Bug report or feature improvement request (required after MVP, Constitution XV):
+
 ## Checklist
 
 - [ ] Spec, plan and tasks updated (ticked tasks match the code)

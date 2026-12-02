@@ -13,6 +13,7 @@ namespace McpBridge.Infrastructure.Endpoints.EnginePlugins;
 /// </summary>
 public abstract class JsonHttpEnginePlugin(EnginePluginSpec spec, EngineConnection connection, Action<string>? warn) : IEnginePlugin
 {
+    // TODO(C-3): use FrozenSet.
     private static readonly string[] Roles = ["system", "user", "assistant"];
 
     public EngineConnection Connection { get; } = connection;
@@ -21,6 +22,7 @@ public abstract class JsonHttpEnginePlugin(EnginePluginSpec spec, EngineConnecti
 
     public bool SupportsAbort => spec.SupportsAbort;
 
+    // TODO(C-27): long method; split argument checks, options and body.
     public Result<EnginePlan> CreatePlan(string toolName, JsonElement arguments, bool stream)
     {
         if (!EngineToolNames.TryParse(toolName, out var tool) || !Connection.Tools.Contains(tool))
@@ -83,6 +85,7 @@ public abstract class JsonHttpEnginePlugin(EnginePluginSpec spec, EngineConnecti
         if (fields.IsFailure)
         {
             // The limit message holds only the parameter name and two numbers, never message content (FR-008-06).
+            // TODO(C-6): compare with an error code constant.
             if (fields.Error!.Code == "engine.limit")
             {
                 warn?.Invoke($"Connection '{Connection.Id}' refused a call: {fields.Error.Message}");
@@ -91,6 +94,7 @@ public abstract class JsonHttpEnginePlugin(EnginePluginSpec spec, EngineConnecti
             return fields.Error;
         }
 
+        // TODO(C-17): convert JsonElement to JsonNode without parsing its raw text again (also in Select).
         var body = new JsonObject
         {
             ["model"] = model.GetString(),
@@ -109,6 +113,7 @@ public abstract class JsonHttpEnginePlugin(EnginePluginSpec spec, EngineConnecti
         return new EnginePlan(new EngineRequest("POST", spec.Operations[tool].Path, body), null);
     }
 
+    // TODO(C-27): long method; split the mapping of one field.
     public Result<JsonObject> ReadReply(EngineTool tool, JsonElement body)
     {
         if (!spec.Operations.TryGetValue(tool, out var operation))
@@ -131,6 +136,7 @@ public abstract class JsonHttpEnginePlugin(EnginePluginSpec spec, EngineConnecti
                 return BadReply();
             }
 
+            // TODO(C-10): use var (IDE0007).
             JsonNode? mapped = name switch
             {
                 "message" => Message(found),

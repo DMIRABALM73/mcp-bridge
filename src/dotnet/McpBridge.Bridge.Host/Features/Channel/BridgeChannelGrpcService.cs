@@ -3,6 +3,7 @@ using McpBridge.Protocol.V1;
 
 namespace McpBridge.Bridge.Host.Features.Channel;
 
+// TODO(C-26): remove the task ids from this comment and the error messages.
 /// <summary>gRPC binding of BridgeChannel (spec 003, tasks T003-006 and T003-010). Skeleton: not implemented yet.</summary>
 public sealed class BridgeChannelGrpcService : BridgeChannel.BridgeChannelBase
 {

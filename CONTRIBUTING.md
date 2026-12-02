@@ -23,7 +23,7 @@ This repository is developed **spec first**. Every change starts from a feature 
 
 ### Steps
 
-1. **Open or find an issue** for anything larger than a small fix, so the approach can be agreed before work starts. Do not report security problems in issues; follow [SECURITY.md](SECURITY.md).
+1. **Know the project stage** ([Constitution XV](.specify/memory/constitution.md)). The project is **before MVP**: any change, a breaking one included, is allowed when it is properly supported and justified; say why in the spec or a decision record and in the pull request. Opening an issue first is still the way to agree on a larger change before you spend work on it. **After MVP**, every change MUST start from a bug report or a feature improvement request, and name it. Do not report security problems in issues; follow [SECURITY.md](SECURITY.md).
 2. **Fork** the repository and create a branch from `development`.
 3. **Update the spec first** when behaviour changes: requirements (`FR-<feature>-NN`), plan and tasks (`T<feature>-NNN`). Mark guesses with **[ASSUMPTION]** and list them in the spec's Open questions.
 4. **Write the tests with the code.** Test each edge case from both sides: the invalid input fails and the valid input next to it succeeds. C# and TypeScript must behave the same; shared cases go in `testvectors/`.
@@ -39,7 +39,7 @@ This repository is developed **spec first**. Every change starts from a feature 
 | Agent instruction mirror | `node scripts/check-agent-mirror.mjs` |
 | Protocol changes | `buf lint` in `proto/`, and regenerate both stacks |
 
-CI runs these on every pull request.
+CI is disabled for now (since 2026-12-01), so nothing runs these for you: run them yourself before opening a pull request, and say in it which you ran. While it is disabled, the sign-off of pull requests from forks is not checked automatically either.
 
 ## Rules that are never relaxed
 

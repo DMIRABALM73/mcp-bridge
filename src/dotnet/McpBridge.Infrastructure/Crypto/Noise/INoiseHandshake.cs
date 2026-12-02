@@ -1,5 +1,8 @@
 namespace McpBridge.Infrastructure.Crypto.Noise;
 
+// TODO(L-7): unused, and the Noise namespace segment can hide the vendored namespace.
+// TODO(SEC-06): before use, add disposal and transport keys, pin the protocol name and discard the handshake after any error.
+// TODO(C-26): remove the task id and milestone from this comment.
 /// <summary>
 /// Wrapper over a maintained Noise library for Noise_XX_25519_ChaChaPoly_SHA256 (spec 001, tasks T001-006).
 /// Never hand-write the primitives. Implementation lands with the M1 spike-week library decision.
