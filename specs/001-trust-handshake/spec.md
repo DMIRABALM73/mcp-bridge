@@ -63,7 +63,8 @@ Noise's spec intentionally leaves three things to the application; checked each 
 - Q: Reject RSA keys below 2048 bits? → A: Yes. **Settled:** FR-001-29; FR-001-05 and FR-001-26 change with it.
 - Q: Accept ADR 0032? → A: Accepted, with the smallest size applying to every certificate in the chain, and certificates added by the platform checked once the chain is built.
 - Q: Which Ed25519 verification equation, found open while writing the vectors? → A: "cofactorless": without the cofactor. A rule for a low-order `R` was needed too and was not part of the answer ([ADR 0033](../../docs/adr/0033-ed25519-verification-without-the-cofactor.md)).
-- Q: Accept ADR 0033? → A: Accepted, the rule on a low-order `R` included. The owner also asked to resolve the cofactor in the next round (Open questions).
+- Q: Accept ADR 0033? → A: Accepted, the rule on a low-order `R` included. The owner also asked to resolve the cofactor in the next round.
+- Q: What are the minimum and maximum recommended cofactor values, or keep it at 0? → A: "keep 0". Both RFC 8032 and FIPS 186-5 allow the check without the cofactor and recommend neither form; the values defined are 0 and 3. Nothing changes ([ADR 0033](../../docs/adr/0033-ed25519-verification-without-the-cofactor.md), Follow-up).
 - Q: Accept ADR 0030 and ADR 0031? → A: Both accepted. This also settles the empty handshake payloads, the exact label strings, what a rejection logs, and the 10 s and 70 s waits (FR-001-02, FR-001-23, FR-001-26, FR-001-28).
 
 ## User stories
@@ -186,7 +187,6 @@ API keys are Ed25519 key pairs with scopes and validity dates, revocable without
 
 - [ASSUMPTION] Revocation source unreachable: WARN for CA_TRUSTED, REJECT for PRIVATE_CA with a CRL past its next-update. Research (Clarifications, 2026-11-26) supports this design, but it has not been confirmed by David.
 - [ASSUMPTION] Node ids come from a certificate SAN URI of the form `mcpbridge://<deployment>/<node>` (`data-model.md`).
-- [NEEDS CLARIFICATION] On accepting ADR 0033, the owner asked to "resolve cofactor on next round". What is to be resolved is not recorded yet. FR-001-25 stands until then.
 - [NEEDS CLARIFICATION] Which elliptic curves below P-256, if any, may be held, and with which scheme? Until a list exists, each is rejected (FR-001-26, ADR 0031).
 - [NEEDS CLARIFICATION] Should a verifier also refuse a peer that presents the verifier's own certificate or API key? The role label already stops a reflected signature, and roles that share a node (modes B and C) might share a credential (ADR 0030).
 - [NEEDS CLARIFICATION] How many streams that have not yet passed both identities may a listener hold, for each source and in total? A wait of up to 70 s has no count limit yet.

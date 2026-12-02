@@ -14,7 +14,7 @@ Verify without the cofactor ("cofactorless"). The recommendation that was accept
 
 ## Acceptance
 
-On 2026-12-01 the owner accepted this record, rule 3 on a low-order `R` included, which was proposed as an assumption. The statement under Options not chosen about NSec stays unchecked. With the acceptance, the owner asked to resolve the cofactor in the next round; what that covers is not recorded yet, and the rules below stand until a later record changes them. Specs and plans treat this as settled. Reopening it needs a new ADR that supersedes this one.
+On 2026-12-01 the owner accepted this record, rule 3 on a low-order `R` included, which was proposed as an assumption. The statement under Options not chosen about NSec stays unchecked. With the acceptance, the owner asked to resolve the cofactor in the next round. That is recorded under Follow-up; the rules below stand. Specs and plans treat this as settled. Reopening it needs a new ADR that supersedes this one.
 
 ## Decision
 
@@ -52,6 +52,29 @@ Throwaway programs, 2026-12-01, with NSec 26.4.0 on .NET 10 (Windows 11), `node:
 On the shared vectors, the same rule (with the RSA key limit for the exponent 1 case) gave the expected verdict for all 70 signatures on both versions. `node:crypto` alone missed 16 on Node 22.23.5 and 1 on Node 26.13.1.
 
 **Not tested:** Linux; other versions of these libraries; any case outside the families above. This is a comparison by sample, not a proof that the implementations agree on every input.
+
+## Follow-up: the cofactor value (2026-12-02)
+
+A [plain-language note](../security/ed25519-cofactor-explained.md) explains this for readers who are not cryptographers.
+
+The owner asked for the minimum and maximum recommended values, "or if needed to keep it on 0". After the standards were read, the ruling was "keep 0". **No rule of this record changes.**
+
+What the standards say. The verifier multiplies by 2^c: c is 3 for Ed25519 and 2 for Ed448 (FIPS 186-5, 7.1).
+
+| Source | Wording |
+|---|---|
+| RFC 8032, 5.1.7 | "It's sufficient, but not required, to instead check [S]B = R + [k]A'." |
+| RFC 8032, 8.8 | "any signature that meets the non-multiplied equation will satisfy the multiplied one" |
+| FIPS 186-5, 7.7, step 3 | Check [2^c t]G = [2^c]R + [2^c u]Q'. "It's sufficient, but not required, to instead check [t]G = R + [u]Q'." |
+
+- For Ed25519 the values are **0** (no multiplication) and **3** (the multiplied form). Nothing is defined between them. Neither standard recommends one: RFC 8032 has no MUST, SHOULD or RECOMMENDED on this. A paper that the owner attached ([arXiv 2308.15009](https://arxiv.org/abs/2308.15009)) says that standards "recommend" the multiplied form; that is the paper's reading, not the standards' words.
+- The value is **0 and fixed**. It is not a setting: both stacks must use the same one, and a choice by an operator could split them.
+- Everything accepted at 0 is accepted at 3, so a verifier that follows the main equation of either standard also accepts what ours accepts. We refuse a few signatures that it accepts, which only the holder of the private key can make (the two `needs-the-cofactor` vectors).
+- Both standards reject, when a point is decoded, a `y` that is not below p, and an `x` of zero with its sign bit set (RFC 8032, 5.1.3; FIPS 186-5, 7.3). Six of the 14 low-order encodings are of that kind. `node:crypto` on Node 22.23.5 accepted signatures under them, so it does not follow the rule there. The list check refuses them either way.
+- Neither standard requires refusing small-order keys or `R`. Rules 2 and 3 go beyond them.
+- The paper warns that a cofactorless verifier that does not reduce the hash before multiplying can disagree with another on mixed-order keys. The 2 600 cases above included mixed-order keys, with no difference between NSec and `node:crypto`. That is a sample.
+
+Limits: the text of FIPS 186-5 was extracted from its PDF with a tool, which dropped superscripts; "2c" there is read as 2^c, as in RFC 8032. NIST's list of planned corrections for FIPS 186-5 has no EdDSA item. The statement under Options not chosen about NSec stays unchecked.
 
 ## Options not chosen
 

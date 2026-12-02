@@ -13,6 +13,7 @@ Project stage: **before MVP** (checked 2026-12-01; [Constitution XV](.specify/me
 | **See vendored dependencies (seminal, not optional reading)** | [src/dotnet/vendor/README.md](src/dotnet/vendor/README.md), [src/node/vendor/README.md](src/node/vendor/README.md) — what's forked in, from where, under what license, and why (Constitution XIII) |
 | **Check crypto trust and compliance (stakeholders and collaborators)** | [docs/security/README.md](docs/security/README.md) — per-build security notices and the CVE/OWASP compliance register |
 | Understand the protocol | [docs/protocol/mcpbridge-protocol-v0.3.md](docs/protocol/mcpbridge-protocol-v0.3.md) |
+| Understand the Ed25519 cofactor check, in plain language | [docs/security/ed25519-cofactor-explained.md](docs/security/ed25519-cofactor-explained.md) — what it is, the values 0 and 3, and why the project uses 0 ([ADR 0033](docs/adr/0033-ed25519-verification-without-the-cofactor.md)) |
 | See the architecture | [docs/architecture/overview.md](docs/architecture/overview.md), [context map](docs/architecture/context-map.md), [layering](docs/architecture/layering.md) |
 | Pick up work | [specs/README.md](specs/README.md) (10 features, milestones M1-M4) |
 | Know what is settled | [docs/adr/README.md](docs/adr/README.md) |
