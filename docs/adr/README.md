@@ -35,3 +35,4 @@
 | [0031](0031-a-weak-key-is-held-only-if-its-proof-is-defined.md) | A weak key is held only if its proof of possession is defined | David, 2026-12-01 |
 | [0032](0032-rsa-keys-have-size-and-exponent-limits.md) | RSA certificate keys have size and exponent limits | David, 2026-12-01 |
 | [0033](0033-ed25519-verification-without-the-cofactor.md) | Ed25519 is verified without the cofactor, and low-order keys and R are refused | David, 2026-12-01 |
+| [0034](0034-ip-pseudonymisation-keeps-the-log-chain-verifiable.md) | IP pseudonymisation keeps the log chain verifiable (**Proposed**, not yet decided) | Rules audit, 2026-12-02 |

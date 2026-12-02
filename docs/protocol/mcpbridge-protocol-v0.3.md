@@ -1025,12 +1025,16 @@ Logs are diagnostic data. Request content, prompts included, never enters long-t
 
 Optional redacted payload logging is off unless the user requires it. What it records MUST be erased after `payload_log_retention_days` (default 29, which the user can set up to 90), from log files, the database and backups alike. Payload content MUST be kept apart from the chained log line, which holds only a keyed hash of it, so that erasing it leaves the chain whole. Result content is not recorded.
 
+> Proposed by [ADR 0034](../adr/0034-ip-pseudonymisation-keeps-the-log-chain-verifiable.md), not yet accepted. It changes the `ip` field and `prev_hash` bullets under Daily log files, the retention bullet under SQLite and the `ip_approvals` row. If it is not accepted, those four revert to ADR 0008 as it stood.
+
+IP addresses are kept apart from the chained log line in the same way. A line carries `ip_ref`, a keyed hash of the address (of the prefix, for an event about an approval), and `prev_hash` covers it. The clear address is stored beside the line in its own `ip` field, outside what `prev_hash` covers, and is erased from the database after 30 days. `ip_ref` stays, so the chain stays verifiable for the whole retention. The key of `ip_ref` MUST come from the OS secret store and MUST differ from the chain key. A signed audit entry for an approval names the prefix by `ip_ref` and its length, so erasing the clear prefix does not break the signature **[ASSUMPTION]**.
+
 ### Daily log files
 
 - One file per day, `mcpbridge-<node_id>-YYYYMMDD-NNN.jsonl`. When a file reaches 5 MB it rolls to the next `NNN` the same day.
 - Days roll at 00:00 UTC, rather than local time, so nodes in different zones line up.
-- One JSON object per line: `ts`, `level`, `event`, `node_id`, `peer_node_id`, `session_id`, `channel_name`, `ip`, `code`, `detail`, `prev_hash`.
-- `prev_hash` is an HMAC-SHA256 of the previous line, keyed with a secret from the OS secret store, and a signed daily checkpoint is sent to the peer node, so edits cannot be hidden by recomputing the chain.
+- One JSON object per line: `ts`, `level`, `event`, `node_id`, `peer_node_id`, `session_id`, `channel_name`, `ip_ref`, `code`, `detail`, `prev_hash`, and `ip`, the clear address, which `prev_hash` does not cover.
+- `prev_hash` is an HMAC-SHA256 of the previous line without its `ip` field, keyed with a secret from the OS secret store, and a signed daily checkpoint is sent to the peer node, so edits cannot be hidden by recomputing the chain.
 - Closed files are imported into SQLite, then kept on disk for `log_file_retention_days` (default 14) and deleted.
 
 ### Events logged (all of them)
@@ -1058,12 +1062,12 @@ One database file per node, opened in WAL mode so the log writer and readers do 
 | `nodes` | Known peers: node id, role, current pin, next pin, trust level |
 | `api_keys` | Key ids, public keys, scopes, valid from/until; no secrets |
 | `endpoints` | Registered endpoints and `allowed_clients` |
-| `ip_approvals` | Node id, address prefix, status, approved by, approved at, expires at |
+| `ip_approvals` | Node id, address prefix, status, approved by, approved at, expires at. The clear prefix stays while the approval is pending or approved, and is erased 30 days after it is denied, expired or revoked **[ASSUMPTION]** |
 | `sessions` | Session id, channel name, peers, opened, closed, close reason |
 | `events` | Every log line imported from the daily files, indexed by time, node, session and event |
 | `audit_chain` | Last `prev_hash` per day, to verify the chain after import |
 
-- Long-term retention: `log_db_retention_days` (default 365), pruned daily. IP addresses are pseudonymised with a keyed hash after 30 days. The database has a schema version table with forward-only migrations, a single writer process, and nightly VACUUM INTO backups.
+- Long-term retention: `log_db_retention_days` (default 365), pruned daily. The clear `ip` of an event is erased after 30 days and `ip_ref` stays, so the chain still verifies. The database has a schema version table with forward-only migrations, a single writer process, and nightly VACUUM INTO backups.
 - Verifiers store only public keys. A node's own private keys (Noise static, certificate, API key) live in DPAPI on Windows, the OS keychain, or a key file readable only by the service account elsewhere, never in SQLite.
 - C#: `Microsoft.Data.Sqlite`; logs with Serilog `File` sink (`rollingInterval: Day`, `fileSizeLimitBytes: 5242880`, `rollOnFileSizeLimit: true`).
 - Node: `better-sqlite3`, or the built-in `node:sqlite` on Node 22.5 and later; logs with `pino` plus `pino-roll` (`frequency: 'daily'`, `size: '5m'`).
