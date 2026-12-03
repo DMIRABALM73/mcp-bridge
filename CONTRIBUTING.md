@@ -12,6 +12,20 @@ The project is under Apache-2.0 today. A switch to MIT is under consideration ([
 
 You are responsible for everything you submit, including code produced with AI assistants or other tools. Submit only what you have the right to license this way, and do not paste code from sources whose license does not allow it.
 
+### AI-assisted work
+
+Parts of this repository were drafted or written with AI tools (AI coding assistants and chat models): code, tests, specifications, plans, decision records and documentation. A human maintainer reviews and accepts every change, and the whole repository stays under the license terms above.
+
+Everyone who contributes MUST comply with this:
+
+- **The same license applies, whatever the tool.** AI-assisted contributions are licensed exactly like hand-written ones: under both Apache-2.0 and MIT, with the sign-off above. The sign-off is yours; an AI tool cannot give it.
+- **You answer for it.** Read, understand and test everything an AI tool produced before you submit it. Check that it does not reproduce third-party code or text whose license is incompatible, and that it contains no secrets or private data. If you cannot vouch for it, do not submit it.
+- **Disclose it.** Tick the AI box in the pull request template, and name the tool when a substantial part of the change came from it. Where useful, add a `Co-Authored-By:` line to the commit message. Disclosure does not change who is responsible: you are.
+- **The project's rules still bind the tool.** AI tools working in this repository follow [CLAUDE.md](CLAUDE.md) and its mirror, `.github/copilot-instructions.md`: spec first, the security rules, no vendor names, and no secrets.
+- **Tool terms must allow it.** Use only tools whose terms let you license their output as above.
+
+Contributions that do not follow these rules may be declined.
+
 ## Way of working
 
 This repository is developed **spec first**. Every change starts from a feature folder under `specs/`, and code follows its plan and tasks. Read these first:

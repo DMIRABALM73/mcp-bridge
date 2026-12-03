@@ -93,6 +93,8 @@ Commercial use, changes and forks are welcome under Apache-2.0. Please keep a fa
 
 A switch to the MIT License is under consideration for when additional contributors join. Until then the project stays under Apache-2.0. A change would apply only to future versions. Contributors license their contributions under both Apache-2.0 and MIT, so that switch stays possible ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
+**AI-assisted work.** Parts of this repository (code, tests, specifications, plans, decision records and documentation) were drafted or written with AI tools. A human maintainer reviews and accepts every change, and all of it falls under the license terms above. Every contributor, whether or not they used AI tools, MUST comply with the licensing and disclosure rules in [CONTRIBUTING.md](CONTRIBUTING.md#ai-assisted-work).
+
 To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Third-party contributions and acknowledgements
