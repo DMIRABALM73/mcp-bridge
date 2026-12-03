@@ -34,3 +34,30 @@ logs/
 
 # Editors
 .idea/
+
+# Local working files of the owner: kept on disk, not part of the repository
+docs/publication-checklist.md
+
+# AI coding assistant: per-computer settings and state (agents, commands and settings.json stay shared)
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/worktrees/
+.claude/checkpoints/
+.claude/mailbox/
+.claude/routines/.state/
+.claude/agent-memory-local/
+.claude/agent-registry.json
+.claude/assistant-daemon-state.json
+.claude/scheduled_tasks.json
+.claude/scheduled_tasks.lock
+.claude/first-run
+
+# Local side work: scratch folders, backups, patches, bundles and scanner reports
+scratch/
+*.bak
+*.orig
+*.rej
+*.patch
+*.bundle
+*.log
+gitleaks-report.*
