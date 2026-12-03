@@ -77,6 +77,7 @@ The rules, trust checks and end-to-end encryption are the same in every mode ([d
 | See the architecture | [docs/architecture/overview.md](docs/architecture/overview.md), [context map](docs/architecture/context-map.md), [layering](docs/architecture/layering.md) |
 | Pick up work | [specs/README.md](specs/README.md) (10 features, milestones M1 to M4) |
 | Know what is settled | [docs/adr/README.md](docs/adr/README.md) |
+| Check the shared test vectors | [testvectors/README.md](testvectors/README.md): byte-level cases both stacks must pass, and their format |
 | Read the reference deployment | [docs/reference/host-llm-engine-client.md](docs/reference/host-llm-engine-client.md) |
 | Read the agent rules | [CLAUDE.md](CLAUDE.md) (Claude Code) and [.github/copilot-instructions.md](.github/copilot-instructions.md) (Copilot), kept identical |
 
@@ -87,7 +88,7 @@ The rules, trust checks and end-to-end encryption are the same in every mode ([d
 .github/                 Copilot mirror: copilot-instructions, prompts, agents, instructions; CI; PR template
 .specify/                Spec-kit memory (constitution) and templates, shared by both agents
 specs/NNN-feature/       spec.md, plan.md, tasks.md, data-model.md, contracts/, checklists/
-docs/                    protocol (normative), architecture, ADRs, security, reference deployment
+docs/                    protocol (normative), architecture, ADRs, security, licensing, reference deployment, glossary, project history
 proto/mcpbridge/v1/      the wire contract (proto3), buf config
 testvectors/             byte-level vectors both stacks must pass
 plugins/engines/         engine plugin specs (JSON), one per compatible client, and their schema (ADR 0018)
