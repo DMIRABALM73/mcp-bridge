@@ -1,0 +1,18 @@
+# Secret scanning settings, read by gitleaks (https://github.com/gitleaks/gitleaks) from the repository root.
+# History: gitleaks git . --redact      Files: gitleaks dir . --redact
+title = "mcp-bridge secret scan"
+
+[extend]
+useDefault = true
+
+# blake2-kat.json is public test data published by the BLAKE2 project. Its two "keys" are counting bytes
+# (00 01 02 ... 1f and 00 01 02 ... 3f), and the 64-byte one trips the generic key rule.
+# The exception covers only that rule, only in that file, and only those two published values.
+# Why and how to verify: docs/security/blake2-kat-test-data.md
+[[allowlists]]
+description = "Published BLAKE2 test keys in blake2-kat.json"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = ['''(^|[\\/])src[\\/]dotnet[\\/]vendor[\\/]Noise\.Tests[\\/]Vectors[\\/]blake2-kat\.json$''']
+regexes = ['''"key":\s*"000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f(202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f)?"''']

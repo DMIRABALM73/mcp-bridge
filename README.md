@@ -13,6 +13,7 @@ Project stage: **before MVP** (checked 2026-12-01; [Constitution XV](.specify/me
 |---|---|
 | **See vendored dependencies (seminal, not optional reading)** | [src/dotnet/vendor/README.md](src/dotnet/vendor/README.md), [src/node/vendor/README.md](src/node/vendor/README.md) — what's forked in, from where, under what license, and why (Constitution XIII) |
 | **Check crypto trust and compliance (stakeholders and collaborators)** | [docs/security/README.md](docs/security/README.md) — per-build security notices and the CVE/OWASP compliance register |
+| Know what `blake2-kat.json` is, and why secret scanners flag it | [docs/security/blake2-kat-test-data.md](docs/security/blake2-kat-test-data.md): public BLAKE2 known-answer test data, not secrets |
 | Understand the protocol | [docs/protocol/mcpbridge-protocol-v0.3.md](docs/protocol/mcpbridge-protocol-v0.3.md) |
 | Understand the Ed25519 cofactor check, in plain language | [docs/security/ed25519-cofactor-explained.md](docs/security/ed25519-cofactor-explained.md) — what it is, the values 0 and 3, and why the project uses 0 ([ADR 0033](docs/adr/0033-ed25519-verification-without-the-cofactor.md)) |
 | See the architecture | [docs/architecture/overview.md](docs/architecture/overview.md), [context map](docs/architecture/context-map.md), [layering](docs/architecture/layering.md) |
@@ -92,6 +93,8 @@ Commercial use, changes and forks are welcome under Apache-2.0. Please keep a fa
 
 A switch to the MIT License is under consideration for when additional contributors join. Until then the project stays under Apache-2.0. A change would apply only to future versions. Contributors license their contributions under both Apache-2.0 and MIT, so that switch stays possible ([CONTRIBUTING.md](CONTRIBUTING.md)).
 
+**AI-assisted work.** Parts of this repository (code, tests, specifications, plans, decision records and documentation) were drafted or written with AI tools. A human maintainer reviews and accepts every change, and all of it falls under the license terms above. Every contributor, whether or not they used AI tools, MUST comply with the licensing and disclosure rules in [CONTRIBUTING.md](CONTRIBUTING.md#ai-assisted-work).
+
 To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Third-party contributions and acknowledgements
@@ -101,7 +104,7 @@ This project builds on work that other people published under open-source and fr
 - **Used as published:** third-party packages are not modified. [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists direct and indirect dependencies with the licences they declare.
 - **Copied and changed, as an exception:** the .NET Noise library is a copy of [Metalnem/noise](https://github.com/Metalnem/noise) by Nemanja Mijailovic (MIT), because the original is outdated. Its changes are marked in the source ([details](src/dotnet/vendor/README.md)). It credits earlier BLAKE2 C# work by Dominik Reichl and Christian Winnerlein.
 - **Written here to fill a gap:** the Node Noise handshake follows the Noise Protocol Framework specification and relies on the unmodified `@noble` libraries by Paul Miller (MIT) ([details](src/node/vendor/README.md)).
-- **Test data:** from the BLAKE2, noise-c, cacophony and snow projects, received through Metalnem/noise ([details](src/dotnet/vendor/Noise.Tests/Vectors/README.md)).
+- **Test data:** from the BLAKE2, noise-c, cacophony and snow projects, received through Metalnem/noise ([details](src/dotnet/vendor/Noise.Tests/Vectors/README.md); [exactly what `blake2-kat.json` is](docs/security/blake2-kat-test-data.md)).
 
 ## Spec-driven workflow
 
