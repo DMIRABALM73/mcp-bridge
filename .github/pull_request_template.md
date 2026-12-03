@@ -1,4 +1,4 @@
-## What and why
+# What and why
 
 Feature: `specs/NNN-...` · Tasks: `TNNN-...`
 
