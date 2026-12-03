@@ -2,7 +2,7 @@
 
 A protocol and reference implementation that connects MCP clients and servers in both directions when they sit behind NAT on dynamic IPv4 or IPv6 addresses. Typical use: a website or agent on the internet calls a privately hosted LLM engine at home, with its own or an OpenAI-compatible API, over an end-to-end encrypted channel that the bridge cannot read.
 
-**Work in progress:** no path works end to end yet. See [Status](#status).
+**Work in progress:** no path works end to end yet.
 
 ## How it works
 
@@ -66,12 +66,6 @@ The bridge is a role, not a separate product. It runs where a side can accept in
 | C. Local side | Next to the local connector | On-site servers with a reachable address | gRPC over HTTP/2 |
 
 The rules, trust checks and end-to-end encryption are the same in every mode ([details](docs/architecture/overview.md#deployment-modes)).
-
-## Status
-
-Specification **v0.3, skeleton code**. Specifications and plans are complete for milestones M1 to M4. Domain rules are implemented with tests in both stacks, and the Noise handshake is vendored and tested in both stacks (ADR 0015, ADR 0016). Transport, identity signing and hosts are stubs that point to their tasks.
-
-Project stage: **before MVP** (checked 2026-12-01; [Constitution XV](.specify/memory/constitution.md)). Any change, including a breaking one, is allowed when it is properly supported and justified. Once the owner records that the MVP is reached, every change needs a bug report or a feature improvement request.
 
 ## Start here
 
@@ -177,3 +171,7 @@ Both agents run the same commands from the same specs:
 `/speckit.specify` -> `/speckit.clarify` -> `/speckit.plan` -> `/speckit.tasks` -> `/speckit.analyze` -> `/speckit.implement`, plus `/review.three-roles` (Systems architect, CISO, Tech lead).
 
 Claude Code reads `.claude/commands/` and `.claude/agents/`; Copilot reads `.github/prompts/` and `.github/agents/`. Their bodies are identical; `node scripts/check-agent-mirror.mjs` fails if they drift (part of CI, which is disabled for now, so run it yourself). Create a new feature folder with `scripts/new-feature.sh <name>` or `scripts/new-feature.ps1 -Name <name>`.
+
+## Project status and history
+
+How far the project is, its current stage and what changed when: [docs/project-history.md](docs/project-history.md).
