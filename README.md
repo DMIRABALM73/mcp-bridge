@@ -26,7 +26,7 @@ flowchart LR
 Shown in relay mode (mode A); see [Deployment modes](#deployment-modes).
 
 - **Both ends connect outward.** Neither side needs a fixed IP address or an open port; the bridge pairs them.
-- **Every connection proves who it is.** It starts with a Noise XX handshake. Each side then sends its identity encrypted and must pass three checks: a certificate, a signed API key and an operator's approval of its IP address range. Every connection is denied by default.
+- **Every connection proves who it is.** It starts with a Noise XX handshake. Each side then sends its identity encrypted and must pass three checks: its certificate passes the trust policy, it proves its API key, and an operator has approved its current IP prefix. Every connection is denied by default.
 - **The content is sealed end to end.** The client module and the local connector run a second Noise session through the bridge, so the bridge cannot read, change or log what they exchange.
 
 The full request sequence is in [the architecture overview](docs/architecture/overview.md#session-sequence-three-phases); the normative rules are in [the protocol](docs/protocol/mcpbridge-protocol-v0.3.md). The codes EC, EMCPC, EMCPB, LMCPC, LC and LCP are explained in [the glossary](docs/glossary.md).
