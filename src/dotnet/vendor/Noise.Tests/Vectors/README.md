@@ -4,6 +4,8 @@ Data files cannot carry comments, so their origin is recorded here. None was mod
 identical, ignoring line endings, to the files in [Metalnem/noise](https://github.com/Metalnem/noise) at commit
 `ec4a88d`, which is where they were copied from. Compared with the original projects on 2026-11-26:
 
+Exactly what `blake2-kat.json` holds, and why secret scanners flag it: [test data notice](../../../../../docs/security/blake2-kat-test-data.md).
+
 | File | Original project | License | Result |
 |---|---|---|---|
 | `blake2-kat.json` | [BLAKE2/BLAKE2](https://github.com/BLAKE2/BLAKE2) | CC0-1.0 | Same as `testvectors/blake2-kat.json`, ignoring line endings |

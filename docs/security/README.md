@@ -9,6 +9,7 @@
 | [crypto-compliance-register.md](crypto-compliance-register.md) | Per-library CVE/OWASP tracking, with severity and status, for every cryptographic component in both stacks | Collaborators auditing a specific dependency or library |
 | [noise-dotnet.md](noise-dotnet.md) | The C# Noise handshake implementation: what it is, where it came from, what's been verified | Stakeholders and collaborators evaluating trust in the C# crypto build |
 | [noise-node.md](noise-node.md) | The Node Noise handshake implementation: same questions, for the Node build | Stakeholders and collaborators evaluating trust in the Node crypto build |
+| [blake2-kat-test-data.md](blake2-kat-test-data.md) | Exactly what the test data file `blake2-kat.json` is, why secret scanners flag it, the narrow exception, and how to verify it | Anyone who sees the findings, and reviewers |
 
 Every vendored or hand-written cryptographic component gets its own notice like the two above —
 written for someone deciding whether to trust it, not for someone implementing it (that's the ADR
