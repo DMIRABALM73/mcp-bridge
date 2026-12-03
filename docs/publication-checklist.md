@@ -1,6 +1,6 @@
 # Publication checklist
 
-The repository is private. David decided on 2026-11-26 to make it public a few days later, once the code base is more stable and fewer items are open.
+The repository is private. On 2026-12-03 it was created anew with only `main` and `development`. The previous repository, which had been made public, was made private the same day and is kept as an archive.
 
 ## Done
 
@@ -8,24 +8,25 @@ The repository is private. David decided on 2026-11-26 to make it public a few d
 |---|---|
 | License, `NOTICE`, third-party notices | Notices accepted by David on 2026-11-26 ([license scope](licensing/license-scope.md)) |
 | Security policy, contribution guidelines, code of conduct | In place |
-| Pattern scan of the history | 2026-11-26: no secrets in the 16 commits and 588 file versions reachable from GitHub's branches and pull request references. The only credential-like text is a made-up URL in the address test vectors |
-| Commit identity | 2026-11-26: David chose the alternative address, the one in the code of conduct. `main`, `development` and the open pull request branch were rewritten to use it; only commit email addresses changed. Commit ids from before that date are no longer on any branch |
+| Dedicated secret scan | 2026-12-03, gitleaks 8.30.1: `main` and `development` (54 commits), the archive with its pull request references (59 commits), the owner's local history and the files then on `main`. **No secret found.** Every finding was in the published BLAKE2 test vector file ([notice](security/blake2-kat-test-data.md)); [`.gitleaks.toml`](../.gitleaks.toml) excepts only its two published keys. A clean result is not proof: a scanner recognizes patterns and random-looking text |
+| Commit identity | David chose the alternative address, the one in the code of conduct. Commits were rewritten to use it on 2026-11-26. One later merge made on GitHub still carried the previous address; the new repository was built on 2026-12-03 with it replaced, which changed five commit ids and no files |
+| Old commits and pull requests | Not in this repository. They remain only in the private archive. Copies made while the previous repository was public cannot be recalled |
 | Sign-off check for pull requests from forks | `scripts/check-signoff.mjs`, CI job `signoff` |
 
 ## Before making it public
 
-- [ ] **Scan the history with a dedicated secret scanner**, such as gitleaks. The scan above matched known formats only; it does not look for random-looking strings and would miss unknown formats.
-- [ ] **Remove the old commits from GitHub.** The rewrite does not remove them: they can still be opened by commit id, and merged pull request 1 still lists them with the previous address. Either ask GitHub Support to remove the cached commits and pull request references, or create a new repository, push only the branches to it, and publish that one. A new repository does not carry over pull requests, so it is the surer way.
-- [ ] **Fix the GitHub account's email settings before merging anything on GitHub.** A merge made on GitHub takes its author address from the account, not from the local Git setting. Add and verify the chosen address, and make it the one used for web commits (or use GitHub's `noreply` address). Until then the address is also not linked to the account. Check the author of every merge commit.
-- [ ] Repeat both scans on everything pushed since 2026-11-26.
-- [ ] Review pull request text, comments and CI run logs, which also become public.
+- [ ] Run the secret scan again on everything pushed since 2026-12-03, from the repository root: `gitleaks git . --redact --log-opts="--all --full-history -m"`
+- [ ] Check the author and committer address of every new commit, merges made on GitHub included. Such a merge takes its address from the account's settings, not from the local Git setting.
+- [ ] Turn GitHub Actions and CI back on and see every job pass. CI was disabled on 2026-12-01, and Actions are off in this repository: `gh api -X PUT repos/{owner}/{repo}/actions/permissions -F enabled=true`
+- [ ] Ask everyone with a clone made before 2026-12-03 to clone again and to push nothing from the old one. This repository has the address the previous one had, so an old clone points here and could bring the old history back.
+- [ ] Decide who keeps access to the archive. It must stay private.
+- [ ] Review pull request text, comments and CI run logs of this repository, which also become public.
 - [ ] Review open items: unticked tasks in `specs/` and the open questions in each spec.
 
 ## Right after making it public
 
-Branch protection is not available for this private repository on its current GitHub plan, so apply it as soon as the repository is public.
+Branch protection was not available for the private repository on its GitHub plan, so apply it as soon as the repository is public. Turn CI on first: the protection requires its checks.
 
-- [ ] Turn the CI workflow back on (`gh workflow enable ci.yml`) and see every job pass. It was disabled on 2026-12-01. Do this before the next step: the protection requires its checks, so with CI disabled no pull request could be merged.
 - [ ] Protect `main` (run from the repository root):
 
   ```bash
