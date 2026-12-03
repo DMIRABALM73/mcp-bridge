@@ -1,26 +1,90 @@
-# WORK IN PROGRESS
 # MCP Cross-Connect Bridge
 
-A protocol and reference implementation that cross-connects MCP endpoints in both directions when clients sit behind NAT on dynamic IPv4/IPv6 addresses. Typical use: a website or agent on the internet calling a privately hosted LLM engine at home (native or OpenAI-compatible API), over an end-to-end encrypted channel the relay cannot read.
+A protocol and reference implementation that connects MCP clients and servers in both directions when they sit behind NAT on dynamic IPv4 or IPv6 addresses. Typical use: a website or agent on the internet calls a privately hosted LLM engine at home, with its own or an OpenAI-compatible API, over an end-to-end encrypted channel that the bridge cannot read.
 
-Status: **spec v0.3, skeleton code**. Specs and plans are complete for M1-M4; domain rules are implemented with tests in both stacks; the Noise handshake primitives are vendored and tested in both stacks (ADR 0015, ADR 0016); transport, identity signing and hosts are stubs that point at their tasks.
+**Work in progress:** no path works end to end yet. See [Status](#status).
 
-Project stage: **before MVP** (checked 2026-12-01; [Constitution XV](.specify/memory/constitution.md)). No path works end to end yet. Any change, a breaking one included, is allowed when it is properly supported and justified. Once the owner records that the MVP is reached, every change needs a bug report or a feature improvement request.
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph Internet["Internet side"]
+    EC["EC<br/>website, app or agent"] -->|MCP JSON-RPC| EMCPC["EMCPC<br/>client module"]
+  end
+  subgraph Bridge["Bridge"]
+    EMCPB(("EMCPB<br/>routes only"))
+  end
+  subgraph Private["Private network: NAT, dynamic IP, no open port"]
+    LMCPC["LMCPC<br/>local connector"] -->|LCP| LC["LC<br/>MCP proxy or engine adapter"]
+    LC --> TARGET["Local MCP server<br/>or LLM engine"]
+  end
+  EMCPC <-->|"hop: Noise XX, then identity"| EMCPB
+  LMCPC -->|"dials out<br/>hop: Noise XX, then identity"| EMCPB
+  EMCPC -.-|"end-to-end session, sealed:<br/>the bridge cannot read it"| LMCPC
+```
+
+Shown in relay mode (mode A); see [Deployment modes](#deployment-modes).
+
+- **Both ends connect outward.** Neither side needs a fixed IP address or an open port; the bridge pairs them.
+- **Every connection proves who it is.** It starts with a Noise XX handshake. Each side then sends its identity encrypted and must pass three checks: a certificate, a signed API key and an operator's approval of its IP address range. Every connection is denied by default.
+- **The content is sealed end to end.** The client module and the local connector run a second Noise session through the bridge, so the bridge cannot read, change or log what they exchange.
+
+The full request sequence is in [the architecture overview](docs/architecture/overview.md#session-sequence-three-phases); the normative rules are in [the protocol](docs/protocol/mcpbridge-protocol-v0.3.md). The codes EC, EMCPC, EMCPB, LMCPC, LC and LCP are explained in [the glossary](docs/glossary.md).
+
+## Example: a website and an LLM engine at home
+
+```mermaid
+flowchart LR
+  subgraph Site["Shared host running Node.js: the website"]
+    APP["Site workflow (EC)"] --> CM["Client module (EMCPC)"]
+    CM --> BR["Bridge role (EMCPB)<br/>worker thread, holds the keys"]
+  end
+  subgraph Home["Home computer, residential connection"]
+    CON["Local connector (LMCPC)"] --> AD["Engine adapter (LC)"]
+    AD -->|"HTTP on loopback"| ENG["LLM engine"]
+  end
+  CON -->|"dials out over WebSocket<br/>15 s heartbeat"| BR
+  APP -.->|"only if home is offline<br/>and a fallback is set up"| CLOUD["Cloud API"]
+```
+
+1. A workflow on the site calls an MCP tool, such as `chat`.
+2. The client module seals the request.
+3. The bridge role, running inside the site, forwards it to the home connector without reading it.
+4. The connector opens it and hands it to the engine adapter, which calls the LLM engine on the same computer.
+5. Partial text and the final answer return the same way, sealed.
+
+The home computer needs no open port and no fixed IP address. Details, configuration and limits are in [the reference deployment](docs/reference/host-llm-engine-client.md).
+
+## Deployment modes
+
+The bridge is a role, not a separate product. It runs where a side can accept incoming connections:
+
+| Mode | Where the bridge runs | Fits | Connection |
+|---|---|---|---|
+| A. Relay | A public host with a fixed DNS name | Both ends on dynamic IP addresses | gRPC over HTTP/2 |
+| B. External side | Inside the internet-side application | Shared or managed hosting that runs only Node.js | WebSocket |
+| C. Local side | Next to the local connector | On-site servers with a reachable address | gRPC over HTTP/2 |
+
+The rules, trust checks and end-to-end encryption are the same in every mode ([details](docs/architecture/overview.md#deployment-modes)).
+
+## Status
+
+Specification **v0.3, skeleton code**. Specifications and plans are complete for milestones M1 to M4. Domain rules are implemented with tests in both stacks, and the Noise handshake is vendored and tested in both stacks (ADR 0015, ADR 0016). Transport, identity signing and hosts are stubs that point to their tasks.
+
+Project stage: **before MVP** (checked 2026-12-01; [Constitution XV](.specify/memory/constitution.md)). Any change, including a breaking one, is allowed when it is properly supported and justified. Once the owner records that the MVP is reached, every change needs a bug report or a feature improvement request.
 
 ## Start here
 
 | You want to | Open |
 |---|---|
-| **See vendored dependencies (seminal, not optional reading)** | [src/dotnet/vendor/README.md](src/dotnet/vendor/README.md), [src/node/vendor/README.md](src/node/vendor/README.md) — what's forked in, from where, under what license, and why (Constitution XIII) |
-| **Check crypto trust and compliance (stakeholders and collaborators)** | [docs/security/README.md](docs/security/README.md) — per-build security notices and the CVE/OWASP compliance register |
-| Know what `blake2-kat.json` is, and why secret scanners flag it | [docs/security/blake2-kat-test-data.md](docs/security/blake2-kat-test-data.md): public BLAKE2 known-answer test data, not secrets |
+| **Check vendored dependencies** (required reading) | [src/dotnet/vendor/README.md](src/dotnet/vendor/README.md) and [src/node/vendor/README.md](src/node/vendor/README.md): what was copied in or written to fill a gap, from where, under which license, and why (Constitution XIII) |
+| **Check cryptographic trust and compliance** | [docs/security/README.md](docs/security/README.md): security notices for each build and the CVE/OWASP compliance register |
 | Understand the protocol | [docs/protocol/mcpbridge-protocol-v0.3.md](docs/protocol/mcpbridge-protocol-v0.3.md) |
-| Understand the Ed25519 cofactor check, in plain language | [docs/security/ed25519-cofactor-explained.md](docs/security/ed25519-cofactor-explained.md) — what it is, the values 0 and 3, and why the project uses 0 ([ADR 0033](docs/adr/0033-ed25519-verification-without-the-cofactor.md)) |
 | See the architecture | [docs/architecture/overview.md](docs/architecture/overview.md), [context map](docs/architecture/context-map.md), [layering](docs/architecture/layering.md) |
-| Pick up work | [specs/README.md](specs/README.md) (10 features, milestones M1-M4) |
+| Pick up work | [specs/README.md](specs/README.md) (10 features, milestones M1 to M4) |
 | Know what is settled | [docs/adr/README.md](docs/adr/README.md) |
-| The real deployment | [docs/reference/host-llm-engine-client.md](docs/reference/host-llm-engine-client.md) |
-| Agent rules | [CLAUDE.md](CLAUDE.md) (Claude Code) and [.github/copilot-instructions.md](.github/copilot-instructions.md) (Copilot), kept identical |
+| Read the reference deployment | [docs/reference/host-llm-engine-client.md](docs/reference/host-llm-engine-client.md) |
+| Read the agent rules | [CLAUDE.md](CLAUDE.md) (Claude Code) and [.github/copilot-instructions.md](.github/copilot-instructions.md) (Copilot), kept identical |
 
 ## Repository layout
 
@@ -62,7 +126,7 @@ Architecture tests enforce this in both stacks (`McpBridge.Architecture.Tests`, 
 
 ## Vendoring
 
-A dependency is vendored (its source copied into or written fresh inside this repo, not pulled from a package registry) only as a last resort, when no actively-maintained or API-suitable alternative exists for the target framework — never by default. Each case needs: an ADR recording what was ruled out and why (ADR 0015 for C#, ADR 0016 for Node), a permissive license kept verbatim next to the code (MIT/ISC/BSD/Apache-2.0/public domain only — a copyleft license such as GPL/LGPL/AGPL needs the project owner's explicit sign-off before it can be vendored, since it can force the rest of the codebase under the same terms), an entry in that stack's `vendor/README.md`, and, if the code is security-critical, a regression test against known CVE patterns in sibling implementations, not just a code read. Full rule: Constitution Principle XIII (`.specify/memory/constitution.md`). Current instances: `src/dotnet/vendor/Noise/` ([src/dotnet/vendor/README.md](src/dotnet/vendor/README.md)) and `src/node/vendor/noise/` ([src/node/vendor/README.md](src/node/vendor/README.md)).
+A dependency is vendored (its source copied into or written fresh inside this repo, not pulled from a package registry) only as a last resort, when no actively maintained or suitable alternative exists for the target framework, never by default. Each case needs: an ADR recording what was ruled out and why (ADR 0015 for C#, ADR 0016 for Node), a permissive license kept verbatim next to the code (MIT, ISC, BSD, Apache-2.0 or public domain only; a copyleft license such as GPL, LGPL or AGPL needs the project owner's explicit approval before it can be vendored, since it can force the rest of the codebase under the same terms), an entry in that stack's `vendor/README.md`, and, if the code is security-critical, a regression test against known CVE patterns in sibling implementations, not just a code read. Full rule: Constitution Principle XIII ([`.specify/memory/constitution.md`](.specify/memory/constitution.md)). Current instances: `src/dotnet/vendor/Noise/` ([src/dotnet/vendor/README.md](src/dotnet/vendor/README.md)) and `src/node/vendor/noise/` ([src/node/vendor/README.md](src/node/vendor/README.md)).
 
 ## Prerequisites
 
@@ -83,7 +147,7 @@ dotnet test McpBridge.DotNet.slnx
 
 **Visual Studio 2026:** open `McpBridge.slnx`. The `.vsconfig` file prompts for the ASP.NET, .NET desktop and Node.js workloads. The Node workspace appears as `McpBridge.Node.esproj`; its Vitest tests show in Test Explorer.
 
-**VS Code:** open `mcp-bridge.code-workspace`, accept the recommended extensions (C# Dev Kit, Buf, Vitest, Claude Code, Copilot Chat). Tasks and launch configurations are in `.vscode/`.
+**VS Code:** open `mcp-bridge.code-workspace`, and accept the recommended extensions (C# Dev Kit, Buf, Vitest, Claude Code, Copilot Chat). Tasks and launch configurations are in `.vscode/`.
 
 ## License
 
@@ -99,9 +163,9 @@ To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct]
 
 ## Third-party contributions and acknowledgements
 
-This project builds on work that other people published under open-source and free licences. That includes the libraries it uses directly, the further libraries those depend on, and the code and test data copied into this repository. We recognise those contributions with thanks. Each remains the property of its authors and is used under the terms of its own licence; this repository's Apache-2.0 licence does not replace them. [License scope](docs/licensing/license-scope.md) explains which licences apply, which kinds of dependency need approval, and what distributing the project requires.
+This project builds on work that other people published under open-source and free licenses. That includes the libraries it uses directly, the further libraries those depend on, and the code and test data copied into this repository. We recognize those contributions with thanks. Each remains the property of its authors and is used under the terms of its own license; this repository's Apache-2.0 license does not replace them. [License scope](docs/licensing/license-scope.md) explains which licenses apply, which kinds of dependency need approval, and what distributing the project requires.
 
-- **Used as published:** third-party packages are not modified. [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists direct and indirect dependencies with the licences they declare.
+- **Used as published:** third-party packages are not modified. [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) lists direct and indirect dependencies with the licenses they declare.
 - **Copied and changed, as an exception:** the .NET Noise library is a copy of [Metalnem/noise](https://github.com/Metalnem/noise) by Nemanja Mijailovic (MIT), because the original is outdated. Its changes are marked in the source ([details](src/dotnet/vendor/README.md)). It credits earlier BLAKE2 C# work by Dominik Reichl and Christian Winnerlein.
 - **Written here to fill a gap:** the Node Noise handshake follows the Noise Protocol Framework specification and relies on the unmodified `@noble` libraries by Paul Miller (MIT) ([details](src/node/vendor/README.md)).
 - **Test data:** from the BLAKE2, noise-c, cacophony and snow projects, received through Metalnem/noise ([details](src/dotnet/vendor/Noise.Tests/Vectors/README.md); [exactly what `blake2-kat.json` is](docs/security/blake2-kat-test-data.md)).
@@ -113,9 +177,3 @@ Both agents run the same commands from the same specs:
 `/speckit.specify` -> `/speckit.clarify` -> `/speckit.plan` -> `/speckit.tasks` -> `/speckit.analyze` -> `/speckit.implement`, plus `/review.three-roles` (Systems architect, CISO, Tech lead).
 
 Claude Code reads `.claude/commands/` and `.claude/agents/`; Copilot reads `.github/prompts/` and `.github/agents/`. Their bodies are identical; `node scripts/check-agent-mirror.mjs` fails if they drift (part of CI, which is disabled for now, so run it yourself). Create a new feature folder with `scripts/new-feature.sh <name>` or `scripts/new-feature.ps1 -Name <name>`.
-
-## Verified so far (2026-11-26)
-
-- C#: `dotnet build McpBridge.DotNet.slnx` compiles with 0 errors; `dotnet test` passes 286 tests (2 upstream long-running Blake2 tests skipped), including the vendored Noise fork's cacophony vectors and security-hardening tests.
-- Node: `pnpm -r build` clean; `pnpm -r test` passes 214 Vitest tests, including the vendored Noise package's cacophony vector and security-hardening tests.
-- Agent mirror check: 16 pairs in sync.
